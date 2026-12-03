@@ -1,16 +1,28 @@
 package org.sanmibuh.tedee.lock.adapter.primary;
 
 import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.springframework.test.json.JsonCompareMode.STRICT;
+import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withNoContent;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.sanmibuh.ddd.domain.IntegrationException;
+import org.sanmibuh.ddd.domain.TransientIntegrationException;
 import org.sanmibuh.framework.notifier.telegram.TelegramNotificationConfiguration;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Chat;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.InlineButton;
@@ -20,6 +32,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
@@ -41,6 +54,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
     })
 class TelegramBotClientTest {
 
+  private static final int RETRY_ATTEMPTS = 3;
   private static final String BASE_BOT_URL = "http://telegram.local/botbot-token";
   private static final String SEND_MESSAGE_URL = BASE_BOT_URL + "/sendMessage";
   private static final String ANSWER_CALLBACK_URL = BASE_BOT_URL + "/answerCallbackQuery";
@@ -168,5 +182,74 @@ class TelegramBotClientTest {
 
       server.verify();
     }
+  }
+
+  @Nested
+  class ErrorHandlingAndRetries {
+
+    @ParameterizedTest
+    @EnumSource(Operation.class)
+    void should_translateToIntegrationException_whenTelegramRejectsRequest(
+        final Operation operation) {
+      server
+          .expect(requestTo(operation.url))
+          .andExpect(method(operation.method))
+          .andRespond(withStatus(HttpStatus.BAD_REQUEST));
+
+      thenThrownBy(() -> operation.call.accept(sut))
+          .isInstanceOf(IntegrationException.class)
+          .hasNoCause();
+
+      server.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {429, 500, 502, 503, 504})
+    void
+        should_retryAndTranslateToTransientIntegrationException_whenTelegramRespondsWithServerError(
+            final int statusCode) {
+      server
+          .expect(times(RETRY_ATTEMPTS), requestTo(SEND_MESSAGE_URL))
+          .andExpect(method(HttpMethod.POST))
+          .andRespond(withStatus(HttpStatus.valueOf(statusCode)));
+
+      thenThrownBy(() -> sut.sendMessage("Schedule updated"))
+          .isInstanceOf(TransientIntegrationException.class);
+
+      server.verify();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Operation.class)
+    void should_retryAndTranslateToTransientIntegrationException_whenTelegramIsUnreachable(
+        final Operation operation) {
+      server
+          .expect(times(RETRY_ATTEMPTS), requestTo(operation.url))
+          .andExpect(method(operation.method))
+          .andRespond(withException(new IOException("Telegram unreachable")));
+
+      thenThrownBy(() -> operation.call.accept(sut))
+          .isInstanceOf(TransientIntegrationException.class);
+
+      server.verify();
+    }
+  }
+
+  @RequiredArgsConstructor
+  enum Operation {
+    GET_UPDATES(
+        HttpMethod.GET, TelegramBotClientTest.GET_UPDATES_URL, gateway -> gateway.getUpdates(10L)),
+    SEND_MESSAGE(
+        HttpMethod.POST,
+        TelegramBotClientTest.SEND_MESSAGE_URL,
+        gateway -> gateway.sendMessage("Schedule updated")),
+    ANSWER_CALLBACK(
+        HttpMethod.POST,
+        TelegramBotClientTest.ANSWER_CALLBACK_URL,
+        gateway -> gateway.answerCallbackQuery("cb-123"));
+
+    private final HttpMethod method;
+    private final String url;
+    private final Consumer<TelegramBotGateway> call;
   }
 }
