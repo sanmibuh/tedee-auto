@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/tedee/lock/application/GetAllLocksHandler.java
+  h_4840abb1b8d9a8 1-19
+src/main/java/org/sanmibuh/tedee/lock/application/GetAllLocksQuery.java
+  h_4840abb1b8d9a8 1-7
+src/test/java/org/sanmibuh/tedee/lock/application/GetAllLocksHandlerTest.java
+  h_4840abb1b8d9a8 1-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "011dad54915368c1f900fb7fcc4f3406febe6985",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
