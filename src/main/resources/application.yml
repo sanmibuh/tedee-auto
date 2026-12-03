@@ -20,6 +20,19 @@ spring:
     proxy-target-class: false
 
 sanmibuh:
+  bot:
+    telegram:
+      base-url: ${sanmibuh.notification.telegram.base-url}
+      bot-token: ${sanmibuh.notification.telegram.bot-token}
+      chat-id: ${sanmibuh.notification.telegram.chat-id}
+      admin-chat-id: ${sanmibuh.notification.telegram.admin-chat-id}
+      poll-delay: ${TELEGRAM_POLL_DELAY:2000}
+      retry:
+        # Retry transient Telegram Bot API failures through the JDK-proxied TelegramBotGateway.
+        max-retries: 2
+        initial-interval: 500
+        multiplier: 2.0
+        max-interval: 5000
   notification:
     telegram:
       base-url: ${TELEGRAM_BASE_URL:https://api.telegram.org}

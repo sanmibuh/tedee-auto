@@ -1,6 +1,5 @@
 package org.sanmibuh.tedee.lock.adapter.primary;
 
-import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 import org.sanmibuh.framework.resilience.ResilienceRuntimeHints;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -11,13 +10,13 @@ import org.springframework.web.client.RestClient;
 
 @Configuration
 @EnableResilientMethods
-@EnableConfigurationProperties(TelegramProperties.class)
+@EnableConfigurationProperties(TelegramBotProperties.class)
 @ImportRuntimeHints(ResilienceRuntimeHints.class)
 public class TelegramBotConfiguration {
 
   @Bean
   TelegramBotGateway telegramBotGateway(
-      final RestClient.Builder builder, final TelegramProperties properties) {
+      final RestClient.Builder builder, final TelegramBotProperties properties) {
     return new TelegramBotClient(builder, properties);
   }
 }

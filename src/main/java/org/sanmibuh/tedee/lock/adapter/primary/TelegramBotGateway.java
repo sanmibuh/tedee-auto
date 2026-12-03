@@ -8,10 +8,10 @@ import org.springframework.resilience.annotation.Retryable;
 
 @Retryable(
     includes = TransientIntegrationException.class,
-    maxRetriesString = "${sanmibuh.notification.telegram.retry.max-retries}",
-    delayString = "${sanmibuh.notification.telegram.retry.initial-interval}",
-    multiplierString = "${sanmibuh.notification.telegram.retry.multiplier}",
-    maxDelayString = "${sanmibuh.notification.telegram.retry.max-interval}")
+    maxRetriesString = "${sanmibuh.bot.telegram.retry.max-retries}",
+    delayString = "${sanmibuh.bot.telegram.retry.initial-interval}",
+    multiplierString = "${sanmibuh.bot.telegram.retry.multiplier}",
+    maxDelayString = "${sanmibuh.bot.telegram.retry.max-interval}")
 public interface TelegramBotGateway {
 
   List<Update> getUpdates(long offset);
