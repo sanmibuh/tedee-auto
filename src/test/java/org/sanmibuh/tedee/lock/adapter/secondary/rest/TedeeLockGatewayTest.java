@@ -347,7 +347,8 @@ class TedeeLockGatewayTest {
   @RequiredArgsConstructor
   private enum Operation {
     LOCK(HttpMethod.POST, TedeeLockGatewayTest.LOCK_URL, gateway -> gateway.lock(lockId())),
-    GET(HttpMethod.GET, TedeeLockGatewayTest.LOCK_DETAILS_URL, gateway -> gateway.get(lockId()));
+    GET(HttpMethod.GET, TedeeLockGatewayTest.LOCK_DETAILS_URL, gateway -> gateway.get(lockId())),
+    FIND_ALL(HttpMethod.GET, TedeeLockGatewayTest.LOCKS_URL, LockGateway::findAll);
 
     private final HttpMethod method;
     private final String url;
