@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotClientTest.java
+  s_865e5de857ba7b::t_98f3aa825b95fb 26,30,40,65-66,75,144-170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "71a9d0dea9ff282841800b1b45cb1c4163964867",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
