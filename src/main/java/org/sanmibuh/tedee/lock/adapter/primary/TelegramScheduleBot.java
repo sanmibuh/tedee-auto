@@ -22,8 +22,10 @@ import org.sanmibuh.tedee.lock.application.GetLockQuery;
 import org.sanmibuh.tedee.lock.application.RemoveLockCronExpressionCommand;
 import org.sanmibuh.tedee.lock.application.UpdateLockCronExpressionCommand;
 import org.springframework.context.MessageSource;
+import org.springframework.stereotype.Component;
 
 @Slf4j
+@Component
 @RequiredArgsConstructor
 final class TelegramScheduleBot {
 
