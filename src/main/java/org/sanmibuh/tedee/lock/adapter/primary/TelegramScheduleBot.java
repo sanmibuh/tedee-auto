@@ -16,6 +16,7 @@ import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Message;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Update;
 import org.sanmibuh.tedee.lock.application.GetAllLocksQuery;
 import org.sanmibuh.tedee.lock.application.GetLockQuery;
+import org.sanmibuh.tedee.lock.application.RemoveLockCronExpressionCommand;
 import org.springframework.context.MessageSource;
 
 @Slf4j
@@ -92,6 +93,10 @@ final class TelegramScheduleBot {
       gateway.answerCallbackQuery(callbackQuery.id());
       final var payload = data.substring(CRON_CALLBACK_PREFIX.length());
       handleCronSelection(payload);
+    } else if (data.startsWith(DELETE_CALLBACK_PREFIX)) {
+      gateway.answerCallbackQuery(callbackQuery.id());
+      final var payload = data.substring(DELETE_CALLBACK_PREFIX.length());
+      handleDeleteCron(payload);
     }
   }
 
@@ -123,6 +128,14 @@ final class TelegramScheduleBot {
                     localized("schedule.action.edit", null), EDIT_CALLBACK_PREFIX + payload),
                 new InlineButton(
                     localized("schedule.action.delete", null), DELETE_CALLBACK_PREFIX + payload))));
+  }
+
+  private void handleDeleteCron(final String payload) {
+    final var separatorIndex = payload.indexOf(':');
+    final var lockId = Integer.parseInt(payload.substring(0, separatorIndex));
+    final var cron = payload.substring(separatorIndex + 1);
+    commandBus.dispatch(new RemoveLockCronExpressionCommand(lockId, cron));
+    gateway.sendMessage(localized("schedule.cron.deleted", new Object[] {cron}));
   }
 
   private String localized(final String code, final Object @Nullable [] args) {
