@@ -1,0 +1,21 @@
+src/main/java/org/sanmibuh/tedee/lock/domain/exception/CronExpressionNotFoundException.java
+  s_865e5de857ba7b::t_52ff566cdc5fae 1-11
+src/test/java/org/sanmibuh/tedee/lock/application/UpdateLockCronExpressionHandlerTest.java
+  s_865e5de857ba7b::t_d2d4d8d3de8b45 4-5,7,21,49-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0ee0eed2eeaa52f6602d71f8ea759f079790e2bc",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

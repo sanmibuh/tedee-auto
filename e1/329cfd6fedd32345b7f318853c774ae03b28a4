@@ -1,0 +1,21 @@
+src/main/java/org/sanmibuh/tedee/lock/application/GetLockHandler.java
+  s_865e5de857ba7b::t_e6e3bf665efd99 15
+src/test/java/org/sanmibuh/tedee/automation/HexagonalArchitectureTest.java
+  s_865e5de857ba7b::t_9706e17ff6968b 24,27,84-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e1329cfd6fedd32345b7f318853c774ae03b28a4",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

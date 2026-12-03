@@ -1,0 +1,25 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockProjectionRepository.java
+  s_865e5de857ba7b::t_ba5cb8afe31ef7 42-47
+src/main/java/org/sanmibuh/tedee/lock/application/GetLockHandler.java
+  s_865e5de857ba7b::t_0eb508495a5337 1-17
+src/main/java/org/sanmibuh/tedee/lock/application/GetLockQuery.java
+  s_865e5de857ba7b::t_a53644b8a15397 1-6
+src/test/java/org/sanmibuh/tedee/lock/application/GetLockHandlerTest.java
+  s_865e5de857ba7b::t_0dfb04a9d1ac1a 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "794ad272f4fdbc79d1ff1c927af3e641bcf3ad5b",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

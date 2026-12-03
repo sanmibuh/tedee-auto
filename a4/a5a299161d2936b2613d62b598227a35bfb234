@@ -1,0 +1,16 @@
+src/main/java/org/sanmibuh/tedee/lock/application/UpdateLockCronExpressionHandler.java
+  h_4840abb1b8d9a8 7-8,18-24
+src/main/java/org/sanmibuh/tedee/lock/domain/Lock.java
+  h_4840abb1b8d9a8 69-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a4a5a299161d2936b2613d62b598227a35bfb234",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

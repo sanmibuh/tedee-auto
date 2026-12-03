@@ -1,0 +1,21 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockProjectionRepository.java
+  s_865e5de857ba7b::t_d04a4fbdda9384 35-40
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockProjectionRepositoryTest.java
+  s_865e5de857ba7b::t_48df35908d413a 12,50-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c71f1b59e138f7c17f8ce0528b2b9273e176b1ea",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

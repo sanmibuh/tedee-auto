@@ -1,0 +1,16 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/TelegramBotRuntimeHints.java
+  h_4840abb1b8d9a8 1-13
+src/test/java/org/sanmibuh/tedee/lock/adapter/primary/TelegramBotRuntimeHintsTest.java
+  h_4840abb1b8d9a8 1-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "915d64d073fe4dcfad78a7baebd8659a32828d99",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
