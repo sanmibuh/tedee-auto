@@ -6,7 +6,6 @@ import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 import org.sanmibuh.framework.resilience.ResilienceRuntimeHints;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ImportRuntimeHints;
@@ -26,7 +25,6 @@ public class TelegramBotConfiguration {
   }
 
   @Bean
-  @ConditionalOnBean(CommandBus.class)
   TelegramBot telegramBot(
       final TelegramBotGateway gateway,
       final TelegramProperties properties,
@@ -37,7 +35,6 @@ public class TelegramBotConfiguration {
   }
 
   @Bean
-  @ConditionalOnBean(TelegramBot.class)
   TelegramBotPoller telegramBotPoller(
       final TelegramBotGateway gateway, final TelegramBot telegramBot) {
     return new TelegramBotPoller(gateway, telegramBot);
