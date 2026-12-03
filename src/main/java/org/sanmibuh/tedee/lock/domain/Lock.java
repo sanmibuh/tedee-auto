@@ -11,6 +11,7 @@ import org.sanmibuh.tedee.lock.domain.event.LockDisconnected;
 import org.sanmibuh.tedee.lock.domain.event.LockRequested;
 import org.sanmibuh.tedee.lock.domain.event.LockSettingsChanged;
 import org.sanmibuh.tedee.lock.domain.event.LockStatusReported;
+import org.sanmibuh.tedee.lock.domain.exception.CronExpressionNotFoundException;
 import org.sanmibuh.tedee.lock.domain.vo.BatteryIndicator;
 import org.sanmibuh.tedee.lock.domain.vo.CronExpression;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
@@ -68,7 +69,9 @@ public final class Lock extends AggregateRoot<LockId, Integer, LockSnapshot> {
 
   public void updateCronExpression(
       final CronExpression oldExpression, final CronExpression newExpression) {
-    cronExpressions.remove(oldExpression);
+    if (!cronExpressions.remove(oldExpression)) {
+      throw new CronExpressionNotFoundException(oldExpression);
+    }
     cronExpressions.add(newExpression);
   }
 
