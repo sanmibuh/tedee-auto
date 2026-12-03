@@ -1,7 +1,10 @@
 package org.sanmibuh.tedee.lock.application;
 
 import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.BDDAssertions.thenThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.sanmibuh.tedee.lock.LockSnapshotMother.ID;
 import static org.sanmibuh.tedee.lock.LockSnapshotMother.snapshot;
@@ -15,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.sanmibuh.tedee.lock.domain.Lock;
 import org.sanmibuh.tedee.lock.domain.LockRepository;
+import org.sanmibuh.tedee.lock.domain.exception.CronExpressionNotFoundException;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
 
@@ -41,5 +45,16 @@ class UpdateLockCronExpressionHandlerTest {
     final var actual = savedLock.getValue().snapshot();
     final var expected = snapshot(LockState.OPEN, NIGHTLY);
     then(actual).isEqualTo(expected);
+  }
+
+  @Test
+  void should_throwException_whenOldCronExpressionIsAbsent() {
+    given(repository.get(new LockId(ID))).willReturn(new Lock(snapshot(LockState.OPEN)));
+
+    thenThrownBy(() -> sut.handle(new UpdateLockCronExpressionCommand(ID, WEEKDAYS_AT_22, NIGHTLY)))
+        .isInstanceOf(CronExpressionNotFoundException.class)
+        .hasMessage("Cron expression not found: " + WEEKDAYS_AT_22);
+
+    verify(repository, never()).save(any(Lock.class));
   }
 }
