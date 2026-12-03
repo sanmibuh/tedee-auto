@@ -1,5 +1,6 @@
 package org.sanmibuh.tedee.lock.adapter.secondary.rest;
 
+import java.util.List;
 import org.sanmibuh.tedee.lock.domain.exception.LockTemporarilyUnavailableException;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.springframework.resilience.annotation.Retryable;
@@ -15,4 +16,6 @@ public interface LockGateway {
   void lock(LockId lockId);
 
   LockView get(LockId lockId);
+
+  List<LockView> findAll();
 }

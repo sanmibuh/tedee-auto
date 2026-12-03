@@ -2,6 +2,7 @@ package org.sanmibuh.tedee.lock.adapter.secondary.rest;
 
 import com.tedee.bridge.client.api.LockApi;
 import com.tedee.bridge.client.model.LockDetails.StateEnum;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.ddd.domain.AggregateNotFoundException;
@@ -41,6 +42,11 @@ final class TedeeLockGateway implements LockGateway {
     } catch (final RestClientException exception) {
       throw translateException(exception, deviceId);
     }
+  }
+
+  @Override
+  public List<LockView> findAll() {
+    throw new UnsupportedOperationException();
   }
 
   private LockState toState(@Nullable final StateEnum bridgeState) {
