@@ -15,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdates;
 
 @ExtendWith(MockitoExtension.class)
 class TelegramBotPollerTest {
@@ -33,8 +34,9 @@ class TelegramBotPollerTest {
   void should_pollUpdatesAdvanceOffsetAndDelegateToBot_whenUpdatesAreReturned() {
     final var firstUpdate = new TextUpdate(10L, 123L, "/schedule");
     final var secondUpdate = new TextUpdate(11L, 123L, "/schedule");
-    given(gateway.getUpdates(0L)).willReturn(List.of(firstUpdate, secondUpdate));
-    given(gateway.getUpdates(12L)).willReturn(List.of());
+    given(gateway.getUpdates(0L))
+        .willReturn(new TelegramUpdates(12L, List.of(firstUpdate, secondUpdate)));
+    given(gateway.getUpdates(12L)).willReturn(new TelegramUpdates(12L, List.of()));
 
     sut.poll();
     sut.poll();
@@ -60,8 +62,9 @@ class TelegramBotPollerTest {
       should_logWarningAdvanceOffsetAndProcessNextUpdate_whenHandlingUpdateFailsWithIntegrationException() {
     final var firstUpdate = new TextUpdate(10L, 123L, "/schedule");
     final var secondUpdate = new TextUpdate(11L, 123L, "/schedule");
-    given(gateway.getUpdates(0L)).willReturn(List.of(firstUpdate, secondUpdate));
-    given(gateway.getUpdates(12L)).willReturn(List.of());
+    given(gateway.getUpdates(0L))
+        .willReturn(new TelegramUpdates(12L, List.of(firstUpdate, secondUpdate)));
+    given(gateway.getUpdates(12L)).willReturn(new TelegramUpdates(12L, List.of()));
     willThrow(new StubIntegrationException("Send failed")).given(bot).handle(firstUpdate);
 
     try (final var logCaptor = LogCaptor.forClass(TelegramBotPoller.class)) {
