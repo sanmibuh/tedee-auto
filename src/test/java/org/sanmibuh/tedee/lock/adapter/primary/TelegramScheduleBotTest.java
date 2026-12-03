@@ -3,6 +3,8 @@ package org.sanmibuh.tedee.lock.adapter.primary;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.sanmibuh.tedee.NotificationTestSupport.applicationLocale;
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.domain.DomainException;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.ddd.port.QueryBus;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
@@ -25,6 +28,7 @@ import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Chat;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.InlineButton;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Message;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Update;
+import org.sanmibuh.tedee.lock.application.AddLockCronExpressionCommand;
 import org.sanmibuh.tedee.lock.application.GetAllLocksQuery;
 import org.sanmibuh.tedee.lock.application.GetLockQuery;
 import org.sanmibuh.tedee.lock.application.RemoveLockCronExpressionCommand;
@@ -228,6 +232,69 @@ class TelegramScheduleBotTest {
       verify(gateway).answerCallbackQuery("cb-30");
       verify(commandBus).dispatch(new RemoveLockCronExpressionCommand(10, "0 0 22 * * *"));
       verify(gateway).sendMessage("Cron expression 0 0 22 * * * deleted.");
+    }
+  }
+
+  @Nested
+  class AddCronCallback {
+
+    @Test
+    void should_promptForCronAndDispatchAddCommand_whenAddIsSelectedAndTextIsSent() {
+      final var callbackQuery =
+          new CallbackQuery("cb-40", new Message(new Chat(ADMIN_CHAT_ID), null), "add:10");
+
+      sut.handle(new Update(5L, null, callbackQuery));
+
+      verify(gateway).answerCallbackQuery("cb-40");
+      verify(gateway).sendMessage("Send the cron expression:");
+      clearInvocations(gateway);
+
+      sut.handle(new Update(6L, new Message(new Chat(ADMIN_CHAT_ID), " 0 0 22 * * * "), null));
+
+      verify(commandBus).dispatch(new AddLockCronExpressionCommand(10, "0 0 22 * * *"));
+      verify(gateway).sendMessage("Cron expression 0 0 22 * * * added.");
+      clearInvocations(commandBus, gateway);
+
+      sut.handle(new Update(7L, new Message(new Chat(ADMIN_CHAT_ID), "0 30 23 * * *"), null));
+
+      verifyNoInteractions(commandBus, gateway);
+    }
+
+    @Test
+    void should_sendInvalidCronMessage_whenAddCommandFailsValidation() {
+      willThrow(new StubDomainException("Invalid cron expression: invalid"))
+          .given(commandBus)
+          .dispatch(new AddLockCronExpressionCommand(10, "invalid"));
+      final var callbackQuery =
+          new CallbackQuery("cb-41", new Message(new Chat(ADMIN_CHAT_ID), null), "add:10");
+      sut.handle(new Update(5L, null, callbackQuery));
+      clearInvocations(gateway);
+
+      sut.handle(new Update(6L, new Message(new Chat(ADMIN_CHAT_ID), "invalid"), null));
+
+      verify(gateway).sendMessage("Invalid cron expression: invalid");
+    }
+
+    @Test
+    void should_clearPendingPrompt_whenAdminRestartsScheduleCommand() {
+      given(queryBus.dispatch(new GetAllLocksQuery())).willReturn(List.of());
+      final var callbackQuery =
+          new CallbackQuery("cb-42", new Message(new Chat(ADMIN_CHAT_ID), null), "add:10");
+      sut.handle(new Update(5L, null, callbackQuery));
+      verify(gateway).sendMessage("Send the cron expression:");
+      sut.handle(new Update(6L, new Message(new Chat(ADMIN_CHAT_ID), "/schedule"), null));
+      clearInvocations(queryBus, gateway);
+
+      sut.handle(new Update(7L, new Message(new Chat(ADMIN_CHAT_ID), "0 0 22 * * *"), null));
+
+      verifyNoInteractions(commandBus, queryBus, gateway);
+    }
+  }
+
+  private static final class StubDomainException extends DomainException {
+
+    private StubDomainException(final String message) {
+      super(message);
     }
   }
 }
