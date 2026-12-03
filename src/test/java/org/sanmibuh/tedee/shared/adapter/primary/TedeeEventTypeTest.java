@@ -25,32 +25,44 @@ class TedeeEventTypeTest {
         argumentSet(
             "battery level",
             "device-battery-level-changed",
-            "{\"deviceId\": 42, \"batteryLevel\": 90}",
+            """
+            {"deviceId": 42, "batteryLevel": 90}
+            """,
             new ReportBatteryLevelCommand(42, 90)),
         argumentSet(
             "connected lock",
             "device-connection-changed",
-            "{\"deviceId\": 42, \"isConnected\": 1}",
+            """
+            {"deviceId": 42, "isConnected": 1}
+            """,
             new ReportLockConnectedCommand(42)),
         argumentSet(
             "disconnected lock",
             "device-connection-changed",
-            "{\"deviceId\": 42, \"isConnected\": 0}",
+            """
+            {"deviceId": 42, "isConnected": 0}
+            """,
             new ReportLockDisconnectedCommand(42)),
         argumentSet(
             "settings change",
             "device-settings-changed",
-            "{\"deviceId\": 42}",
+            """
+            {"deviceId": 42}
+            """,
             new ReportLockSettingsChangedCommand(42)),
         argumentSet(
             "connected bridge",
             "backend-connection-changed",
-            "{\"isConnected\": 1}",
+            """
+            {"isConnected": 1}
+            """,
             new ReportBridgeConnectedCommand()),
         argumentSet(
             "disconnected bridge",
             "backend-connection-changed",
-            "{\"isConnected\": 0}",
+            """
+            {"isConnected": 0}
+            """,
             new ReportBridgeDisconnectedCommand()));
   }
 
@@ -69,7 +81,10 @@ class TedeeEventTypeTest {
     final var data =
         JsonMapper.builder()
             .build()
-            .readTree("{\"deviceId\": 42, \"state\": 6, \"jammed\": 0, \"doorState\": 2}");
+            .readTree(
+                """
+                {"deviceId": 42, "state": 6, "jammed": 0, "doorState": 2}
+                """);
 
     final var command =
         TedeeEventType.LOCK_STATUS_CHANGED.toCommand(data, JsonMapper.builder().build());

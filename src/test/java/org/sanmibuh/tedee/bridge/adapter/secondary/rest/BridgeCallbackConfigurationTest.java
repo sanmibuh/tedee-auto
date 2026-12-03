@@ -81,7 +81,12 @@ class BridgeCallbackConfigurationTest {
   }
 
   private static void respond(final HttpExchange exchange, final int request) throws IOException {
-    final var response = request == 1 ? "[]" : "{\"id\": 1}";
+    final var response =
+        request == 1
+            ? "[]"
+            : """
+            {"id": 1}
+            """;
     exchange.getResponseHeaders().set("Content-Type", MediaType.APPLICATION_JSON_VALUE);
     exchange.sendResponseHeaders(200, response.length());
     exchange.getResponseBody().write(response.getBytes(StandardCharsets.UTF_8));

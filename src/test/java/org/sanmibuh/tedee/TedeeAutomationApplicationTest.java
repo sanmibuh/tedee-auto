@@ -83,7 +83,12 @@ class TedeeAutomationApplicationTest {
       final var response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
       softly.then(response.statusCode()).isEqualTo(200);
-      softly.then(response.body()).contains("\"status\":\"UP\"");
+      softly
+          .then(response.body())
+          .contains(
+              """
+              "status":"UP"\
+              """);
     }
   }
 }

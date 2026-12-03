@@ -188,7 +188,10 @@ class TedeeLockGatewayTest {
           .andExpect(method(HttpMethod.GET))
           .andRespond(
               withSuccess(
-                  "{\"id\":%d,\"name\":\"Front door\",\"state\":6}".formatted(DEVICE_ID),
+                  """
+                  {"id":%d,"name":"Front door","state":6}
+                  """
+                      .formatted(DEVICE_ID),
                   MediaType.APPLICATION_JSON));
 
       final var lock = sut.get(new LockId(DEVICE_ID));
@@ -204,7 +207,10 @@ class TedeeLockGatewayTest {
           .expect(requestTo(LOCK_DETAILS_URL))
           .andRespond(
               withSuccess(
-                  "{\"id\":42,\"name\":\"Front door\",\"state\":%d}".formatted(bridgeState),
+                  """
+                  {"id":42,"name":"Front door","state":%d}
+                  """
+                      .formatted(bridgeState),
                   MediaType.APPLICATION_JSON));
 
       then(sut.get(new LockId(DEVICE_ID)).state()).isEqualTo(expected);
@@ -241,10 +247,18 @@ class TedeeLockGatewayTest {
     @ParameterizedTest
     @ValueSource(
         strings = {
-          "{\"id\":42}",
-          "{\"id\":42,\"name\":null}",
-          "{\"id\":42,\"name\":\"\"}",
-          "{\"id\":42,\"name\":\"  \"}"
+          """
+          {"id":42}
+          """,
+          """
+          {"id":42,"name":null}
+          """,
+          """
+          {"id":42,"name":""}
+          """,
+          """
+          {"id":42,"name":"  "}
+          """
         })
     void should_returnDeviceIdAsName_whenBridgeReturnsNoUsableName(final String body) {
       server
@@ -268,7 +282,12 @@ class TedeeLockGatewayTest {
           .andExpect(method(HttpMethod.GET))
           .andRespond(
               withSuccess(
-                  "[{\"id\":42,\"name\":\"Front door\",\"state\":6},{\"id\":7,\"name\":\"Back door\",\"state\":2}]",
+                  """
+                  [
+                    {"id":42,"name":"Front door","state":6},
+                    {"id":7,"name":"Back door","state":2}
+                  ]
+                  """,
                   MediaType.APPLICATION_JSON));
 
       final var locks = sut.findAll();

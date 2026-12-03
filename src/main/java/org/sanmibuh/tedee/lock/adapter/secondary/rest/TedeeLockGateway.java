@@ -36,8 +36,7 @@ final class TedeeLockGateway implements LockGateway {
   public LockView get(final LockId lockId) {
     final var deviceId = lockId.value();
     try {
-      final var details = lockApi.getLockById(deviceId);
-      return toView(deviceId, details);
+      return toView(lockApi.getLockById(deviceId));
     } catch (final RestClientException exception) {
       throw translateException(exception, deviceId);
     }
@@ -45,12 +44,11 @@ final class TedeeLockGateway implements LockGateway {
 
   @Override
   public List<LockView> findAll() {
-    return lockApi.getLockList().stream()
-        .map(details -> toView(Objects.requireNonNull(details.getId()), details))
-        .toList();
+    return lockApi.getLockList().stream().map(this::toView).toList();
   }
 
-  private LockView toView(final int deviceId, final LockDetails details) {
+  private LockView toView(final LockDetails details) {
+    final int deviceId = Objects.requireNonNull(details.getId());
     return new LockView(
         deviceId,
         StringUtils.hasText(details.getName()) ? details.getName() : String.valueOf(deviceId),

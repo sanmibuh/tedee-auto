@@ -54,7 +54,12 @@ class TelegramNotifierTest {
     server
         .expect(requestTo(SEND_MESSAGE_URL))
         .andExpect(method(HttpMethod.POST))
-        .andExpect(content().json("{\"chat_id\":\"chat-id\",\"text\":\"Lock closed\"}"))
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"chat_id":"chat-id","text":"Lock closed"}
+                    """))
         .andRespond(withNoContent());
 
     sut.notify(MESSAGE);

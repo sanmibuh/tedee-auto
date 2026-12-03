@@ -44,7 +44,10 @@ class TedeeClientConfigurationTest {
               .expect(requestTo(BASE_URL + "/lock/" + DEVICE_ID))
               .andRespond(
                   withSuccess(
-                      "{\"id\":%d,\"name\":\"Front door\",\"state\":6}".formatted(DEVICE_ID),
+                      """
+                      {"id":%d,"name":"Front door","state":6}
+                      """
+                          .formatted(DEVICE_ID),
                       MediaType.APPLICATION_JSON));
 
           then(context.getBean(LockGateway.class).get(new LockId(DEVICE_ID)))
