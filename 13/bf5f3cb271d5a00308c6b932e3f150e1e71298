@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/tedee/lock/adapter/primary/TelegramBotClientTest.java
+  s_865e5de857ba7b::t_13d13116e81190 1-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "13bf5f3cb271d5a00308c6b932e3f150e1e71298",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
