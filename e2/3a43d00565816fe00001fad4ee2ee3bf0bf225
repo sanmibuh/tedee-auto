@@ -1,0 +1,22 @@
+AGENTS.md
+  h_4840abb1b8d9a8 48
+src/test/java/org/sanmibuh/framework/notifier/telegram/TelegramNotifierTest.java
+  h_4840abb1b8d9a8 61-64
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeClientConfigurationTest.java
+  h_4840abb1b8d9a8 48-52
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeLockGatewayTest.java
+  h_4840abb1b8d9a8 192-196,215-219,259,262-265,268-271,274-277,304-313
+src/test/java/org/sanmibuh/tedee/shared/adapter/primary/TedeeEventTypeTest.java
+  h_4840abb1b8d9a8 29-32,39-42,49-52,95-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e23a43d00565816fe00001fad4ee2ee3bf0bf225",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
