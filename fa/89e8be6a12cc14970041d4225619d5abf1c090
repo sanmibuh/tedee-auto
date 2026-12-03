@@ -1,0 +1,19 @@
+src/main/resources/application.yml
+  s_865e5de857ba7b::t_275ab719e909a4 23-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fa89e8be6a12cc14970041d4225619d5abf1c090",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
