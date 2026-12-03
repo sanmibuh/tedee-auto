@@ -14,6 +14,6 @@ public final class GetAllLocksHandler
 
   @Override
   public List<LockProjection> handle(final GetAllLocksQuery query) {
-    throw new UnsupportedOperationException();
+    return repository.findAll();
   }
 }
