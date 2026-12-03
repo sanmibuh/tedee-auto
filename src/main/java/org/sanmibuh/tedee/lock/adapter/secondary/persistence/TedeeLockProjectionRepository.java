@@ -19,7 +19,13 @@ public final class TedeeLockProjectionRepository implements LockProjectionReposi
 
   @Override
   public LockProjection get(final LockId lockId) {
-    throw new UnsupportedOperationException();
+    final var view = lockGateway.get(lockId);
+    final var cronExpressions =
+        jpaRepository.findAllById(List.of(lockId.value())).stream()
+            .map(LockJpaEntity::getCronExpressions)
+            .flatMap(java.util.Set::stream)
+            .toList();
+    return new LockProjection(view.id(), view.name(), cronExpressions);
   }
 
   @Override
