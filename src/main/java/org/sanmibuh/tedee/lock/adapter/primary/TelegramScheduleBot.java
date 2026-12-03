@@ -1,17 +1,20 @@
 package org.sanmibuh.tedee.lock.adapter.primary;
 
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.ddd.port.QueryBus;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 import org.sanmibuh.tedee.ApplicationLocale;
+import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.CallbackQuery;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Chat;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.InlineButton;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Message;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Update;
 import org.sanmibuh.tedee.lock.application.GetAllLocksQuery;
+import org.sanmibuh.tedee.lock.application.GetLockQuery;
 import org.springframework.context.MessageSource;
 
 @Slf4j
@@ -20,6 +23,8 @@ final class TelegramScheduleBot {
 
   private static final String SCHEDULE_COMMAND = "/schedule";
   private static final String LOCK_CALLBACK_PREFIX = "lock:";
+  private static final String CRON_CALLBACK_PREFIX = "cron:";
+  private static final String ADD_CALLBACK_PREFIX = "add:";
 
   private final TelegramBotGateway gateway;
   private final TelegramProperties properties;
@@ -36,8 +41,10 @@ final class TelegramScheduleBot {
       return;
     }
     final var callbackQuery = update.callbackQuery();
-    if (callbackQuery != null && callbackQuery.message() != null) {
-      isAuthorized(callbackQuery.message().chat());
+    if (callbackQuery != null
+        && callbackQuery.message() != null
+        && isAuthorized(callbackQuery.message().chat())) {
+      handleCallbackQuery(callbackQuery);
     }
   }
 
@@ -66,6 +73,32 @@ final class TelegramScheduleBot {
             .map(lock -> List.of(new InlineButton(lock.name(), LOCK_CALLBACK_PREFIX + lock.id())))
             .toList();
     gateway.sendMessage(localized("schedule.locks.select", null), buttons);
+  }
+
+  private void handleCallbackQuery(final CallbackQuery callbackQuery) {
+    final var data = callbackQuery.data();
+    if (data != null && data.startsWith(LOCK_CALLBACK_PREFIX)) {
+      gateway.answerCallbackQuery(callbackQuery.id());
+      final var lockId = Integer.parseInt(data.substring(LOCK_CALLBACK_PREFIX.length()));
+      handleLockSelection(lockId);
+    }
+  }
+
+  private void handleLockSelection(final int lockId) {
+    final var lock = queryBus.dispatch(new GetLockQuery(lockId));
+    final var cronButtons =
+        lock.cronExpressions().stream()
+            .map(
+                cron ->
+                    List.of(new InlineButton(cron, CRON_CALLBACK_PREFIX + lock.id() + ":" + cron)));
+    final var addButton =
+        Stream.of(
+            List.of(
+                new InlineButton(
+                    localized("schedule.action.add", null), ADD_CALLBACK_PREFIX + lock.id())));
+    gateway.sendMessage(
+        localized("schedule.lock.schedules", new Object[] {lock.name()}),
+        Stream.concat(cronButtons, addButton).toList());
   }
 
   private String localized(final String code, final Object @Nullable [] args) {
