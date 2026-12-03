@@ -1,0 +1,27 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBot.java
+  h_4840abb1b8d9a8 1,9-15,20,25,27,29,48-56,59-63,68-75,78-90,93,95-96,98
+  s_865e5de857ba7b::t_9de0ca7b5f928d 30,33-35,39-40,43,47,67
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotClient.java
+  s_865e5de857ba7b::t_7def97f158239b 1,7,9-10,30,39-41,75-77,82-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "884575ef34d902c73a46e6f61bb03e04b5b8b905",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  },
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
