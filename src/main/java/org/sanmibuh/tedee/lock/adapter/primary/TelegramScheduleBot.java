@@ -1,6 +1,7 @@
 package org.sanmibuh.tedee.lock.adapter.primary;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +20,7 @@ import org.sanmibuh.tedee.lock.application.AddLockCronExpressionCommand;
 import org.sanmibuh.tedee.lock.application.GetAllLocksQuery;
 import org.sanmibuh.tedee.lock.application.GetLockQuery;
 import org.sanmibuh.tedee.lock.application.RemoveLockCronExpressionCommand;
+import org.sanmibuh.tedee.lock.application.UpdateLockCronExpressionCommand;
 import org.springframework.context.MessageSource;
 
 @Slf4j
@@ -39,7 +41,7 @@ final class TelegramScheduleBot {
   private final MessageSource messages;
   private final ApplicationLocale applicationLocale;
 
-  private @Nullable Integer pendingAddLockId;
+  private @Nullable Consumer<String> pendingCronAction;
 
   void handle(final Update update) {
     final var message = update.message();
@@ -71,14 +73,14 @@ final class TelegramScheduleBot {
       return;
     }
     if (SCHEDULE_COMMAND.equals(text)) {
-      pendingAddLockId = null;
+      pendingCronAction = null;
       handleScheduleCommand();
       return;
     }
-    if (pendingAddLockId != null) {
-      final int lockId = pendingAddLockId;
-      pendingAddLockId = null;
-      handleAddCronText(lockId, text.trim());
+    final var action = pendingCronAction;
+    if (action != null) {
+      pendingCronAction = null;
+      action.accept(text.trim());
     }
   }
 
@@ -114,7 +116,28 @@ final class TelegramScheduleBot {
       handleDeleteCron(payload);
     } else if (data.startsWith(ADD_CALLBACK_PREFIX)) {
       gateway.answerCallbackQuery(callbackQuery.id());
-      pendingAddLockId = Integer.parseInt(data.substring(ADD_CALLBACK_PREFIX.length()));
+      final var lockId = Integer.parseInt(data.substring(ADD_CALLBACK_PREFIX.length()));
+      pendingCronAction =
+          cron ->
+              submitCronAction(
+                  cron,
+                  () -> commandBus.dispatch(new AddLockCronExpressionCommand(lockId, cron)),
+                  "schedule.cron.added");
+      gateway.sendMessage(localized("schedule.cron.prompt", null));
+    } else if (data.startsWith(EDIT_CALLBACK_PREFIX)) {
+      gateway.answerCallbackQuery(callbackQuery.id());
+      final var payload = data.substring(EDIT_CALLBACK_PREFIX.length());
+      final var separatorIndex = payload.indexOf(':');
+      final var lockId = Integer.parseInt(payload.substring(0, separatorIndex));
+      final var oldCron = payload.substring(separatorIndex + 1);
+      pendingCronAction =
+          newCron ->
+              submitCronAction(
+                  newCron,
+                  () ->
+                      commandBus.dispatch(
+                          new UpdateLockCronExpressionCommand(lockId, oldCron, newCron)),
+                  "schedule.cron.updated");
       gateway.sendMessage(localized("schedule.cron.prompt", null));
     }
   }
@@ -157,10 +180,11 @@ final class TelegramScheduleBot {
     gateway.sendMessage(localized("schedule.cron.deleted", new Object[] {cron}));
   }
 
-  private void handleAddCronText(final int lockId, final String cron) {
+  private void submitCronAction(
+      final String cron, final Runnable action, final String confirmationCode) {
     try {
-      commandBus.dispatch(new AddLockCronExpressionCommand(lockId, cron));
-      gateway.sendMessage(localized("schedule.cron.added", new Object[] {cron}));
+      action.run();
+      gateway.sendMessage(localized(confirmationCode, new Object[] {cron}));
     } catch (final DomainException _) {
       gateway.sendMessage(localized("schedule.cron.invalid", new Object[] {cron}));
     }
