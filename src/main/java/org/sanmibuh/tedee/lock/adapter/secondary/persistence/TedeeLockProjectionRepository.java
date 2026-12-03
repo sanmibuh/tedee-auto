@@ -1,8 +1,10 @@
 package org.sanmibuh.tedee.lock.adapter.secondary.persistence;
 
 import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockGateway;
+import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockView;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.projection.LockProjection;
 import org.sanmibuh.tedee.lock.projection.LockProjectionRepository;
@@ -22,6 +24,17 @@ public final class TedeeLockProjectionRepository implements LockProjectionReposi
 
   @Override
   public List<LockProjection> findAll() {
-    throw new UnsupportedOperationException();
+    final var views = lockGateway.findAll();
+    final var ids = views.stream().map(LockView::id).toList();
+    final var cronExpressionsByLockId =
+        jpaRepository.findAllById(ids).stream()
+            .collect(
+                Collectors.toMap(
+                    LockJpaEntity::getId, entity -> List.copyOf(entity.getCronExpressions())));
+    return views.stream()
+        .map(view ->
+            new LockProjection(
+                view.id(), view.name(), cronExpressionsByLockId.getOrDefault(view.id(), List.of())))
+        .toList();
   }
 }
