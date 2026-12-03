@@ -1,19 +1,17 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.framework.bot.telegram;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.sanmibuh.ddd.domain.IntegrationException;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Update;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
 
 @Slf4j
-@Component
 @RequiredArgsConstructor
-final class TelegramBotPoller {
+public final class TelegramBotPoller {
 
   private final TelegramBotGateway gateway;
-  private final TelegramScheduleBot bot;
+  private final TelegramBot bot;
 
   private long offset;
 
@@ -22,16 +20,14 @@ final class TelegramBotPoller {
       initialDelayString = "${sanmibuh.bot.telegram.poll-delay}")
   void poll() {
     try {
-      for (final var update : gateway.getUpdates(offset)) {
-        offset = update.updateId() + 1;
-        handleUpdate(update);
-      }
+      gateway.getUpdates(offset).forEach(this::handleUpdate);
     } catch (final IntegrationException exception) {
       log.warn("Failed to poll Telegram updates", exception);
     }
   }
 
-  private void handleUpdate(final Update update) {
+  private void handleUpdate(final TelegramUpdate update) {
+    offset = update.updateId() + 1;
     try {
       bot.handle(update);
     } catch (final IntegrationException exception) {

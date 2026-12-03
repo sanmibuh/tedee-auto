@@ -1,3 +1,4 @@
 org.sanmibuh.ddd.adapter.DddAutoConfiguration
 org.sanmibuh.framework.rest.RestAutoConfiguration
 org.sanmibuh.framework.notifier.telegram.TelegramNotificationConfiguration
+org.sanmibuh.framework.bot.telegram.TelegramBotConfiguration

@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.framework.bot.telegram;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
@@ -14,13 +14,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.sanmibuh.ddd.domain.IntegrationException;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Update;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
 
 @ExtendWith(MockitoExtension.class)
 class TelegramBotPollerTest {
 
   @Mock private TelegramBotGateway gateway;
-  @Mock private TelegramScheduleBot bot;
+  @Mock private TelegramBot bot;
 
   private TelegramBotPoller sut;
 
@@ -31,8 +31,8 @@ class TelegramBotPollerTest {
 
   @Test
   void should_pollUpdatesAdvanceOffsetAndDelegateToBot_whenUpdatesAreReturned() {
-    final var firstUpdate = new Update(10L, null, null);
-    final var secondUpdate = new Update(11L, null, null);
+    final var firstUpdate = new TextUpdate(10L, 123L, "/schedule");
+    final var secondUpdate = new TextUpdate(11L, 123L, "/schedule");
     given(gateway.getUpdates(0L)).willReturn(List.of(firstUpdate, secondUpdate));
     given(gateway.getUpdates(12L)).willReturn(List.of());
 
@@ -58,8 +58,8 @@ class TelegramBotPollerTest {
   @Test
   void
       should_logWarningAdvanceOffsetAndProcessNextUpdate_whenHandlingUpdateFailsWithIntegrationException() {
-    final var firstUpdate = new Update(10L, null, null);
-    final var secondUpdate = new Update(11L, null, null);
+    final var firstUpdate = new TextUpdate(10L, 123L, "/schedule");
+    final var secondUpdate = new TextUpdate(11L, 123L, "/schedule");
     given(gateway.getUpdates(0L)).willReturn(List.of(firstUpdate, secondUpdate));
     given(gateway.getUpdates(12L)).willReturn(List.of());
     willThrow(new StubIntegrationException("Send failed")).given(bot).handle(firstUpdate);

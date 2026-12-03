@@ -15,6 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
+import org.sanmibuh.framework.bot.telegram.TelegramBotConfiguration;
 import org.sanmibuh.framework.notifier.Notifier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
@@ -25,7 +26,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.client.MockRestServiceServer;
 
-@RestClientTest
+@RestClientTest(excludeAutoConfiguration = TelegramBotConfiguration.class)
 @Import(TelegramNotificationConfiguration.class)
 @ContextConfiguration(classes = TelegramNotificationConfiguration.class)
 @TestPropertySource(

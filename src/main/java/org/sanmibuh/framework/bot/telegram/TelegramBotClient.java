@@ -1,10 +1,13 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.framework.bot.telegram;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
 import org.sanmibuh.framework.notifier.telegram.TelegramNotificationFailedException;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 import org.sanmibuh.framework.notifier.telegram.TelegramTemporarilyUnavailableException;
@@ -24,7 +27,7 @@ final class TelegramBotClient implements TelegramBotGateway {
   }
 
   @Override
-  public List<Update> getUpdates(final long offset) {
+  public List<TelegramUpdate> getUpdates(final long offset) {
     try {
       final var response =
           client
@@ -33,7 +36,9 @@ final class TelegramBotClient implements TelegramBotGateway {
                   uriBuilder -> uriBuilder.path("/getUpdates").queryParam("offset", offset).build())
               .retrieve()
               .body(UpdatesResponse.class);
-      return Objects.requireNonNull(response).result();
+      return Objects.requireNonNull(response).result().stream()
+          .flatMap(update -> update.toTelegramUpdate().stream())
+          .toList();
     } catch (final RestClientException exception) {
       throw translateException(exception);
     }
@@ -67,16 +72,51 @@ final class TelegramBotClient implements TelegramBotGateway {
 
   private RuntimeException translateException(final RestClientException exception) {
     if (exception instanceof RestClientResponseException responseException) {
-      if (responseException.getStatusCode().is5xxServerError()
-          || responseException.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS) {
-        return new TelegramTemporarilyUnavailableException();
-      }
-      return new TelegramNotificationFailedException();
+      return isTransientStatus(responseException)
+          ? new TelegramTemporarilyUnavailableException()
+          : new TelegramNotificationFailedException();
     }
     return new TelegramTemporarilyUnavailableException();
   }
 
-  record UpdatesResponse(List<Update> result) {}
+  private boolean isTransientStatus(final RestClientResponseException exception) {
+    return exception.getStatusCode().is5xxServerError()
+        || exception.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS;
+  }
+
+  record UpdatesResponse(List<UpdatePayload> result) {}
+
+  record UpdatePayload(
+      @JsonProperty("update_id") long updateId,
+      @Nullable MessagePayload message,
+      @Nullable @JsonProperty("callback_query") CallbackQueryPayload callbackQuery) {
+
+    Optional<TelegramUpdate> toTelegramUpdate() {
+      return Optional.ofNullable(message)
+          .flatMap(msg -> msg.toTextUpdate(updateId))
+          .or(() ->
+              Optional.ofNullable(callbackQuery).flatMap(cb -> cb.toCallbackUpdate(updateId)));
+    }
+  }
+
+  record MessagePayload(ChatPayload chat, @Nullable String text) {
+
+    Optional<TelegramUpdate> toTextUpdate(final long updateId) {
+      return Optional.ofNullable(text).map(value -> new TextUpdate(updateId, chat.id(), value));
+    }
+  }
+
+  record CallbackQueryPayload(String id, @Nullable MessagePayload message, @Nullable String data) {
+
+    Optional<TelegramUpdate> toCallbackUpdate(final long updateId) {
+      if (message == null || data == null) {
+        return Optional.empty();
+      }
+      return Optional.of(new CallbackUpdate(updateId, message.chat().id(), id, data));
+    }
+  }
+
+  record ChatPayload(long id) {}
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
   record SendMessageRequest(

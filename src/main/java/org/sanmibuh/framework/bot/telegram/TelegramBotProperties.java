@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.framework.bot.telegram;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;

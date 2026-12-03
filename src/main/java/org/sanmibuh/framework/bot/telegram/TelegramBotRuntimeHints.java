@@ -1,10 +1,10 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.framework.bot.telegram;
 
 import org.jspecify.annotations.Nullable;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.AnswerCallbackQueryRequest;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.SendMessageRequest;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.UpdatesResponse;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.InlineButton;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.AnswerCallbackQueryRequest;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SendMessageRequest;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.UpdatesResponse;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
 import org.springframework.aot.hint.BindingReflectionHintsRegistrar;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;

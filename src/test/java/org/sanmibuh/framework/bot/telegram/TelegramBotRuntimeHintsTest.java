@@ -1,19 +1,19 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.framework.bot.telegram;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.AnswerCallbackQueryRequest;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.InlineKeyboardMarkup;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.SendMessageRequest;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.UpdatesResponse;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.CallbackQuery;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Chat;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.InlineButton;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Message;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Update;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.AnswerCallbackQueryRequest;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.CallbackQueryPayload;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.ChatPayload;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.InlineKeyboardMarkup;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.MessagePayload;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SendMessageRequest;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.UpdatePayload;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.UpdatesResponse;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.predicate.RuntimeHintsPredicates;
@@ -26,10 +26,10 @@ class TelegramBotRuntimeHintsTest {
   @ValueSource(
       classes = {
         UpdatesResponse.class,
-        Update.class,
-        Message.class,
-        CallbackQuery.class,
-        Chat.class,
+        UpdatePayload.class,
+        MessagePayload.class,
+        CallbackQueryPayload.class,
+        ChatPayload.class,
         SendMessageRequest.class,
         InlineKeyboardMarkup.class,
         InlineButton.class,

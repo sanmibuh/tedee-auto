@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.framework.bot.telegram;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
@@ -23,11 +23,10 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
 import org.sanmibuh.framework.notifier.telegram.TelegramNotificationConfiguration;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Chat;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.InlineButton;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Message;
-import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Update;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
 import org.springframework.context.annotation.Import;
@@ -68,7 +67,8 @@ class TelegramBotClientTest {
   class GettingUpdates {
 
     @Test
-    void should_returnUpdates_whenPollingTelegram() {
+    void
+        should_returnMappedTextMessagesAndCallbacksIgnoringIncompleteUpdates_whenPollingTelegram() {
       server
           .expect(requestTo(GET_UPDATES_URL))
           .andExpect(method(HttpMethod.GET))
@@ -86,6 +86,47 @@ class TelegramBotClientTest {
                           },
                           "text": "/schedule"
                         }
+                      },
+                      {
+                        "update_id": 11,
+                        "callback_query": {
+                          "id": "cb-1",
+                          "message": {
+                            "chat": {
+                              "id": 999
+                            }
+                          },
+                          "data": "lock:42"
+                        }
+                      },
+                      {
+                        "update_id": 12
+                      },
+                      {
+                        "update_id": 13,
+                        "message": {
+                          "chat": {
+                            "id": 999
+                          }
+                        }
+                      },
+                      {
+                        "update_id": 14,
+                        "callback_query": {
+                          "id": "cb-2",
+                          "data": "lock:42"
+                        }
+                      },
+                      {
+                        "update_id": 15,
+                        "callback_query": {
+                          "id": "cb-3",
+                          "message": {
+                            "chat": {
+                              "id": 999
+                            }
+                          }
+                        }
                       }
                     ]
                   }
@@ -96,7 +137,9 @@ class TelegramBotClientTest {
 
       server.verify();
       then(updates)
-          .containsExactly(new Update(10L, new Message(new Chat(999L), "/schedule"), null));
+          .containsExactly(
+              new TextUpdate(10L, 999L, "/schedule"),
+              new CallbackUpdate(11L, 999L, "cb-1", "lock:42"));
     }
   }
 

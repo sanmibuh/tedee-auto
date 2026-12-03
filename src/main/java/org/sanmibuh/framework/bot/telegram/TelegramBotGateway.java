@@ -1,8 +1,7 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.framework.bot.telegram;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-import org.jspecify.annotations.Nullable;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
 import org.springframework.resilience.annotation.Retryable;
 
@@ -14,7 +13,7 @@ import org.springframework.resilience.annotation.Retryable;
     maxDelayString = "${sanmibuh.bot.telegram.retry.max-interval}")
 public interface TelegramBotGateway {
 
-  List<Update> getUpdates(long offset);
+  List<TelegramUpdate> getUpdates(long offset);
 
   void sendMessage(String text);
 
@@ -24,14 +23,15 @@ public interface TelegramBotGateway {
 
   record InlineButton(String text, @JsonProperty("callback_data") String callbackData) {}
 
-  record Update(
-      @JsonProperty("update_id") long updateId,
-      @Nullable Message message,
-      @Nullable @JsonProperty("callback_query") CallbackQuery callbackQuery) {}
+  sealed interface TelegramUpdate {
 
-  record Message(Chat chat, @Nullable String text) {}
+    long updateId();
 
-  record CallbackQuery(String id, @Nullable Message message, @Nullable String data) {}
+    long chatId();
 
-  record Chat(long id) {}
+    record TextUpdate(long updateId, long chatId, String text) implements TelegramUpdate {}
+
+    record CallbackUpdate(long updateId, long chatId, String callbackQueryId, String data)
+        implements TelegramUpdate {}
+  }
 }
