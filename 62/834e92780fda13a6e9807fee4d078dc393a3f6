@@ -1,0 +1,26 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeLockGateway.java
+  h_4840abb1b8d9a8 39,47,50-51
+src/test/java/org/sanmibuh/framework/notifier/telegram/TelegramNotifierTest.java
+  h_4840abb1b8d9a8 57-62
+src/test/java/org/sanmibuh/tedee/TedeeAutomationApplicationTest.java
+  h_4840abb1b8d9a8 86-91
+src/test/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/BridgeCallbackConfigurationTest.java
+  h_4840abb1b8d9a8 84-89
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeClientConfigurationTest.java
+  h_4840abb1b8d9a8 47-50
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeLockGatewayTest.java
+  h_4840abb1b8d9a8 191-194,210-213,250-261,285-290
+src/test/java/org/sanmibuh/tedee/shared/adapter/primary/TedeeEventTypeTest.java
+  h_4840abb1b8d9a8 28-30,35-37,42-44,49-51,56-58,63-65,84-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "62834e92780fda13a6e9807fee4d078dc393a3f6",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
