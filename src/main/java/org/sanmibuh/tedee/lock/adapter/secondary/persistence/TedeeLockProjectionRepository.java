@@ -1,0 +1,27 @@
+package org.sanmibuh.tedee.lock.adapter.secondary.persistence;
+
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockGateway;
+import org.sanmibuh.tedee.lock.domain.vo.LockId;
+import org.sanmibuh.tedee.lock.projection.LockProjection;
+import org.sanmibuh.tedee.lock.projection.LockProjectionRepository;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@RequiredArgsConstructor
+public final class TedeeLockProjectionRepository implements LockProjectionRepository {
+
+  private final LockJpaRepository jpaRepository;
+  private final LockGateway lockGateway;
+
+  @Override
+  public LockProjection get(final LockId lockId) {
+    throw new UnsupportedOperationException();
+  }
+
+  @Override
+  public List<LockProjection> findAll() {
+    throw new UnsupportedOperationException();
+  }
+}
