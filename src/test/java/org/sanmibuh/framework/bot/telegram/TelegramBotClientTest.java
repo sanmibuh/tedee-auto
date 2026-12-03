@@ -23,9 +23,11 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
+import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdates;
 import org.sanmibuh.framework.notifier.telegram.TelegramNotificationConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
@@ -35,6 +37,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.client.MockRestServiceServer;
 
 @RestClientTest(excludeAutoConfiguration = TelegramNotificationConfiguration.class)
@@ -59,6 +62,8 @@ class TelegramBotClientTest {
   private static final String ANSWER_CALLBACK_URL = BASE_BOT_URL + "/answerCallbackQuery";
   private static final String GET_UPDATES_URL = BASE_BOT_URL + "/getUpdates?offset=10";
 
+  @MockitoBean private CommandBus commandBus;
+
   @Autowired private TelegramBotGateway sut;
 
   @Autowired private MockRestServiceServer server;
@@ -67,8 +72,7 @@ class TelegramBotClientTest {
   class GettingUpdates {
 
     @Test
-    void
-        should_returnMappedTextMessagesAndCallbacksIgnoringIncompleteUpdates_whenPollingTelegram() {
+    void should_returnMappedUpdatesAndAdvanceOffsetPastIgnoredUpdates_whenPollingTelegram() {
       server
           .expect(requestTo(GET_UPDATES_URL))
           .andExpect(method(HttpMethod.GET))
@@ -137,9 +141,33 @@ class TelegramBotClientTest {
 
       server.verify();
       then(updates)
-          .containsExactly(
-              new TextUpdate(10L, 999L, "/schedule"),
-              new CallbackUpdate(11L, 999L, "cb-1", "lock:42"));
+          .isEqualTo(
+              new TelegramUpdates(
+                  16L,
+                  List.of(
+                      new TextUpdate(10L, 999L, "/schedule"),
+                      new CallbackUpdate(11L, 999L, "cb-1", "lock:42"))));
+    }
+
+    @Test
+    void should_keepCurrentOffset_whenNoUpdatesAreReturned() {
+      server
+          .expect(requestTo(GET_UPDATES_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(
+              withSuccess(
+                  """
+                  {
+                    "ok": true,
+                    "result": []
+                  }
+                  """,
+                  MediaType.APPLICATION_JSON));
+
+      final var updates = sut.getUpdates(10L);
+
+      server.verify();
+      then(updates).isEqualTo(new TelegramUpdates(10L, List.of()));
     }
   }
 
