@@ -7,16 +7,20 @@ import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.sanmibuh.tedee.NotificationTestSupport.SPANISH;
 import static org.sanmibuh.tedee.NotificationTestSupport.applicationLocale;
 import static org.sanmibuh.tedee.NotificationTestSupport.messages;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.sanmibuh.ddd.domain.DomainException;
@@ -333,6 +337,38 @@ class TelegramScheduleBotTest {
       sut.handle(new Update(9L, new Message(new Chat(ADMIN_CHAT_ID), "invalid"), null));
 
       verify(gateway).sendMessage("Invalid cron expression: invalid");
+    }
+  }
+
+  @Nested
+  class Localization {
+
+    static Stream<Locale> locales() {
+      return Stream.of(Locale.ENGLISH, SPANISH);
+    }
+
+    @ParameterizedTest
+    @MethodSource("locales")
+    void should_defineAllScheduleMessages_whenLoadingLocalizedCatalog(final Locale locale) {
+      final var catalog = messages();
+      final var codes =
+          List.of(
+              "schedule.locks.select",
+              "schedule.locks.empty",
+              "schedule.lock.schedules",
+              "schedule.action.add",
+              "schedule.cron.select",
+              "schedule.action.edit",
+              "schedule.action.delete",
+              "schedule.cron.deleted",
+              "schedule.cron.prompt",
+              "schedule.cron.added",
+              "schedule.cron.updated",
+              "schedule.cron.invalid");
+
+      for (final var code : codes) {
+        then(catalog.getMessage(code, new Object[] {"arg"}, locale)).isNotBlank();
+      }
     }
   }
 
