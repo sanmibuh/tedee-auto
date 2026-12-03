@@ -25,6 +25,7 @@ import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.InlineButton;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Message;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Update;
 import org.sanmibuh.tedee.lock.application.GetAllLocksQuery;
+import org.sanmibuh.tedee.lock.application.GetLockQuery;
 import org.sanmibuh.tedee.lock.projection.LockProjection;
 
 @ExtendWith(MockitoExtension.class)
@@ -137,6 +138,47 @@ class TelegramScheduleBotTest {
     @Test
     void should_ignoreMessage_whenTextIsNull() {
       sut.handle(new Update(1L, new Message(new Chat(ADMIN_CHAT_ID), null), null));
+
+      verifyNoInteractions(queryBus, gateway);
+    }
+  }
+
+  @Nested
+  class LockSelectionCallback {
+
+    @Test
+    void should_sendExistingCronExpressionsAndAddButton_whenLockIsSelected() {
+      given(queryBus.dispatch(new GetLockQuery(10)))
+          .willReturn(
+              new LockProjection(10, "Front door", List.of("0 0 22 * * *", "0 30 23 * * *")));
+      final var callbackQuery =
+          new CallbackQuery("cb-10", new Message(new Chat(ADMIN_CHAT_ID), null), "lock:10");
+
+      sut.handle(new Update(2L, null, callbackQuery));
+
+      verify(gateway).answerCallbackQuery("cb-10");
+      verify(gateway)
+          .sendMessage(
+              "Schedules for Front door:",
+              List.of(
+                  List.of(new InlineButton("0 0 22 * * *", "cron:10:0 0 22 * * *")),
+                  List.of(new InlineButton("0 30 23 * * *", "cron:10:0 30 23 * * *")),
+                  List.of(new InlineButton("➕ Add", "add:10"))));
+    }
+
+    @Test
+    void should_ignoreCallbackQuery_whenDataIsNullOrUnknown() {
+      sut.handle(
+          new Update(
+              2L,
+              null,
+              new CallbackQuery("cb-10", new Message(new Chat(ADMIN_CHAT_ID), null), null)));
+      sut.handle(
+          new Update(
+              3L,
+              null,
+              new CallbackQuery(
+                  "cb-11", new Message(new Chat(ADMIN_CHAT_ID), null), "unknown:10")));
 
       verifyNoInteractions(queryBus, gateway);
     }
