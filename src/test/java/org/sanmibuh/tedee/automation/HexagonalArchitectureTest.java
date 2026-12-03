@@ -21,8 +21,10 @@ import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.domain.EntityId;
 import org.sanmibuh.ddd.domain.Snapshot;
 import org.sanmibuh.ddd.port.Command;
+import org.sanmibuh.ddd.port.CommandHandler;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.sanmibuh.ddd.port.Query;
+import org.sanmibuh.ddd.port.QueryHandler;
 
 @AnalyzeClasses(packages = "org.sanmibuh")
 class HexagonalArchitectureTest {
@@ -78,6 +80,22 @@ class HexagonalArchitectureTest {
           .should()
           .dependOnClassesThat()
           .resideInAnyPackage("org.sanmibuh.tedee..domain..", "..adapter.secondary..");
+
+  @ArchTest
+  static final ArchRule should_forbidHandlersAndProjectionRepositories_whenInPrimarySlice =
+      noClasses()
+          .that()
+          .resideInAPackage("..adapter.primary..")
+          .should()
+          .dependOnClassesThat()
+          .areAssignableTo(CommandHandler.class)
+          .orShould()
+          .dependOnClassesThat()
+          .areAssignableTo(QueryHandler.class)
+          .orShould()
+          .dependOnClassesThat(
+              JavaClass.Predicates.resideInAPackage("..projection..")
+                  .and(JavaClass.Predicates.simpleNameEndingWith("Repository")));
 
   @ArchTest
   static final ArchRule should_forbidPrimaryAndApplicationDependencies_whenInSecondarySlice =

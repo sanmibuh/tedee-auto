@@ -12,6 +12,6 @@ public final class GetLockHandler implements QueryHandler<GetLockQuery, LockProj
 
   @Override
   public LockProjection handle(final GetLockQuery query) {
-    throw new UnsupportedOperationException();
+    return repository.get(query.deviceId());
   }
 }
