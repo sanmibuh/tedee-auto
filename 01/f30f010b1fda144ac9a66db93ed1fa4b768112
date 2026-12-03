@@ -1,0 +1,14 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBot.java
+  h_4840abb1b8d9a8 1,9-16,21,26,28,30,59-64,66-69,78-84,88-100,103,105-106,108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "01f30f010b1fda144ac9a66db93ed1fa4b768112",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
