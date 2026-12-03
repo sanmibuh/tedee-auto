@@ -41,7 +41,8 @@ import org.springframework.web.bind.annotation.RestController;
       "sanmibuh.rest.tedee.api-key=secret-token",
       "sanmibuh.rest.tedee.callback-secret=callback-secret",
       "sanmibuh.telegram.bot-token=bot-token",
-      "sanmibuh.telegram.chat-id=chat-id"
+      "sanmibuh.telegram.chat-id=chat-id",
+      "sanmibuh.telegram.admin-chat-id=admin-chat-id"
     })
 @ExtendWith(SoftAssertionsExtension.class)
 class GlobalExceptionHandlerTest {

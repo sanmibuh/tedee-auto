@@ -14,7 +14,8 @@ class TelegramNotificationConfigurationTest {
     final var notifier =
         sut.telegramNotifier(
             RestClient.builder(),
-            new TelegramProperties("http://telegram.local", "bot-token", "chat-id", null));
+            new TelegramProperties(
+                "http://telegram.local", "bot-token", "chat-id", "admin-chat-id"));
 
     then(notifier).isInstanceOf(TelegramNotifier.class);
   }

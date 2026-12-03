@@ -58,7 +58,7 @@ final class TelegramBotClient implements TelegramBotGateway {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
   record SendMessageRequest(
-      @JsonProperty("chat_id") @Nullable String chatId,
+      @JsonProperty("chat_id") String chatId,
       String text,
       @Nullable @JsonProperty("reply_markup") InlineKeyboardMarkup replyMarkup) {}
 
