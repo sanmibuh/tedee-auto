@@ -1,0 +1,14 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/ScheduleTelegramWizard.java
+  h_4840abb1b8d9a8 6,37-38,69-76,87,89-93,107,109,121,123-124,141,144-145,160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e727e7d130fadac381f25ab97508fd9213eb2acb",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
