@@ -183,4 +183,26 @@ class TelegramScheduleBotTest {
       verifyNoInteractions(queryBus, gateway);
     }
   }
+
+  @Nested
+  class CronSelectionCallback {
+
+    @Test
+    void should_sendEditAndDeleteButtons_whenCronExpressionIsSelected() {
+      final var callbackQuery =
+          new CallbackQuery(
+              "cb-20", new Message(new Chat(ADMIN_CHAT_ID), null), "cron:10:0 0 22 * * *");
+
+      sut.handle(new Update(3L, null, callbackQuery));
+
+      verify(gateway).answerCallbackQuery("cb-20");
+      verify(gateway)
+          .sendMessage(
+              "Cron expression 0 0 22 * * *:",
+              List.of(
+                  List.of(
+                      new InlineButton("✏️ Edit", "edit:10:0 0 22 * * *"),
+                      new InlineButton("🗑️ Delete", "del:10:0 0 22 * * *"))));
+    }
+  }
 }
