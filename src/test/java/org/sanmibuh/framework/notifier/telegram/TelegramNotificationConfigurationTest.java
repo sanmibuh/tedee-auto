@@ -3,7 +3,6 @@ package org.sanmibuh.framework.notifier.telegram;
 import static org.assertj.core.api.BDDAssertions.then;
 
 import org.junit.jupiter.api.Test;
-import org.sanmibuh.framework.resilience.RetryProperties;
 import org.springframework.web.client.RestClient;
 
 class TelegramNotificationConfigurationTest {
@@ -15,12 +14,7 @@ class TelegramNotificationConfigurationTest {
     final var notifier =
         sut.telegramNotifier(
             RestClient.builder(),
-            new TelegramProperties(
-                "http://telegram.local",
-                "bot-token",
-                "chat-id",
-                null,
-                new RetryProperties(2, 500, 2.0, 5000)));
+            new TelegramProperties("http://telegram.local", "bot-token", "chat-id", null));
 
     then(notifier).isInstanceOf(TelegramNotifier.class);
   }

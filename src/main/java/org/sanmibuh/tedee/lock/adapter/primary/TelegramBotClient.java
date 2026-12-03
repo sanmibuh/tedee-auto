@@ -4,14 +4,15 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 import org.springframework.web.client.RestClient;
 
 final class TelegramBotClient implements TelegramBotGateway {
 
-  private final TelegramBotProperties properties;
+  private final TelegramProperties properties;
   private final RestClient client;
 
-  TelegramBotClient(final RestClient.Builder builder, final TelegramBotProperties properties) {
+  TelegramBotClient(final RestClient.Builder builder, final TelegramProperties properties) {
     this.properties = properties;
     client = builder.baseUrl(properties.baseUrl() + "/bot" + properties.botToken()).build();
   }

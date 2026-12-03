@@ -20,12 +20,13 @@ spring:
     proxy-target-class: false
 
 sanmibuh:
+  telegram:
+    base-url: ${TELEGRAM_BASE_URL:https://api.telegram.org}
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    chat-id: ${TELEGRAM_CHAT_ID:}
+    admin-chat-id: ${TELEGRAM_ADMIN_CHAT_ID:}
   bot:
     telegram:
-      base-url: ${sanmibuh.notification.telegram.base-url}
-      bot-token: ${sanmibuh.notification.telegram.bot-token}
-      chat-id: ${sanmibuh.notification.telegram.chat-id}
-      admin-chat-id: ${sanmibuh.notification.telegram.admin-chat-id}
       poll-delay: ${TELEGRAM_POLL_DELAY:2000}
       retry:
         # Retry transient Telegram Bot API failures through the JDK-proxied TelegramBotGateway.
@@ -35,10 +36,6 @@ sanmibuh:
         max-interval: 5000
   notification:
     telegram:
-      base-url: ${TELEGRAM_BASE_URL:https://api.telegram.org}
-      bot-token: ${TELEGRAM_BOT_TOKEN:}
-      chat-id: ${TELEGRAM_CHAT_ID:}
-      admin-chat-id: ${TELEGRAM_ADMIN_CHAT_ID:}
       retry:
         # Retry transient Telegram API failures through the JDK-proxied TelegramGateway.
         max-retries: 2

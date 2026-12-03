@@ -30,10 +30,10 @@ import org.springframework.test.web.client.MockRestServiceServer;
 @ContextConfiguration(classes = TelegramBotConfiguration.class)
 @TestPropertySource(
     properties = {
-      "sanmibuh.bot.telegram.base-url=http://telegram.local",
-      "sanmibuh.bot.telegram.bot-token=bot-token",
-      "sanmibuh.bot.telegram.chat-id=chat-id",
-      "sanmibuh.bot.telegram.admin-chat-id=administrator-chat-id",
+      "sanmibuh.telegram.base-url=http://telegram.local",
+      "sanmibuh.telegram.bot-token=bot-token",
+      "sanmibuh.telegram.chat-id=chat-id",
+      "sanmibuh.telegram.admin-chat-id=administrator-chat-id",
       "sanmibuh.bot.telegram.retry.max-retries=2",
       "sanmibuh.bot.telegram.retry.initial-interval=1",
       "sanmibuh.bot.telegram.retry.multiplier=1",
