@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.ddd.port.QueryBus;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.CallbackQuery;
@@ -26,6 +27,7 @@ import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Message;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Update;
 import org.sanmibuh.tedee.lock.application.GetAllLocksQuery;
 import org.sanmibuh.tedee.lock.application.GetLockQuery;
+import org.sanmibuh.tedee.lock.application.RemoveLockCronExpressionCommand;
 import org.sanmibuh.tedee.lock.projection.LockProjection;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,6 +38,7 @@ class TelegramScheduleBotTest {
 
   @Mock private TelegramBotGateway gateway;
   @Mock private QueryBus queryBus;
+  @Mock private CommandBus commandBus;
 
   private TelegramScheduleBot sut;
 
@@ -46,7 +49,12 @@ class TelegramScheduleBotTest {
             "http://telegram.local", "bot-token", "-100123", String.valueOf(ADMIN_CHAT_ID));
     sut =
         new TelegramScheduleBot(
-            gateway, properties, queryBus, messages(), applicationLocale(Locale.ENGLISH));
+            gateway,
+            properties,
+            queryBus,
+            commandBus,
+            messages(),
+            applicationLocale(Locale.ENGLISH));
   }
 
   @Nested
@@ -203,6 +211,23 @@ class TelegramScheduleBotTest {
                   List.of(
                       new InlineButton("✏️ Edit", "edit:10:0 0 22 * * *"),
                       new InlineButton("🗑️ Delete", "del:10:0 0 22 * * *"))));
+    }
+  }
+
+  @Nested
+  class DeleteCronCallback {
+
+    @Test
+    void should_dispatchRemoveCommandAndSendConfirmation_whenDeleteIsSelected() {
+      final var callbackQuery =
+          new CallbackQuery(
+              "cb-30", new Message(new Chat(ADMIN_CHAT_ID), null), "del:10:0 0 22 * * *");
+
+      sut.handle(new Update(4L, null, callbackQuery));
+
+      verify(gateway).answerCallbackQuery("cb-30");
+      verify(commandBus).dispatch(new RemoveLockCronExpressionCommand(10, "0 0 22 * * *"));
+      verify(gateway).sendMessage("Cron expression 0 0 22 * * * deleted.");
     }
   }
 }

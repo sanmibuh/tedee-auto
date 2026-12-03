@@ -5,6 +5,7 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.ddd.port.QueryBus;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 import org.sanmibuh.tedee.ApplicationLocale;
@@ -31,6 +32,7 @@ final class TelegramScheduleBot {
   private final TelegramBotGateway gateway;
   private final TelegramProperties properties;
   private final QueryBus queryBus;
+  private final CommandBus commandBus;
   private final MessageSource messages;
   private final ApplicationLocale applicationLocale;
 
