@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/tedee/lock/domain/Lock.java
+  s_865e5de857ba7b::t_bcc667fb71cdb2 14,72-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8bd4b53d534d174e2288c3e98d4a9a5795aa8828",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
