@@ -25,6 +25,8 @@ final class TelegramScheduleBot {
   private static final String LOCK_CALLBACK_PREFIX = "lock:";
   private static final String CRON_CALLBACK_PREFIX = "cron:";
   private static final String ADD_CALLBACK_PREFIX = "add:";
+  private static final String EDIT_CALLBACK_PREFIX = "edit:";
+  private static final String DELETE_CALLBACK_PREFIX = "del:";
 
   private final TelegramBotGateway gateway;
   private final TelegramProperties properties;
@@ -77,10 +79,17 @@ final class TelegramScheduleBot {
 
   private void handleCallbackQuery(final CallbackQuery callbackQuery) {
     final var data = callbackQuery.data();
-    if (data != null && data.startsWith(LOCK_CALLBACK_PREFIX)) {
+    if (data == null) {
+      return;
+    }
+    if (data.startsWith(LOCK_CALLBACK_PREFIX)) {
       gateway.answerCallbackQuery(callbackQuery.id());
       final var lockId = Integer.parseInt(data.substring(LOCK_CALLBACK_PREFIX.length()));
       handleLockSelection(lockId);
+    } else if (data.startsWith(CRON_CALLBACK_PREFIX)) {
+      gateway.answerCallbackQuery(callbackQuery.id());
+      final var payload = data.substring(CRON_CALLBACK_PREFIX.length());
+      handleCronSelection(payload);
     }
   }
 
@@ -99,6 +108,19 @@ final class TelegramScheduleBot {
     gateway.sendMessage(
         localized("schedule.lock.schedules", new Object[] {lock.name()}),
         Stream.concat(cronButtons, addButton).toList());
+  }
+
+  private void handleCronSelection(final String payload) {
+    final var separatorIndex = payload.indexOf(':');
+    final var cron = payload.substring(separatorIndex + 1);
+    gateway.sendMessage(
+        localized("schedule.cron.select", new Object[] {cron}),
+        List.of(
+            List.of(
+                new InlineButton(
+                    localized("schedule.action.edit", null), EDIT_CALLBACK_PREFIX + payload),
+                new InlineButton(
+                    localized("schedule.action.delete", null), DELETE_CALLBACK_PREFIX + payload))));
   }
 
   private String localized(final String code, final Object @Nullable [] args) {
