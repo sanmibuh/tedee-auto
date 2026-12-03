@@ -1,8 +1,11 @@
 package org.sanmibuh.tedee.automation;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import com.mickaelb.api.AssertHibernateSQLCount;
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -14,7 +17,10 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Entity;
+import jakarta.persistence.OptimisticLockException;
 import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.sanmibuh.ddd.domain.DomainEvent;
@@ -25,6 +31,7 @@ import org.sanmibuh.ddd.port.CommandHandler;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.sanmibuh.ddd.port.Query;
 import org.sanmibuh.ddd.port.QueryHandler;
+import org.sanmibuh.framework.persistence.RepositoryTest;
 
 @AnalyzeClasses(packages = "org.sanmibuh")
 class HexagonalArchitectureTest {
@@ -228,6 +235,49 @@ class HexagonalArchitectureTest {
           .should()
           .dependOnClassesThat()
           .resideInAPackage("..domain..");
+
+  @ArchTest
+  static final ArchRule should_assertHibernateSqlCount_whenRepositoryTest =
+      methods()
+          .that()
+          .areAnnotatedWith(Test.class)
+          .or()
+          .areAnnotatedWith(ParameterizedTest.class)
+          .and()
+          .areDeclaredInClassesThat(belongToRepositoryTest())
+          .should(assertSqlCountOrExpectOptimisticLockFailure());
+
+  private static DescribedPredicate<JavaClass> belongToRepositoryTest() {
+    return new DescribedPredicate<>("belong to a @RepositoryTest class") {
+      @Override
+      public boolean test(final JavaClass javaClass) {
+        return javaClass.isAnnotatedWith(RepositoryTest.class)
+            || javaClass.getEnclosingClass().map(this::test).orElse(false);
+      }
+    };
+  }
+
+  private static ArchCondition<com.tngtech.archunit.core.domain.JavaMethod>
+      assertSqlCountOrExpectOptimisticLockFailure() {
+    return new ArchCondition<>(
+        "be annotated with @AssertHibernateSQLCount unless expecting OptimisticLockException") {
+      @Override
+      public void check(
+          final com.tngtech.archunit.core.domain.JavaMethod method, final ConditionEvents events) {
+        final boolean hasSqlCount = method.isAnnotatedWith(AssertHibernateSQLCount.class);
+        final boolean expectsOptimisticLock =
+            method.getReferencedClassObjects().stream()
+                .anyMatch(ref -> ref.getValue().isEquivalentTo(OptimisticLockException.class));
+        if (!hasSqlCount && !expectsOptimisticLock) {
+          events.add(
+              SimpleConditionEvent.violated(
+                  method,
+                  "%s in @RepositoryTest must be annotated with @AssertHibernateSQLCount"
+                      .formatted(method.getFullName())));
+        }
+      }
+    };
+  }
 
   private static ArchCondition<JavaClass> haveOnlyAllowedPayloadFields() {
     return new ArchCondition<>("carry only scalar or event-owned record payloads") {
