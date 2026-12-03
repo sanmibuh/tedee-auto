@@ -1,8 +1,10 @@
 package org.sanmibuh.tedee.lock.adapter.secondary.rest;
 
 import com.tedee.bridge.client.api.LockApi;
+import com.tedee.bridge.client.model.LockDetails;
 import com.tedee.bridge.client.model.LockDetails.StateEnum;
 import java.util.List;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.ddd.domain.AggregateNotFoundException;
@@ -35,10 +37,7 @@ final class TedeeLockGateway implements LockGateway {
     final var deviceId = lockId.value();
     try {
       final var details = lockApi.getLockById(deviceId);
-      return new LockView(
-          deviceId,
-          StringUtils.hasText(details.getName()) ? details.getName() : String.valueOf(deviceId),
-          toState(details.getState()));
+      return toView(deviceId, details);
     } catch (final RestClientException exception) {
       throw translateException(exception, deviceId);
     }
@@ -46,7 +45,16 @@ final class TedeeLockGateway implements LockGateway {
 
   @Override
   public List<LockView> findAll() {
-    throw new UnsupportedOperationException();
+    return lockApi.getLockList().stream()
+        .map(details -> toView(Objects.requireNonNull(details.getId()), details))
+        .toList();
+  }
+
+  private LockView toView(final int deviceId, final LockDetails details) {
+    return new LockView(
+        deviceId,
+        StringUtils.hasText(details.getName()) ? details.getName() : String.valueOf(deviceId),
+        toState(details.getState()));
   }
 
   private LockState toState(@Nullable final StateEnum bridgeState) {
