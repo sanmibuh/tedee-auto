@@ -26,21 +26,30 @@ class TedeeEventTypeTest {
             "battery level",
             "device-battery-level-changed",
             """
-            {"deviceId": 42, "batteryLevel": 90}
+            {
+              "deviceId": 42,
+              "batteryLevel": 90
+            }
             """,
             new ReportBatteryLevelCommand(42, 90)),
         argumentSet(
             "connected lock",
             "device-connection-changed",
             """
-            {"deviceId": 42, "isConnected": 1}
+            {
+              "deviceId": 42,
+              "isConnected": 1
+            }
             """,
             new ReportLockConnectedCommand(42)),
         argumentSet(
             "disconnected lock",
             "device-connection-changed",
             """
-            {"deviceId": 42, "isConnected": 0}
+            {
+              "deviceId": 42,
+              "isConnected": 0
+            }
             """,
             new ReportLockDisconnectedCommand(42)),
         argumentSet(
@@ -83,7 +92,12 @@ class TedeeEventTypeTest {
             .build()
             .readTree(
                 """
-                {"deviceId": 42, "state": 6, "jammed": 0, "doorState": 2}
+                {
+                  "deviceId": 42,
+                  "state": 6,
+                  "jammed": 0,
+                  "doorState": 2
+                }
                 """);
 
     final var command =

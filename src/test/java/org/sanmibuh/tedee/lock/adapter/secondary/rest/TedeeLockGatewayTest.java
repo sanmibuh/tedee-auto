@@ -189,7 +189,11 @@ class TedeeLockGatewayTest {
           .andRespond(
               withSuccess(
                   """
-                  {"id":%d,"name":"Front door","state":6}
+                  {
+                    "id": %d,
+                    "name": "Front door",
+                    "state": 6
+                  }
                   """
                       .formatted(DEVICE_ID),
                   MediaType.APPLICATION_JSON));
@@ -208,7 +212,11 @@ class TedeeLockGatewayTest {
           .andRespond(
               withSuccess(
                   """
-                  {"id":42,"name":"Front door","state":%d}
+                  {
+                    "id": 42,
+                    "name": "Front door",
+                    "state": %d
+                  }
                   """
                       .formatted(bridgeState),
                   MediaType.APPLICATION_JSON));
@@ -248,16 +256,25 @@ class TedeeLockGatewayTest {
     @ValueSource(
         strings = {
           """
-          {"id":42}
+          {"id": 42}
           """,
           """
-          {"id":42,"name":null}
+          {
+            "id": 42,
+            "name": null
+          }
           """,
           """
-          {"id":42,"name":""}
+          {
+            "id": 42,
+            "name": ""
+          }
           """,
           """
-          {"id":42,"name":"  "}
+          {
+            "id": 42,
+            "name": "  "
+          }
           """
         })
     void should_returnDeviceIdAsName_whenBridgeReturnsNoUsableName(final String body) {
@@ -284,8 +301,16 @@ class TedeeLockGatewayTest {
               withSuccess(
                   """
                   [
-                    {"id":42,"name":"Front door","state":6},
-                    {"id":7,"name":"Back door","state":2}
+                    {
+                      "id": 42,
+                      "name": "Front door",
+                      "state": 6
+                    },
+                    {
+                      "id": 7,
+                      "name": "Back door",
+                      "state": 2
+                    }
                   ]
                   """,
                   MediaType.APPLICATION_JSON));

@@ -58,7 +58,10 @@ class TelegramNotifierTest {
             content()
                 .json(
                     """
-                    {"chat_id":"chat-id","text":"Lock closed"}
+                    {
+                      "chat_id": "chat-id",
+                      "text": "Lock closed"
+                    }
                     """))
         .andRespond(withNoContent());
 

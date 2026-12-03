@@ -45,7 +45,11 @@ class TedeeClientConfigurationTest {
               .andRespond(
                   withSuccess(
                       """
-                      {"id":%d,"name":"Front door","state":6}
+                      {
+                        "id": %d,
+                        "name": "Front door",
+                        "state": 6
+                      }
                       """
                           .formatted(DEVICE_ID),
                       MediaType.APPLICATION_JSON));

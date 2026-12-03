@@ -45,6 +45,7 @@ These standards apply to all code in this project and are the basis for any code
 - Do not write comments that restate what the code already says. Only comment to explain a non-obvious decision or constraint that cannot be expressed in the code itself.
 - An intentionally empty method body must contain `// No-op`.
 - Use Lombok to remove boilerplate: `@RequiredArgsConstructor` for constructor injection. Never write constructors or getters by hand when Lombok can generate them.
+- Write embedded JSON strings (e.g. in tests) using Java text blocks (`"""`) instead of escaped quotes (`\"`). When a JSON object or array has more than one attribute or element, format it across multiple lines with 2-space indentation for human readability.
 
 ### Architecture
 - `domain` layer must not depend on Spring or `adapter` — enforced at build time by ArchUnit.
