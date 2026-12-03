@@ -66,6 +66,12 @@ public final class Lock extends AggregateRoot<LockId, Integer, LockSnapshot> {
     cronExpressions.remove(expression);
   }
 
+  public void updateCronExpression(
+      final CronExpression oldExpression, final CronExpression newExpression) {
+    cronExpressions.remove(oldExpression);
+    cronExpressions.add(newExpression);
+  }
+
   public void reportStatus(final LockState state, final LockJamStatus jamStatus) {
     recordEvent(new LockStatusReported(id().value(), name, state, jamStatus));
   }
