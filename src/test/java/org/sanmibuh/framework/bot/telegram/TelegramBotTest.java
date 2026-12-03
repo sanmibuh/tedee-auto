@@ -198,6 +198,29 @@ class TelegramBotTest {
     }
 
     @Test
+    void should_clearPendingInput_whenNavigationCallbackIsHandled() {
+      given(wizard.onCommand("value")).willReturn(Optional.empty());
+      given(wizard.onCallback("add:1"))
+          .willReturn(
+              Optional.of(
+                  new AwaitInput(
+                      "Enter value:",
+                      StubCommand::new,
+                      val -> "Added " + val,
+                      val -> "Invalid " + val)));
+      given(wizard.onCallback("lock:2"))
+          .willReturn(
+              Optional.of(new Menu("Lock 2", List.of(List.of(new InlineButton("Add", "add:2"))))));
+      sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-4", "add:1"));
+      sut.handle(new CallbackUpdate(3L, ADMIN_CHAT_ID, "cb-5", "lock:2"));
+      clearInvocations(commandBus, gateway);
+
+      sut.handle(new TextUpdate(4L, ADMIN_CHAT_ID, "value"));
+
+      verifyNoInteractions(commandBus, gateway);
+    }
+
+    @Test
     void should_ignoreCallback_whenDataIsUnhandled() {
       given(wizard.onCallback("unknown")).willReturn(Optional.empty());
 
