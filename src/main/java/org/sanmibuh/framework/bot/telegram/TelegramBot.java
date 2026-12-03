@@ -51,7 +51,7 @@ public final class TelegramBot {
         .findFirst()
         .ifPresentOrElse(
             outcome -> {
-              pendingInput = null;
+              clearPendingInput();
               processOutcome(outcome);
             },
             () -> handlePendingInput(text));
@@ -60,7 +60,7 @@ public final class TelegramBot {
   private void handlePendingInput(final String text) {
     final var awaiting = pendingInput;
     if (awaiting != null) {
-      pendingInput = null;
+      clearPendingInput();
       completeInput(awaiting, text.trim());
     }
   }
@@ -71,9 +71,14 @@ public final class TelegramBot {
         .findFirst()
         .ifPresent(
             outcome -> {
+              clearPendingInput();
               gateway.answerCallbackQuery(callback.callbackQueryId());
               processOutcome(outcome);
             });
+  }
+
+  private void clearPendingInput() {
+    pendingInput = null;
   }
 
   private void processOutcome(final TelegramBotOutcome outcome) {
