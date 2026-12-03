@@ -1,13 +1,31 @@
 package org.sanmibuh.tedee.lock.adapter.primary;
 
 import org.jspecify.annotations.Nullable;
+import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.AnswerCallbackQueryRequest;
+import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.SendMessageRequest;
+import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.UpdatesResponse;
+import org.springframework.aot.hint.BindingReflectionHintsRegistrar;
+import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
 
 final class TelegramBotRuntimeHints implements RuntimeHintsRegistrar {
 
+  private final BindingReflectionHintsRegistrar bindingRegistrar =
+      new BindingReflectionHintsRegistrar();
+
   @Override
   public void registerHints(final RuntimeHints hints, final @Nullable ClassLoader classLoader) {
-    // No-op
+    bindingRegistrar.registerReflectionHints(
+        hints.reflection(),
+        UpdatesResponse.class,
+        SendMessageRequest.class,
+        AnswerCallbackQueryRequest.class);
+    hints
+        .reflection()
+        .registerType(
+            TelegramBotProperties.class,
+            MemberCategory.ACCESS_DECLARED_FIELDS,
+            MemberCategory.INVOKE_DECLARED_METHODS);
   }
 }

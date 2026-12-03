@@ -12,7 +12,7 @@ import org.springframework.web.client.RestClient;
 @Configuration
 @EnableResilientMethods
 @EnableConfigurationProperties({TelegramProperties.class, TelegramBotProperties.class})
-@ImportRuntimeHints(ResilienceRuntimeHints.class)
+@ImportRuntimeHints({TelegramBotRuntimeHints.class, ResilienceRuntimeHints.class})
 public class TelegramBotConfiguration {
 
   @Bean
