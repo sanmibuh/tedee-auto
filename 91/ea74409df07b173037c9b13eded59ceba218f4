@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/framework/notifier/telegram/TelegramPropertiesTest.java
+  s_865e5de857ba7b::t_15749b3a734263 44-45,75,87,99-111,119-121,135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "91ea74409df07b173037c9b13eded59ceba218f4",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
