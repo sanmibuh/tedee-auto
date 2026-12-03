@@ -92,7 +92,7 @@ class ScheduleTelegramWizardTest {
   class HandlingCallbacks {
 
     @Test
-    void should_returnCronMenuWithAddButton_whenLockIsSelected() {
+    void should_returnCronMenuWithIndexedCallbacksAndAddButton_whenLockIsSelected() {
       given(queryBus.dispatch(new GetLockQuery(10)))
           .willReturn(
               new LockProjection(10, "Front door", List.of("0 0 22 * * *", "0 30 23 * * *")));
@@ -104,14 +104,18 @@ class ScheduleTelegramWizardTest {
               new Menu(
                   "Schedules for Front door:",
                   List.of(
-                      List.of(new InlineButton("0 0 22 * * *", "cron:10:0 0 22 * * *")),
-                      List.of(new InlineButton("0 30 23 * * *", "cron:10:0 30 23 * * *")),
+                      List.of(new InlineButton("0 0 22 * * *", "cron:10:0")),
+                      List.of(new InlineButton("0 30 23 * * *", "cron:10:1")),
                       List.of(new InlineButton("➕ Add", "add:10")))));
     }
 
     @Test
     void should_returnEditAndDeleteMenu_whenCronExpressionIsSelected() {
-      final var outcome = sut.onCallback("cron:10:0 0 22 * * *");
+      given(queryBus.dispatch(new GetLockQuery(10)))
+          .willReturn(
+              new LockProjection(10, "Front door", List.of("0 0 22 * * *", "0 30 23 * * *")));
+
+      final var outcome = sut.onCallback("cron:10:0");
 
       then(outcome)
           .contains(
@@ -119,13 +123,17 @@ class ScheduleTelegramWizardTest {
                   "Cron expression 0 0 22 * * *:",
                   List.of(
                       List.of(
-                          new InlineButton("✏️ Edit", "edit:10:0 0 22 * * *"),
-                          new InlineButton("🗑️ Delete", "del:10:0 0 22 * * *")))));
+                          new InlineButton("✏️ Edit", "edit:10:0"),
+                          new InlineButton("🗑️ Delete", "del:10:0")))));
     }
 
     @Test
     void should_returnExecuteRemoveCommand_whenDeleteIsSelected() {
-      final var outcome = sut.onCallback("del:10:0 0 22 * * *");
+      given(queryBus.dispatch(new GetLockQuery(10)))
+          .willReturn(
+              new LockProjection(10, "Front door", List.of("0 0 22 * * *", "0 30 23 * * *")));
+
+      final var outcome = sut.onCallback("del:10:0");
 
       then(outcome)
           .contains(
@@ -154,7 +162,11 @@ class ScheduleTelegramWizardTest {
 
     @Test
     void should_returnAwaitInputWithUpdateCommandBuilder_whenEditIsSelected() {
-      final var outcome = sut.onCallback("edit:10:0 0 22 * * *");
+      given(queryBus.dispatch(new GetLockQuery(10)))
+          .willReturn(
+              new LockProjection(10, "Front door", List.of("0 0 22 * * *", "0 30 23 * * *")));
+
+      final var outcome = sut.onCallback("edit:10:0");
 
       then(outcome).isPresent().get().isInstanceOf(AwaitInput.class);
       final var awaitInput = (AwaitInput) outcome.orElseThrow();
