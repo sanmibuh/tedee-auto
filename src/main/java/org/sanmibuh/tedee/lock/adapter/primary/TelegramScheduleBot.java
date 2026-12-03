@@ -5,6 +5,7 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import org.sanmibuh.ddd.domain.DomainException;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.ddd.port.QueryBus;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
@@ -14,6 +15,7 @@ import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Chat;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.InlineButton;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Message;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.Update;
+import org.sanmibuh.tedee.lock.application.AddLockCronExpressionCommand;
 import org.sanmibuh.tedee.lock.application.GetAllLocksQuery;
 import org.sanmibuh.tedee.lock.application.GetLockQuery;
 import org.sanmibuh.tedee.lock.application.RemoveLockCronExpressionCommand;
@@ -36,6 +38,8 @@ final class TelegramScheduleBot {
   private final CommandBus commandBus;
   private final MessageSource messages;
   private final ApplicationLocale applicationLocale;
+
+  private @Nullable Integer pendingAddLockId;
 
   void handle(final Update update) {
     final var message = update.message();
@@ -62,8 +66,19 @@ final class TelegramScheduleBot {
   }
 
   private void handleMessage(final Message message) {
-    if (SCHEDULE_COMMAND.equals(message.text())) {
+    final var text = message.text();
+    if (text == null) {
+      return;
+    }
+    if (SCHEDULE_COMMAND.equals(text)) {
+      pendingAddLockId = null;
       handleScheduleCommand();
+      return;
+    }
+    if (pendingAddLockId != null) {
+      final int lockId = pendingAddLockId;
+      pendingAddLockId = null;
+      handleAddCronText(lockId, text.trim());
     }
   }
 
@@ -97,6 +112,10 @@ final class TelegramScheduleBot {
       gateway.answerCallbackQuery(callbackQuery.id());
       final var payload = data.substring(DELETE_CALLBACK_PREFIX.length());
       handleDeleteCron(payload);
+    } else if (data.startsWith(ADD_CALLBACK_PREFIX)) {
+      gateway.answerCallbackQuery(callbackQuery.id());
+      pendingAddLockId = Integer.parseInt(data.substring(ADD_CALLBACK_PREFIX.length()));
+      gateway.sendMessage(localized("schedule.cron.prompt", null));
     }
   }
 
@@ -136,6 +155,15 @@ final class TelegramScheduleBot {
     final var cron = payload.substring(separatorIndex + 1);
     commandBus.dispatch(new RemoveLockCronExpressionCommand(lockId, cron));
     gateway.sendMessage(localized("schedule.cron.deleted", new Object[] {cron}));
+  }
+
+  private void handleAddCronText(final int lockId, final String cron) {
+    try {
+      commandBus.dispatch(new AddLockCronExpressionCommand(lockId, cron));
+      gateway.sendMessage(localized("schedule.cron.added", new Object[] {cron}));
+    } catch (final DomainException _) {
+      gateway.sendMessage(localized("schedule.cron.invalid", new Object[] {cron}));
+    }
   }
 
   private String localized(final String code, final Object @Nullable [] args) {
