@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/TelegramBotPoller.java
+  h_4840abb1b8d9a8 1-16
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/TelegramScheduleBot.java
+  h_4840abb1b8d9a8 25,28
+src/test/java/org/sanmibuh/tedee/lock/adapter/primary/TelegramBotPollerTest.java
+  h_4840abb1b8d9a8 1-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6469f85cb8866e2ed552a6d226be5ec362851934",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
