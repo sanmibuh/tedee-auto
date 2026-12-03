@@ -1,0 +1,63 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotConfiguration.java
+  h_4840abb1b8d9a8 1,3-5,8-9,16,27-44
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotConfigurationTest.java
+  h_4840abb1b8d9a8 1,4,6,8,26-56
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotTest.java
+  h_4840abb1b8d9a8 1,12,21,23-29,33,40,42,49,57-58,60,68-70,72,81,84-85,87,89,93-95,97,99,103-104,106,108,113,116-118,120,122-124,128-138,140,142-143,146,148-149,152,158-168,170-171,174,176,180-192,195,201-202,204,206,210
+src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports
+  h_4840abb1b8d9a8 4
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBot.java
+  h_4840abb1b8d9a8 1,9-15,20,25-26,28,30,49-57,60-64,69-76,79-91,94,96-97,99
+  s_865e5de857ba7b::t_9de0ca7b5f928d 31,34-36,40-41,44,48,68
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotClient.java
+  s_865e5de857ba7b::t_7def97f158239b 1,7,9-10,30,39-41,75-77,82-119
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotGateway.java
+  s_486a11132df7ce::t_7f57a471163439 1,16,26,28,30,32-36
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotPollerTest.java
+  s_486a11132df7ce::t_04b289c4b4d1c1 1,17,23,34-35,61-62
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotRuntimeHintsTest.java
+  h_4840abb1b8d9a8 1,8-16,29-32
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotRuntimeHints.java
+  h_4840abb1b8d9a8 1,4-7
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotPoller.java
+  s_865e5de857ba7b::t_b7fb77335dd214 1,6,11,14,23,29-30
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotOutcome.java
+  h_4840abb1b8d9a8 1-29
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotProperties.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotClientTest.java
+  s_486a11132df7ce::t_60b47c40665ca9 1,26-28,70-71,89-129,140-142
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramWizard.java
+  h_4840abb1b8d9a8 1-9
+src/test/java/org/sanmibuh/framework/notifier/telegram/TelegramNotifierTest.java
+  h_4840abb1b8d9a8 18,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d454c5a181b3ba8dce46d9b68a7d2cf10dcba10e",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  },
+  "sessions": {
+    "s_486a11132df7ce": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dec7b6422ffeGTANaBUWEKyGJ5",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    },
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
