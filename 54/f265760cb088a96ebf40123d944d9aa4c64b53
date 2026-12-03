@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeLockGateway.java
+  h_4840abb1b8d9a8 28,30,37,39,45-49,66,68-69,73-82,90-91
+src/main/java/org/sanmibuh/tedee/lock/domain/exception/LockOperationFailedException.java
+  h_4840abb1b8d9a8 7-8
+src/main/java/org/sanmibuh/tedee/lock/domain/exception/LockTemporarilyUnavailableException.java
+  h_4840abb1b8d9a8 7-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "54f265760cb088a96ebf40123d944d9aa4c64b53",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
