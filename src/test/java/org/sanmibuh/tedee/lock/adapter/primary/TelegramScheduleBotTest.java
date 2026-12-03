@@ -32,6 +32,7 @@ import org.sanmibuh.tedee.lock.application.AddLockCronExpressionCommand;
 import org.sanmibuh.tedee.lock.application.GetAllLocksQuery;
 import org.sanmibuh.tedee.lock.application.GetLockQuery;
 import org.sanmibuh.tedee.lock.application.RemoveLockCronExpressionCommand;
+import org.sanmibuh.tedee.lock.application.UpdateLockCronExpressionCommand;
 import org.sanmibuh.tedee.lock.projection.LockProjection;
 
 @ExtendWith(MockitoExtension.class)
@@ -288,6 +289,50 @@ class TelegramScheduleBotTest {
       sut.handle(new Update(7L, new Message(new Chat(ADMIN_CHAT_ID), "0 0 22 * * *"), null));
 
       verifyNoInteractions(commandBus, queryBus, gateway);
+    }
+  }
+
+  @Nested
+  class EditCronCallback {
+
+    @Test
+    void should_promptForCronAndDispatchUpdateCommand_whenEditIsSelectedAndTextIsSent() {
+      final var callbackQuery =
+          new CallbackQuery(
+              "cb-50", new Message(new Chat(ADMIN_CHAT_ID), null), "edit:10:0 0 22 * * *");
+
+      sut.handle(new Update(8L, null, callbackQuery));
+
+      verify(gateway).answerCallbackQuery("cb-50");
+      verify(gateway).sendMessage("Send the cron expression:");
+      clearInvocations(gateway);
+
+      sut.handle(new Update(9L, new Message(new Chat(ADMIN_CHAT_ID), " 0 30 23 * * * "), null));
+
+      verify(commandBus)
+          .dispatch(new UpdateLockCronExpressionCommand(10, "0 0 22 * * *", "0 30 23 * * *"));
+      verify(gateway).sendMessage("Cron expression updated to 0 30 23 * * *.");
+      clearInvocations(commandBus, gateway);
+
+      sut.handle(new Update(10L, new Message(new Chat(ADMIN_CHAT_ID), "0 0 21 * * *"), null));
+
+      verifyNoInteractions(commandBus, gateway);
+    }
+
+    @Test
+    void should_sendInvalidCronMessage_whenUpdateCommandFailsValidation() {
+      willThrow(new StubDomainException("Invalid cron expression: invalid"))
+          .given(commandBus)
+          .dispatch(new UpdateLockCronExpressionCommand(10, "0 0 22 * * *", "invalid"));
+      final var callbackQuery =
+          new CallbackQuery(
+              "cb-51", new Message(new Chat(ADMIN_CHAT_ID), null), "edit:10:0 0 22 * * *");
+      sut.handle(new Update(8L, null, callbackQuery));
+      clearInvocations(gateway);
+
+      sut.handle(new Update(9L, new Message(new Chat(ADMIN_CHAT_ID), "invalid"), null));
+
+      verify(gateway).sendMessage("Invalid cron expression: invalid");
     }
   }
 
