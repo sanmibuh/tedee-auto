@@ -3,9 +3,15 @@ package org.sanmibuh.tedee.lock.adapter.primary;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
+import org.sanmibuh.framework.notifier.telegram.TelegramNotificationFailedException;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
+import org.sanmibuh.framework.notifier.telegram.TelegramTemporarilyUnavailableException;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 final class TelegramBotClient implements TelegramBotGateway {
 
@@ -20,11 +26,15 @@ final class TelegramBotClient implements TelegramBotGateway {
   @Override
   public List<Update> getUpdates(final long offset) {
     final var response =
-        client
-            .get()
-            .uri(uriBuilder -> uriBuilder.path("/getUpdates").queryParam("offset", offset).build())
-            .retrieve()
-            .body(UpdatesResponse.class);
+        execute(
+            () ->
+                client
+                    .get()
+                    .uri(
+                        uriBuilder ->
+                            uriBuilder.path("/getUpdates").queryParam("offset", offset).build())
+                    .retrieve()
+                    .body(UpdatesResponse.class));
     return response != null && response.result() != null ? response.result() : List.of();
   }
 
@@ -42,16 +52,32 @@ final class TelegramBotClient implements TelegramBotGateway {
 
   @Override
   public void answerCallbackQuery(final String callbackQueryId) {
-    client
-        .post()
-        .uri("/answerCallbackQuery")
-        .body(new AnswerCallbackQueryRequest(callbackQueryId))
-        .retrieve()
-        .toBodilessEntity();
+    execute(
+        () ->
+            client
+                .post()
+                .uri("/answerCallbackQuery")
+                .body(new AnswerCallbackQueryRequest(callbackQueryId))
+                .retrieve()
+                .toBodilessEntity());
   }
 
   private void postMessage(final SendMessageRequest request) {
-    client.post().uri("/sendMessage").body(request).retrieve().toBodilessEntity();
+    execute(() -> client.post().uri("/sendMessage").body(request).retrieve().toBodilessEntity());
+  }
+
+  private <T> @Nullable T execute(final Supplier<@Nullable T> action) {
+    try {
+      return action.get();
+    } catch (final RestClientResponseException exception) {
+      if (exception.getStatusCode().is5xxServerError()
+          || exception.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS) {
+        throw new TelegramTemporarilyUnavailableException();
+      }
+      throw new TelegramNotificationFailedException();
+    } catch (final RestClientException _) {
+      throw new TelegramTemporarilyUnavailableException();
+    }
   }
 
   record UpdatesResponse(@Nullable List<Update> result) {}
