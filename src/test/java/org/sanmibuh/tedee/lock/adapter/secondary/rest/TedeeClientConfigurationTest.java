@@ -36,27 +36,26 @@ class TedeeClientConfigurationTest {
 
   @Test
   void should_provideGatewayThatReadsTheLock_whenContextStarts() {
-    sut.run(
-        context -> {
-          context
-              .getBean(MockBridge.class)
-              .server()
-              .expect(requestTo(BASE_URL + "/lock/" + DEVICE_ID))
-              .andRespond(
-                  withSuccess(
-                      """
-                      {
-                        "id": %d,
-                        "name": "Front door",
-                        "state": 6
-                      }
-                      """
-                          .formatted(DEVICE_ID),
-                      MediaType.APPLICATION_JSON));
+    sut.run(context -> {
+      context
+          .getBean(MockBridge.class)
+          .server()
+          .expect(requestTo(BASE_URL + "/lock/" + DEVICE_ID))
+          .andRespond(
+              withSuccess(
+                  """
+                  {
+                    "id": %d,
+                    "name": "Front door",
+                    "state": 6
+                  }
+                  """
+                      .formatted(DEVICE_ID),
+                  MediaType.APPLICATION_JSON));
 
-          then(context.getBean(LockGateway.class).get(new LockId(DEVICE_ID)))
-              .isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED));
-        });
+      then(context.getBean(LockGateway.class).get(new LockId(DEVICE_ID)))
+          .isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED));
+    });
   }
 
   private record MockBridge(RestClient.Builder builder, MockRestServiceServer server) {

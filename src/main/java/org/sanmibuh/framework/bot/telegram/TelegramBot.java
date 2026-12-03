@@ -69,12 +69,11 @@ public final class TelegramBot {
     wizards.stream()
         .flatMap(wizard -> wizard.onCallback(callback.data()).stream())
         .findFirst()
-        .ifPresent(
-            outcome -> {
-              clearPendingInput();
-              gateway.answerCallbackQuery(callback.callbackQueryId());
-              processOutcome(outcome);
-            });
+        .ifPresent(outcome -> {
+          clearPendingInput();
+          gateway.answerCallbackQuery(callback.callbackQueryId());
+          processOutcome(outcome);
+        });
   }
 
   private void clearPendingInput() {

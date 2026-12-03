@@ -20,10 +20,8 @@ public final class LockSchedulingConfigurer implements SchedulingConfigurer {
     final var zone = ZoneId.of(properties.zone());
     properties
         .schedules()
-        .forEach(
-            (deviceId, cron) ->
-                registrar.addCronTask(
-                    new CronTask(
-                        () -> scheduler.closeLock(deviceId), new CronTrigger(cron, zone))));
+        .forEach((deviceId, cron) ->
+            registrar.addCronTask(
+                new CronTask(() -> scheduler.closeLock(deviceId), new CronTrigger(cron, zone))));
   }
 }

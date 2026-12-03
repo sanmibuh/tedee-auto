@@ -51,13 +51,12 @@ final class CQRSHandlerRegistrar implements BeanDefinitionRegistryPostProcessor 
   private void registerIfAbsent(
       final BeanDefinitionRegistry registry, final BeanDefinition candidate) {
     findBeanClassNamePITEquivalent(candidate)
-        .ifPresent(
-            beanClassName -> {
-              if (!isClassRegistered(registry, beanClassName)) {
-                final var beanName = NAME_GENERATOR.generateBeanName(candidate, registry);
-                registry.registerBeanDefinition(beanName, new RootBeanDefinition(beanClassName));
-              }
-            });
+        .ifPresent(beanClassName -> {
+          if (!isClassRegistered(registry, beanClassName)) {
+            final var beanName = NAME_GENERATOR.generateBeanName(candidate, registry);
+            registry.registerBeanDefinition(beanName, new RootBeanDefinition(beanClassName));
+          }
+        });
   }
 
   private boolean isClassRegistered(

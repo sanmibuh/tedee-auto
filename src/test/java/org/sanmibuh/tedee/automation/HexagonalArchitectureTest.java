@@ -36,22 +36,6 @@ import org.sanmibuh.framework.persistence.RepositoryTest;
 @AnalyzeClasses(packages = "org.sanmibuh")
 class HexagonalArchitectureTest {
 
-  private static final Set<String> ALLOWED_SCALAR_PACKAGES = Set.of("java.time", "java.math");
-
-  private static final Set<String> ALLOWED_SCALAR_TYPES =
-      Set.of(
-          "java.lang.String",
-          "java.lang.Boolean",
-          "java.lang.Byte",
-          "java.lang.Short",
-          "java.lang.Integer",
-          "java.lang.Long",
-          "java.lang.Float",
-          "java.lang.Double",
-          "java.lang.Character",
-          "java.net.URI",
-          "java.util.UUID");
-
   @ArchTest
   static final ArchRule should_forbidApplicationDependencies_whenInDomainOrProjectionLayer =
       noClasses()
@@ -247,6 +231,21 @@ class HexagonalArchitectureTest {
           .areDeclaredInClassesThat(belongToRepositoryTest())
           .should(assertSqlCountOrExpectOptimisticLockFailure());
 
+  private static final Set<String> ALLOWED_SCALAR_PACKAGES = Set.of("java.time", "java.math");
+  private static final Set<String> ALLOWED_SCALAR_TYPES =
+      Set.of(
+          "java.lang.String",
+          "java.lang.Boolean",
+          "java.lang.Byte",
+          "java.lang.Short",
+          "java.lang.Integer",
+          "java.lang.Long",
+          "java.lang.Float",
+          "java.lang.Double",
+          "java.lang.Character",
+          "java.net.URI",
+          "java.util.UUID");
+
   private static DescribedPredicate<JavaClass> belongToRepositoryTest() {
     return new DescribedPredicate<>("belong to a @RepositoryTest class") {
       @Override
@@ -286,16 +285,13 @@ class HexagonalArchitectureTest {
         event.getFields().stream()
             .filter(field -> !field.getModifiers().contains(JavaModifier.STATIC))
             .filter(field -> !isAllowedPayload(field.getRawType(), event))
-            .forEach(
-                field ->
-                    events.add(
-                        SimpleConditionEvent.violated(
-                            field,
-                            "%s has unsupported payload field %s of type %s"
-                                .formatted(
-                                    event.getName(),
-                                    field.getName(),
-                                    field.getRawType().getName()))));
+            .forEach(field ->
+                events.add(
+                    SimpleConditionEvent.violated(
+                        field,
+                        "%s has unsupported payload field %s of type %s"
+                            .formatted(
+                                event.getName(), field.getName(), field.getRawType().getName()))));
       }
     };
   }
@@ -323,16 +319,15 @@ class HexagonalArchitectureTest {
         snapshot.getFields().stream()
             .filter(field -> !field.getModifiers().contains(JavaModifier.STATIC))
             .filter(field -> !isAllowedSnapshotField(field))
-            .forEach(
-                field ->
-                    events.add(
-                        SimpleConditionEvent.violated(
-                            field,
-                            "%s has unsupported snapshot field %s of type %s"
-                                .formatted(
-                                    snapshot.getName(),
-                                    field.getName(),
-                                    field.getRawType().getName()))));
+            .forEach(field ->
+                events.add(
+                    SimpleConditionEvent.violated(
+                        field,
+                        "%s has unsupported snapshot field %s of type %s"
+                            .formatted(
+                                snapshot.getName(),
+                                field.getName(),
+                                field.getRawType().getName()))));
       }
     };
   }

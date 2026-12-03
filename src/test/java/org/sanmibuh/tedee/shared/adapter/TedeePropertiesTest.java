@@ -35,88 +35,6 @@ class TedeePropertiesTest {
 
   @InjectSoftAssertions private BDDSoftAssertions softly;
 
-  @Test
-  void should_bindProperties_whenBaseUrlAndApiKeyAreProvided() {
-    runner
-        .withPropertyValues(
-            "sanmibuh.rest.tedee.base-url=https://gateway.local/tedee/api/v1.0",
-            "sanmibuh.rest.tedee.api-key=secret-token",
-            "sanmibuh.rest.tedee.callback-secret=callback-secret",
-            "sanmibuh.rest.tedee.retry.max-retries=2",
-            "sanmibuh.rest.tedee.retry.initial-interval=500",
-            "sanmibuh.rest.tedee.retry.multiplier=2.0",
-            "sanmibuh.rest.tedee.retry.max-interval=5000")
-        .run(
-            context -> {
-              final var sut = context.getBean(TedeeProperties.class);
-              softly
-                  .then(sut.baseUrl())
-                  .isEqualTo(URI.create("https://gateway.local/tedee/api/v1.0"));
-              softly.then(sut.apiKey()).isEqualTo("secret-token");
-              softly.then(sut.callbackSecret()).isEqualTo("callback-secret");
-              softly.then(sut.retry().maxRetries()).isEqualTo(2);
-              softly.then(sut.retry().initialInterval()).isEqualTo(500L);
-              softly.then(sut.retry().multiplier()).isEqualTo(2.0);
-              softly.then(sut.retry().maxInterval()).isEqualTo(5000L);
-            });
-  }
-
-  @Test
-  void should_bindBaseUrl_whenEnvironmentContainsBaseUrlWithoutHost() {
-    applicationConfigurationRunner
-        .withSystemProperties(
-            "TEDEE_BASE_URL=https://gateway.local/tedee/api/v1.0",
-            "TEDEE_HOST=",
-            "TEDEE_API_KEY=secret-token",
-            "TEDEE_CALLBACK_SECRET=callback-secret")
-        .run(
-            context ->
-                then(context.getBean(TedeeProperties.class).baseUrl())
-                    .isEqualTo(URI.create("https://gateway.local/tedee/api/v1.0")));
-  }
-
-  @Test
-  void should_bindLocalBaseUrl_whenEnvironmentContainsHostWithoutBaseUrl() {
-    applicationConfigurationRunner
-        .withSystemProperties(
-            "TEDEE_BASE_URL=",
-            "TEDEE_HOST=bridge.local",
-            "TEDEE_API_KEY=secret-token",
-            "TEDEE_CALLBACK_SECRET=callback-secret")
-        .run(
-            context ->
-                then(context.getBean(TedeeProperties.class).baseUrl())
-                    .isEqualTo(URI.create("http://bridge.local/v1.0")));
-  }
-
-  @Test
-  void should_failStartup_whenBaseUrlAndHostAreBlank() {
-    applicationConfigurationRunner
-        .withSystemProperties(
-            "TEDEE_BASE_URL=",
-            "TEDEE_HOST=",
-            "TEDEE_API_KEY=secret-token",
-            "TEDEE_CALLBACK_SECRET=callback-secret")
-        .run(context -> then(context).hasFailed());
-  }
-
-  @Test
-  void should_failStartup_whenApiKeyIsBlank() {
-    applicationConfigurationRunner
-        .withSystemProperties(
-            "TEDEE_BASE_URL=https://gateway.local/tedee/api/v1.0",
-            "TEDEE_HOST=",
-            "TEDEE_API_KEY=",
-            "TEDEE_CALLBACK_SECRET=callback-secret")
-        .run(context -> then(context).hasFailed());
-  }
-
-  @ParameterizedTest
-  @MethodSource("validBoundaryProperties")
-  void should_startUp_whenRetryValuesAreAtTheirValidBoundary(final String... properties) {
-    runner.withPropertyValues(properties).run(context -> then(context).hasNotFailed());
-  }
-
   private static Stream<Arguments> validBoundaryProperties() {
     return Stream.of(
         Arguments.of(
@@ -126,12 +44,6 @@ class TedeePropertiesTest {
                 "multiplier is exactly one (fixed backoff)", retry("2", "500", "1.0", "5000"))),
         Arguments.of(
             Named.of("initial-interval equals max-interval", retry("2", "5000", "2.0", "5000"))));
-  }
-
-  @ParameterizedTest
-  @MethodSource("invalidProperties")
-  void should_failStartup_whenPropertyIsMissingOrBlank(final String... properties) {
-    runner.withPropertyValues(properties).run(context -> then(context).hasFailed());
   }
 
   private static String[] retry(
@@ -208,6 +120,89 @@ class TedeePropertiesTest {
     final var properties = retry("2", "500", "2.0", "5000");
     properties[0] = "sanmibuh.rest.tedee.base-url=" + baseUrl;
     return properties;
+  }
+
+  @Test
+  void should_bindProperties_whenBaseUrlAndApiKeyAreProvided() {
+    runner
+        .withPropertyValues(
+            "sanmibuh.rest.tedee.base-url=https://gateway.local/tedee/api/v1.0",
+            "sanmibuh.rest.tedee.api-key=secret-token",
+            "sanmibuh.rest.tedee.callback-secret=callback-secret",
+            "sanmibuh.rest.tedee.retry.max-retries=2",
+            "sanmibuh.rest.tedee.retry.initial-interval=500",
+            "sanmibuh.rest.tedee.retry.multiplier=2.0",
+            "sanmibuh.rest.tedee.retry.max-interval=5000")
+        .run(context -> {
+          final var sut = context.getBean(TedeeProperties.class);
+          softly.then(sut.baseUrl()).isEqualTo(URI.create("https://gateway.local/tedee/api/v1.0"));
+          softly.then(sut.apiKey()).isEqualTo("secret-token");
+          softly.then(sut.callbackSecret()).isEqualTo("callback-secret");
+          softly.then(sut.retry().maxRetries()).isEqualTo(2);
+          softly.then(sut.retry().initialInterval()).isEqualTo(500L);
+          softly.then(sut.retry().multiplier()).isEqualTo(2.0);
+          softly.then(sut.retry().maxInterval()).isEqualTo(5000L);
+        });
+  }
+
+  @Test
+  void should_bindBaseUrl_whenEnvironmentContainsBaseUrlWithoutHost() {
+    applicationConfigurationRunner
+        .withSystemProperties(
+            "TEDEE_BASE_URL=https://gateway.local/tedee/api/v1.0",
+            "TEDEE_HOST=",
+            "TEDEE_API_KEY=secret-token",
+            "TEDEE_CALLBACK_SECRET=callback-secret")
+        .run(context ->
+            then(context.getBean(TedeeProperties.class).baseUrl())
+                .isEqualTo(URI.create("https://gateway.local/tedee/api/v1.0")));
+  }
+
+  @Test
+  void should_bindLocalBaseUrl_whenEnvironmentContainsHostWithoutBaseUrl() {
+    applicationConfigurationRunner
+        .withSystemProperties(
+            "TEDEE_BASE_URL=",
+            "TEDEE_HOST=bridge.local",
+            "TEDEE_API_KEY=secret-token",
+            "TEDEE_CALLBACK_SECRET=callback-secret")
+        .run(context ->
+            then(context.getBean(TedeeProperties.class).baseUrl())
+                .isEqualTo(URI.create("http://bridge.local/v1.0")));
+  }
+
+  @Test
+  void should_failStartup_whenBaseUrlAndHostAreBlank() {
+    applicationConfigurationRunner
+        .withSystemProperties(
+            "TEDEE_BASE_URL=",
+            "TEDEE_HOST=",
+            "TEDEE_API_KEY=secret-token",
+            "TEDEE_CALLBACK_SECRET=callback-secret")
+        .run(context -> then(context).hasFailed());
+  }
+
+  @Test
+  void should_failStartup_whenApiKeyIsBlank() {
+    applicationConfigurationRunner
+        .withSystemProperties(
+            "TEDEE_BASE_URL=https://gateway.local/tedee/api/v1.0",
+            "TEDEE_HOST=",
+            "TEDEE_API_KEY=",
+            "TEDEE_CALLBACK_SECRET=callback-secret")
+        .run(context -> then(context).hasFailed());
+  }
+
+  @ParameterizedTest
+  @MethodSource("validBoundaryProperties")
+  void should_startUp_whenRetryValuesAreAtTheirValidBoundary(final String... properties) {
+    runner.withPropertyValues(properties).run(context -> then(context).hasNotFailed());
+  }
+
+  @ParameterizedTest
+  @MethodSource("invalidProperties")
+  void should_failStartup_whenPropertyIsMissingOrBlank(final String... properties) {
+    runner.withPropertyValues(properties).run(context -> then(context).hasFailed());
   }
 
   @EnableConfigurationProperties(TedeeProperties.class)
