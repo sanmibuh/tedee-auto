@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/TelegramBotClient.java
+  s_865e5de857ba7b::t_f7275fefe1a078 6,28-39,44,49-50,57,60-65,68-72,74,76,79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "35d9942af2ccb9b6d6fee659fab2ebd809aa3845",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
