@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/tedee/lock/application/GetAllLocksHandler.java
+  s_865e5de857ba7b::t_c48c23e8dab64b 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "12cfa1dcd622f0bd0ec33ed337c5915fec52ae7c",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
