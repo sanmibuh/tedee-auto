@@ -32,9 +32,12 @@ public final class TedeeLockProjectionRepository implements LockProjectionReposi
                 Collectors.toMap(
                     LockJpaEntity::getId, entity -> List.copyOf(entity.getCronExpressions())));
     return views.stream()
-        .map(view ->
-            new LockProjection(
-                view.id(), view.name(), cronExpressionsByLockId.getOrDefault(view.id(), List.of())))
+        .map(
+            view ->
+                new LockProjection(
+                    view.id(),
+                    view.name(),
+                    cronExpressionsByLockId.getOrDefault(view.id(), List.of())))
         .toList();
   }
 }

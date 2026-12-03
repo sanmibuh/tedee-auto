@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.sanmibuh.framework.persistence.RepositoryTest;
 import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockGateway;
 import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockView;
+import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
 import org.sanmibuh.tedee.lock.projection.LockProjection;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,5 +46,28 @@ class TedeeLockProjectionRepositoryTest {
         .containsExactly(
             new LockProjection(DEVICE_ID, NAME, List.of(WEEKDAYS_AT_22, NIGHTLY)),
             new LockProjection(7, "Back door", List.of()));
+  }
+
+  @Test
+  @Sql("/sql/lock-with-cron-expressions.sql")
+  @AssertHibernateSQLCount(selects = 2)
+  void should_returnLockWithPersistedCronExpressions_whenGettingLock() {
+    final var lockId = new LockId(DEVICE_ID);
+    given(lockGateway.get(lockId)).willReturn(new LockView(DEVICE_ID, NAME, LockState.OPEN));
+
+    final var actual = sut.get(lockId);
+
+    then(actual).isEqualTo(new LockProjection(DEVICE_ID, NAME, List.of(WEEKDAYS_AT_22, NIGHTLY)));
+  }
+
+  @Test
+  @AssertHibernateSQLCount(selects = 1)
+  void should_returnLockWithoutCronExpressions_whenLockWasNeverSaved() {
+    final var lockId = new LockId(DEVICE_ID);
+    given(lockGateway.get(lockId)).willReturn(new LockView(DEVICE_ID, NAME, LockState.OPEN));
+
+    final var actual = sut.get(lockId);
+
+    then(actual).isEqualTo(new LockProjection(DEVICE_ID, NAME, List.of()));
   }
 }
