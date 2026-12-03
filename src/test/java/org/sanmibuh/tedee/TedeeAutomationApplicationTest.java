@@ -18,6 +18,7 @@ import org.mockito.Answers;
 import org.mockito.BDDMockito;
 import org.sanmibuh.ddd.adapter.TransactionalCommandBus;
 import org.sanmibuh.ddd.port.CommandBus;
+import org.sanmibuh.framework.bot.telegram.TelegramBotPoller;
 import org.sanmibuh.framework.notifier.Notifier;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackCommandApi;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackQueryApi;
@@ -47,6 +48,8 @@ class TedeeAutomationApplicationTest {
 
   @Autowired private Notifier notifier;
 
+  @Autowired private TelegramBotPoller telegramBotPoller;
+
   @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
   private CallbackQueryApi callbackQueryApi;
 
@@ -63,6 +66,11 @@ class TedeeAutomationApplicationTest {
   @Test
   void should_wireTelegramNotifier_whenApplicationStarts() {
     then(notifier).isNotNull();
+  }
+
+  @Test
+  void should_wireTelegramBotPoller_whenApplicationStarts() {
+    then(telegramBotPoller).isNotNull();
   }
 
   @Test

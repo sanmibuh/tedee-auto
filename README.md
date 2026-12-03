@@ -130,15 +130,24 @@ sanmibuh:
   server:
     # Public address at which the Tedee Bridge can reach this service.
     public-url: http://<host-lan-ip>:8080
+  telegram:
+    # Optional override for a compatible Telegram Bot API endpoint.
+    base-url: https://api.telegram.org
+    bot-token: <telegram-bot-token>
+    # Operational notifications are always sent to this chat.
+    chat-id: <telegram-chat-id>
+    # Authorized administrator chat for inbound bot commands.
+    admin-chat-id: <telegram-admin-chat-id>
+  bot:
+    telegram:
+      poll-delay: 2000
+      retry:
+        max-retries: 2
+        initial-interval: 500
+        multiplier: 2.0
+        max-interval: 5000
   notification:
     telegram:
-      # Optional override for a compatible Telegram Bot API endpoint.
-      base-url: https://api.telegram.org
-      bot-token: <telegram-bot-token>
-      # Operational notifications are always sent to this chat.
-      chat-id: <telegram-chat-id>
-      # Optional chat for future administrative features; defaults to chat-id.
-      admin-chat-id: <telegram-admin-chat-id>
       retry:
         # Two retries after the initial attempt, with exponential backoff.
         max-retries: 2
