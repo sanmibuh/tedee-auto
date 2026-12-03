@@ -1,6 +1,7 @@
 package org.sanmibuh.tedee.lock.adapter.secondary.persistence;
 
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockGateway;
@@ -18,12 +19,12 @@ public final class TedeeLockProjectionRepository implements LockProjectionReposi
   private final LockGateway lockGateway;
 
   @Override
-  public LockProjection get(final LockId lockId) {
-    final var view = lockGateway.get(lockId);
+  public LockProjection get(final int deviceId) {
+    final var view = lockGateway.get(new LockId(deviceId));
     final var cronExpressions =
-        jpaRepository.findAllById(List.of(lockId.value())).stream()
+        jpaRepository.findAllById(List.of(deviceId)).stream()
             .map(LockJpaEntity::getCronExpressions)
-            .flatMap(java.util.Set::stream)
+            .flatMap(Set::stream)
             .toList();
     return new LockProjection(view.id(), view.name(), cronExpressions);
   }
@@ -38,12 +39,9 @@ public final class TedeeLockProjectionRepository implements LockProjectionReposi
                 Collectors.toMap(
                     LockJpaEntity::getId, entity -> List.copyOf(entity.getCronExpressions())));
     return views.stream()
-        .map(
-            view ->
-                new LockProjection(
-                    view.id(),
-                    view.name(),
-                    cronExpressionsByLockId.getOrDefault(view.id(), List.of())))
+        .map(view ->
+            new LockProjection(
+                view.id(), view.name(), cronExpressionsByLockId.getOrDefault(view.id(), List.of())))
         .toList();
   }
 }

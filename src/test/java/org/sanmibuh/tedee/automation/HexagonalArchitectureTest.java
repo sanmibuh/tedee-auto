@@ -44,13 +44,22 @@ class HexagonalArchitectureTest {
           "java.util.UUID");
 
   @ArchTest
-  static final ArchRule should_forbidApplicationDependencies_whenInDomainLayer =
+  static final ArchRule should_forbidApplicationDependencies_whenInDomainOrProjectionLayer =
       noClasses()
           .that()
-          .resideInAPackage("..domain..")
+          .resideInAnyPackage("..domain..", "..projection..")
           .should()
           .dependOnClassesThat()
           .resideInAPackage("..application..");
+
+  @ArchTest
+  static final ArchRule should_forbidDomainDependencies_whenInProjectionLayer =
+      noClasses()
+          .that()
+          .resideInAPackage("..projection..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("..domain..");
 
   @ArchTest
   static final ArchRule should_forbidAdapterDependencies_whenInApplicationLayer =
@@ -80,10 +89,10 @@ class HexagonalArchitectureTest {
           .resideInAnyPackage("..adapter.primary..", "..application..");
 
   @ArchTest
-  static final ArchRule should_forbidSpringDependencies_whenInDomainLayer =
+  static final ArchRule should_forbidSpringDependencies_whenInDomainOrProjectionLayer =
       noClasses()
           .that()
-          .resideInAPackage("..domain..")
+          .resideInAnyPackage("..domain..", "..projection..")
           .should()
           .dependOnClassesThat()
           .resideInAPackage("org.springframework..");
@@ -111,10 +120,10 @@ class HexagonalArchitectureTest {
           .resideInAPackage("..adapter.secondary.event..");
 
   @ArchTest
-  static final ArchRule should_forbidAdapterDependencies_whenInDomainLayer =
+  static final ArchRule should_forbidAdapterDependencies_whenInDomainOrProjectionLayer =
       noClasses()
           .that()
-          .resideInAPackage("..domain..")
+          .resideInAnyPackage("..domain..", "..projection..")
           .should()
           .dependOnClassesThat()
           .resideInAPackage("..adapter..");

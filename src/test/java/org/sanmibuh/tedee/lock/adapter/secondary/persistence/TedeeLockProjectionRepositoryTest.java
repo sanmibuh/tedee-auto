@@ -5,6 +5,7 @@ import static org.mockito.BDDMockito.given;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
 import java.util.List;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.framework.persistence.RepositoryTest;
 import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockGateway;
@@ -30,44 +31,52 @@ class TedeeLockProjectionRepositoryTest {
 
   @Autowired TedeeLockProjectionRepository sut;
 
-  @Test
-  @Sql("/sql/lock-with-cron-expressions.sql")
-  @AssertHibernateSQLCount(selects = 2)
-  void should_returnAllLocksWithPersistedCronExpressions_whenFindingAllLocks() {
-    given(lockGateway.findAll())
-        .willReturn(
-            List.of(
-                new LockView(DEVICE_ID, NAME, LockState.OPEN),
-                new LockView(7, "Back door", LockState.CLOSED)));
+  @Nested
+  class FindingAllLocks {
 
-    final var actual = sut.findAll();
+    @Test
+    @Sql("/sql/lock-with-cron-expressions.sql")
+    @AssertHibernateSQLCount(selects = 2)
+    void should_returnAllLocksWithPersistedCronExpressions_whenFindingAllLocks() {
+      given(lockGateway.findAll())
+          .willReturn(
+              List.of(
+                  new LockView(DEVICE_ID, NAME, LockState.OPEN),
+                  new LockView(7, "Back door", LockState.CLOSED)));
 
-    then(actual)
-        .containsExactly(
-            new LockProjection(DEVICE_ID, NAME, List.of(WEEKDAYS_AT_22, NIGHTLY)),
-            new LockProjection(7, "Back door", List.of()));
+      final var actual = sut.findAll();
+
+      then(actual)
+          .containsExactly(
+              new LockProjection(DEVICE_ID, NAME, List.of(WEEKDAYS_AT_22, NIGHTLY)),
+              new LockProjection(7, "Back door", List.of()));
+    }
   }
 
-  @Test
-  @Sql("/sql/lock-with-cron-expressions.sql")
-  @AssertHibernateSQLCount(selects = 2)
-  void should_returnLockWithPersistedCronExpressions_whenGettingLock() {
-    final var lockId = new LockId(DEVICE_ID);
-    given(lockGateway.get(lockId)).willReturn(new LockView(DEVICE_ID, NAME, LockState.OPEN));
+  @Nested
+  class GettingLock {
 
-    final var actual = sut.get(lockId);
+    @Test
+    @Sql("/sql/lock-with-cron-expressions.sql")
+    @AssertHibernateSQLCount(selects = 2)
+    void should_returnLockWithPersistedCronExpressions_whenGettingLock() {
+      given(lockGateway.get(new LockId(DEVICE_ID)))
+          .willReturn(new LockView(DEVICE_ID, NAME, LockState.OPEN));
 
-    then(actual).isEqualTo(new LockProjection(DEVICE_ID, NAME, List.of(WEEKDAYS_AT_22, NIGHTLY)));
-  }
+      final var actual = sut.get(DEVICE_ID);
 
-  @Test
-  @AssertHibernateSQLCount(selects = 1)
-  void should_returnLockWithoutCronExpressions_whenLockWasNeverSaved() {
-    final var lockId = new LockId(DEVICE_ID);
-    given(lockGateway.get(lockId)).willReturn(new LockView(DEVICE_ID, NAME, LockState.OPEN));
+      then(actual).isEqualTo(new LockProjection(DEVICE_ID, NAME, List.of(WEEKDAYS_AT_22, NIGHTLY)));
+    }
 
-    final var actual = sut.get(lockId);
+    @Test
+    @AssertHibernateSQLCount(selects = 1)
+    void should_returnLockWithoutCronExpressions_whenLockWasNeverSaved() {
+      given(lockGateway.get(new LockId(DEVICE_ID)))
+          .willReturn(new LockView(DEVICE_ID, NAME, LockState.OPEN));
 
-    then(actual).isEqualTo(new LockProjection(DEVICE_ID, NAME, List.of()));
+      final var actual = sut.get(DEVICE_ID);
+
+      then(actual).isEqualTo(new LockProjection(DEVICE_ID, NAME, List.of()));
+    }
   }
 }
