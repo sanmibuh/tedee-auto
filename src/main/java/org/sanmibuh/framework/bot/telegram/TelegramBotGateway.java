@@ -13,7 +13,7 @@ import org.springframework.resilience.annotation.Retryable;
     maxDelayString = "${sanmibuh.bot.telegram.retry.max-interval}")
 public interface TelegramBotGateway {
 
-  List<TelegramUpdate> getUpdates(long offset);
+  TelegramUpdates getUpdates(long offset);
 
   void sendMessage(String text);
 
@@ -22,6 +22,8 @@ public interface TelegramBotGateway {
   void answerCallbackQuery(String callbackQueryId);
 
   record InlineButton(String text, @JsonProperty("callback_data") String callbackData) {}
+
+  record TelegramUpdates(long nextOffset, List<TelegramUpdate> updates) {}
 
   sealed interface TelegramUpdate {
 

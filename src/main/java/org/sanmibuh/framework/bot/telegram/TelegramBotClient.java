@@ -27,7 +27,7 @@ final class TelegramBotClient implements TelegramBotGateway {
   }
 
   @Override
-  public List<TelegramUpdate> getUpdates(final long offset) {
+  public TelegramUpdates getUpdates(final long offset) {
     try {
       final var response =
           client
@@ -36,9 +36,11 @@ final class TelegramBotClient implements TelegramBotGateway {
                   uriBuilder -> uriBuilder.path("/getUpdates").queryParam("offset", offset).build())
               .retrieve()
               .body(UpdatesResponse.class);
-      return Objects.requireNonNull(response).result().stream()
-          .flatMap(update -> update.toTelegramUpdate().stream())
-          .toList();
+      final var rawUpdates = Objects.requireNonNull(response).result();
+      final var nextOffset = rawUpdates.isEmpty() ? offset : rawUpdates.getLast().updateId() + 1;
+      final var updates =
+          rawUpdates.stream().flatMap(update -> update.toTelegramUpdate().stream()).toList();
+      return new TelegramUpdates(nextOffset, updates);
     } catch (final RestClientException exception) {
       throw translateException(exception);
     }

@@ -20,14 +20,15 @@ public final class TelegramBotPoller {
       initialDelayString = "${sanmibuh.bot.telegram.poll-delay}")
   void poll() {
     try {
-      gateway.getUpdates(offset).forEach(this::handleUpdate);
+      final var batch = gateway.getUpdates(offset);
+      offset = batch.nextOffset();
+      batch.updates().forEach(this::handleUpdate);
     } catch (final IntegrationException exception) {
       log.warn("Failed to poll Telegram updates", exception);
     }
   }
 
   private void handleUpdate(final TelegramUpdate update) {
-    offset = update.updateId() + 1;
     try {
       bot.handle(update);
     } catch (final IntegrationException exception) {
