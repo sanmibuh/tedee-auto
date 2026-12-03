@@ -4,6 +4,7 @@ import org.jspecify.annotations.Nullable;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.AnswerCallbackQueryRequest;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.SendMessageRequest;
 import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotClient.UpdatesResponse;
+import org.sanmibuh.tedee.lock.adapter.primary.TelegramBotGateway.InlineButton;
 import org.springframework.aot.hint.BindingReflectionHintsRegistrar;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
@@ -20,6 +21,7 @@ final class TelegramBotRuntimeHints implements RuntimeHintsRegistrar {
         hints.reflection(),
         UpdatesResponse.class,
         SendMessageRequest.class,
+        InlineButton.class,
         AnswerCallbackQueryRequest.class);
     hints
         .reflection()
