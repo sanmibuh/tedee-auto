@@ -2,23 +2,19 @@ package org.sanmibuh.tedee.lock.adapter.secondary.event;
 
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.DomainEventHandler;
+import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.framework.notifier.Notifier;
-import org.sanmibuh.tedee.ApplicationLocale;
 import org.sanmibuh.tedee.lock.domain.event.LockSettingsChanged;
-import org.springframework.context.MessageSource;
 
 @RequiredArgsConstructor
 public final class LockSettingsChangedNotificationHandler
     implements DomainEventHandler<LockSettingsChanged> {
 
   private final Notifier notifier;
-  private final MessageSource messages;
-  private final ApplicationLocale applicationLocale;
+  private final LocalizedMessages messages;
 
   @Override
   public void handle(final LockSettingsChanged event) {
-    notifier.notify(
-        messages.getMessage(
-            "lock.settings_changed", new Object[] {event.name()}, applicationLocale.current()));
+    notifier.notify(messages.get("lock.settings_changed", event.name()));
   }
 }

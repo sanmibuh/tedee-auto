@@ -31,13 +31,12 @@ public final class TedeeReflectionHints implements RuntimeHintsRegistrar {
             new ClassPathScanningCandidateComponentProvider(false), classLoader);
     scanner.addIncludeFilter(new AssignableTypeFilter(Object.class));
     scanner.findCandidateComponents(MODEL_PACKAGE).stream()
-        .flatMap(
-            bd -> {
-              final var className = bd.getBeanClassName();
-              return className != null
-                  ? loadWithDeclaredClasses(className, classLoader)
-                  : Stream.empty();
-            })
+        .flatMap(bd -> {
+          final var className = bd.getBeanClassName();
+          return className != null
+              ? loadWithDeclaredClasses(className, classLoader)
+              : Stream.empty();
+        })
         .forEach(type -> hints.reflection().registerType(type, JACKSON_CATEGORIES));
     hints.reflection().registerType(TedeeProperties.class, VALIDATION_CATEGORIES);
   }

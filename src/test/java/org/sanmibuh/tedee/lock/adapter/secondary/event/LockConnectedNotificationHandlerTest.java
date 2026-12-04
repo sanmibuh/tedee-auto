@@ -1,8 +1,7 @@
 package org.sanmibuh.tedee.lock.adapter.secondary.event;
 
 import static org.mockito.BDDMockito.then;
-import static org.sanmibuh.tedee.NotificationTestSupport.applicationLocale;
-import static org.sanmibuh.tedee.NotificationTestSupport.messages;
+import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
@@ -20,8 +19,7 @@ class LockConnectedNotificationHandlerTest {
   @Test
   void should_notifyConnectedMessage_whenHandlingConnectedLock() {
     final var sut =
-        new LockConnectedNotificationHandler(
-            notifier, messages(), applicationLocale(Locale.ENGLISH));
+        new LockConnectedNotificationHandler(notifier, localizedMessages(Locale.ENGLISH));
 
     sut.handle(new LockConnected(42, "Front door"));
 

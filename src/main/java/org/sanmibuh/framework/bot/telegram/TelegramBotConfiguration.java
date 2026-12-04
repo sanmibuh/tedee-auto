@@ -1,0 +1,45 @@
+package org.sanmibuh.framework.bot.telegram;
+
+import java.util.List;
+import org.sanmibuh.ddd.adapter.DddAutoConfiguration;
+import org.sanmibuh.ddd.port.CommandBus;
+import org.sanmibuh.framework.i18n.I18nAutoConfiguration;
+import org.sanmibuh.framework.i18n.LocalizedMessages;
+import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
+import org.sanmibuh.framework.resilience.ResilienceRuntimeHints;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ImportRuntimeHints;
+import org.springframework.resilience.annotation.EnableResilientMethods;
+import org.springframework.web.client.RestClient;
+
+@AutoConfiguration(after = {DddAutoConfiguration.class, I18nAutoConfiguration.class})
+@EnableResilientMethods
+@EnableConfigurationProperties({TelegramProperties.class, TelegramBotProperties.class})
+@ImportRuntimeHints({TelegramBotRuntimeHints.class, ResilienceRuntimeHints.class})
+public class TelegramBotConfiguration {
+
+  @Bean
+  TelegramBotGateway telegramBotGateway(
+      final RestClient.Builder builder, final TelegramProperties properties) {
+    return new TelegramBotClient(builder, properties);
+  }
+
+  @Bean
+  TelegramBot telegramBot(
+      final TelegramBotGateway gateway,
+      final TelegramProperties properties,
+      final CommandBus commandBus,
+      final LocalizedMessages messages,
+      final List<TelegramCommand> commands,
+      final List<TelegramWizard> wizards) {
+    return new TelegramBot(gateway, properties, commandBus, messages, commands, wizards);
+  }
+
+  @Bean
+  TelegramBotPoller telegramBotPoller(
+      final TelegramBotGateway gateway, final TelegramBot telegramBot) {
+    return new TelegramBotPoller(gateway, telegramBot);
+  }
+}

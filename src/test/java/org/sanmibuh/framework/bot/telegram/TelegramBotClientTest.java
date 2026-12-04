@@ -1,0 +1,329 @@
+package org.sanmibuh.framework.bot.telegram;
+
+import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.BDDAssertions.thenThrownBy;
+import static org.springframework.test.json.JsonCompareMode.STRICT;
+import static org.springframework.test.web.client.ExpectedCount.times;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withNoContent;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.sanmibuh.ddd.domain.IntegrationException;
+import org.sanmibuh.ddd.domain.TransientIntegrationException;
+import org.sanmibuh.ddd.port.CommandBus;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdates;
+import org.sanmibuh.framework.i18n.LocalizedMessages;
+import org.sanmibuh.framework.notifier.telegram.TelegramNotificationConfiguration;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.client.MockRestServiceServer;
+
+@RestClientTest(excludeAutoConfiguration = TelegramNotificationConfiguration.class)
+@Import(TelegramBotConfiguration.class)
+@ContextConfiguration(classes = TelegramBotConfiguration.class)
+@TestPropertySource(
+    properties = {
+      "sanmibuh.telegram.base-url=http://telegram.local",
+      "sanmibuh.telegram.bot-token=bot-token",
+      "sanmibuh.telegram.chat-id=chat-id",
+      "sanmibuh.telegram.admin-chat-id=administrator-chat-id",
+      "sanmibuh.bot.telegram.retry.max-retries=2",
+      "sanmibuh.bot.telegram.retry.initial-interval=1",
+      "sanmibuh.bot.telegram.retry.multiplier=1",
+      "sanmibuh.bot.telegram.retry.max-interval=1"
+    })
+class TelegramBotClientTest {
+
+  private static final int RETRY_ATTEMPTS = 3;
+  private static final String BASE_BOT_URL = "http://telegram.local/botbot-token";
+  private static final String SEND_MESSAGE_URL = BASE_BOT_URL + "/sendMessage";
+  private static final String ANSWER_CALLBACK_URL = BASE_BOT_URL + "/answerCallbackQuery";
+  private static final String GET_UPDATES_URL = BASE_BOT_URL + "/getUpdates?offset=10";
+
+  @MockitoBean private CommandBus commandBus;
+
+  @MockitoBean private LocalizedMessages localizedMessages;
+
+  @Autowired private TelegramBotGateway sut;
+
+  @Autowired private MockRestServiceServer server;
+
+  @Nested
+  class GettingUpdates {
+
+    @Test
+    void should_returnMappedUpdatesAndAdvanceOffsetPastIgnoredUpdates_whenPollingTelegram() {
+      server
+          .expect(requestTo(GET_UPDATES_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(
+              withSuccess(
+                  """
+                  {
+                    "ok": true,
+                    "result": [
+                      {
+                        "update_id": 10,
+                        "message": {
+                          "chat": {
+                            "id": 999
+                          },
+                          "text": "/schedule"
+                        }
+                      },
+                      {
+                        "update_id": 11,
+                        "callback_query": {
+                          "id": "cb-1",
+                          "message": {
+                            "chat": {
+                              "id": 999
+                            }
+                          },
+                          "data": "lock:42"
+                        }
+                      },
+                      {
+                        "update_id": 12
+                      },
+                      {
+                        "update_id": 13,
+                        "message": {
+                          "chat": {
+                            "id": 999
+                          }
+                        }
+                      },
+                      {
+                        "update_id": 14,
+                        "callback_query": {
+                          "id": "cb-2",
+                          "data": "lock:42"
+                        }
+                      },
+                      {
+                        "update_id": 15,
+                        "callback_query": {
+                          "id": "cb-3",
+                          "message": {
+                            "chat": {
+                              "id": 999
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                  """,
+                  MediaType.APPLICATION_JSON));
+
+      final var updates = sut.getUpdates(10L);
+
+      server.verify();
+      then(updates)
+          .isEqualTo(
+              new TelegramUpdates(
+                  16L,
+                  List.of(
+                      new TextUpdate(10L, 999L, "/schedule"),
+                      new CallbackUpdate(11L, 999L, "cb-1", "lock:42"))));
+    }
+
+    @Test
+    void should_keepCurrentOffset_whenNoUpdatesAreReturned() {
+      server
+          .expect(requestTo(GET_UPDATES_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(
+              withSuccess(
+                  """
+                  {
+                    "ok": true,
+                    "result": []
+                  }
+                  """,
+                  MediaType.APPLICATION_JSON));
+
+      final var updates = sut.getUpdates(10L);
+
+      server.verify();
+      then(updates).isEqualTo(new TelegramUpdates(10L, List.of()));
+    }
+  }
+
+  @Nested
+  class SendingMessage {
+
+    @Test
+    void should_postMessageToAdminChat_whenSendingMessage() {
+      server
+          .expect(requestTo(SEND_MESSAGE_URL))
+          .andExpect(method(HttpMethod.POST))
+          .andExpect(
+              content()
+                  .json(
+                      """
+                      {
+                        "chat_id": "administrator-chat-id",
+                        "text": "Schedule updated"
+                      }
+                      """,
+                      STRICT))
+          .andRespond(withNoContent());
+
+      sut.sendMessage("Schedule updated");
+
+      server.verify();
+    }
+
+    @Test
+    void should_postMessageWithInlineKeyboardToAdminChat_whenSendingMessageWithKeyboard() {
+      server
+          .expect(requestTo(SEND_MESSAGE_URL))
+          .andExpect(method(HttpMethod.POST))
+          .andExpect(
+              content()
+                  .json(
+                      """
+                      {
+                        "chat_id": "administrator-chat-id",
+                        "text": "Select a lock:",
+                        "reply_markup": {
+                          "inline_keyboard": [
+                            [
+                              {
+                                "text": "Front door",
+                                "callback_data": "lock:42"
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                      """,
+                      STRICT))
+          .andRespond(withNoContent());
+
+      sut.sendMessage(
+          "Select a lock:", List.of(List.of(new InlineButton("Front door", "lock:42"))));
+
+      server.verify();
+    }
+  }
+
+  @Nested
+  class AnsweringCallbackQuery {
+
+    @Test
+    void should_postCallbackQueryId_whenAnsweringCallbackQuery() {
+      server
+          .expect(requestTo(ANSWER_CALLBACK_URL))
+          .andExpect(method(HttpMethod.POST))
+          .andExpect(
+              content()
+                  .json(
+                      """
+                      {
+                        "callback_query_id": "cb-123"
+                      }
+                      """,
+                      STRICT))
+          .andRespond(withNoContent());
+
+      sut.answerCallbackQuery("cb-123");
+
+      server.verify();
+    }
+  }
+
+  @Nested
+  class ErrorHandlingAndRetries {
+
+    @ParameterizedTest
+    @EnumSource(Operation.class)
+    void should_translateToIntegrationException_whenTelegramRejectsRequest(
+        final Operation operation) {
+      server
+          .expect(requestTo(operation.url))
+          .andExpect(method(operation.method))
+          .andRespond(withStatus(HttpStatus.BAD_REQUEST));
+
+      thenThrownBy(() -> operation.call.accept(sut))
+          .isInstanceOf(IntegrationException.class)
+          .hasNoCause();
+
+      server.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {429, 500, 502, 503, 504})
+    void
+        should_retryAndTranslateToTransientIntegrationException_whenTelegramRespondsWithServerError(
+            final int statusCode) {
+      server
+          .expect(times(RETRY_ATTEMPTS), requestTo(SEND_MESSAGE_URL))
+          .andExpect(method(HttpMethod.POST))
+          .andRespond(withStatus(HttpStatus.valueOf(statusCode)));
+
+      thenThrownBy(() -> sut.sendMessage("Schedule updated"))
+          .isInstanceOf(TransientIntegrationException.class);
+
+      server.verify();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Operation.class)
+    void should_retryAndTranslateToTransientIntegrationException_whenTelegramIsUnreachable(
+        final Operation operation) {
+      server
+          .expect(times(RETRY_ATTEMPTS), requestTo(operation.url))
+          .andExpect(method(operation.method))
+          .andRespond(withException(new IOException("Telegram unreachable")));
+
+      thenThrownBy(() -> operation.call.accept(sut))
+          .isInstanceOf(TransientIntegrationException.class);
+
+      server.verify();
+    }
+  }
+
+  @RequiredArgsConstructor
+  enum Operation {
+    GET_UPDATES(
+        HttpMethod.GET, TelegramBotClientTest.GET_UPDATES_URL, gateway -> gateway.getUpdates(10L)),
+    SEND_MESSAGE(
+        HttpMethod.POST,
+        TelegramBotClientTest.SEND_MESSAGE_URL,
+        gateway -> gateway.sendMessage("Schedule updated")),
+    ANSWER_CALLBACK(
+        HttpMethod.POST,
+        TelegramBotClientTest.ANSWER_CALLBACK_URL,
+        gateway -> gateway.answerCallbackQuery("cb-123"));
+
+    private final HttpMethod method;
+    private final String url;
+    private final Consumer<TelegramBotGateway> call;
+  }
+}

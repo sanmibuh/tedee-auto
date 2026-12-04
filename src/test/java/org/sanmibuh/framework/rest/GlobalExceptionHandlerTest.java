@@ -40,8 +40,9 @@ import org.springframework.web.bind.annotation.RestController;
       "sanmibuh.rest.tedee.base-url=http://bridge.local/v1.0",
       "sanmibuh.rest.tedee.api-key=secret-token",
       "sanmibuh.rest.tedee.callback-secret=callback-secret",
-      "sanmibuh.notification.telegram.bot-token=bot-token",
-      "sanmibuh.notification.telegram.chat-id=chat-id"
+      "sanmibuh.telegram.bot-token=bot-token",
+      "sanmibuh.telegram.chat-id=chat-id",
+      "sanmibuh.telegram.admin-chat-id=admin-chat-id"
     })
 @ExtendWith(SoftAssertionsExtension.class)
 class GlobalExceptionHandlerTest {
@@ -62,7 +63,7 @@ class GlobalExceptionHandlerTest {
     final var response = get("/test/domain-exception");
 
     softly.then(response.statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
-    softly.then(response.body()).contains("domain rule violated");
+    softly.then(response.body()).contains("Invalid lock id: 0");
   }
 
   @Test
@@ -158,7 +159,7 @@ class GlobalExceptionHandlerTest {
     static class StubDomainException extends DomainException {
 
       StubDomainException() {
-        super("domain rule violated");
+        super("lock.id.invalid", 0);
       }
     }
 

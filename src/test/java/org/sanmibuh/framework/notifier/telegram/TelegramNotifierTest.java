@@ -15,6 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
+import org.sanmibuh.framework.bot.telegram.TelegramBotConfiguration;
 import org.sanmibuh.framework.notifier.Notifier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
@@ -25,15 +26,15 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.client.MockRestServiceServer;
 
-@RestClientTest
+@RestClientTest(excludeAutoConfiguration = TelegramBotConfiguration.class)
 @Import(TelegramNotificationConfiguration.class)
 @ContextConfiguration(classes = TelegramNotificationConfiguration.class)
 @TestPropertySource(
     properties = {
-      "sanmibuh.notification.telegram.base-url=http://telegram.local",
-      "sanmibuh.notification.telegram.bot-token=bot-token",
-      "sanmibuh.notification.telegram.chat-id=chat-id",
-      "sanmibuh.notification.telegram.admin-chat-id=administrator-chat-id",
+      "sanmibuh.telegram.base-url=http://telegram.local",
+      "sanmibuh.telegram.bot-token=bot-token",
+      "sanmibuh.telegram.chat-id=chat-id",
+      "sanmibuh.telegram.admin-chat-id=administrator-chat-id",
       "sanmibuh.notification.telegram.retry.max-retries=2",
       "sanmibuh.notification.telegram.retry.initial-interval=1",
       "sanmibuh.notification.telegram.retry.multiplier=1",
@@ -54,7 +55,15 @@ class TelegramNotifierTest {
     server
         .expect(requestTo(SEND_MESSAGE_URL))
         .andExpect(method(HttpMethod.POST))
-        .andExpect(content().json("{\"chat_id\":\"chat-id\",\"text\":\"Lock closed\"}"))
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {
+                      "chat_id": "chat-id",
+                      "text": "Lock closed"
+                    }
+                    """))
         .andRespond(withNoContent());
 
     sut.notify(MESSAGE);

@@ -1,7 +1,10 @@
 package org.sanmibuh.tedee.lock.adapter.secondary.rest;
 
 import com.tedee.bridge.client.api.LockApi;
+import com.tedee.bridge.client.model.LockDetails;
 import com.tedee.bridge.client.model.LockDetails.StateEnum;
+import java.util.List;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.ddd.domain.AggregateNotFoundException;
@@ -21,26 +24,37 @@ final class TedeeLockGateway implements LockGateway {
 
   @Override
   public void lock(final LockId lockId) {
-    final var deviceId = lockId.value();
     try {
-      lockApi.postLock(deviceId);
+      lockApi.postLock(lockId.value());
     } catch (final RestClientException exception) {
-      throw translateException(exception, deviceId);
+      throw translateException(exception, lockId);
     }
   }
 
   @Override
   public LockView get(final LockId lockId) {
-    final var deviceId = lockId.value();
     try {
-      final var details = lockApi.getLockById(deviceId);
-      return new LockView(
-          deviceId,
-          StringUtils.hasText(details.getName()) ? details.getName() : String.valueOf(deviceId),
-          toState(details.getState()));
+      return toView(lockApi.getLockById(lockId.value()));
     } catch (final RestClientException exception) {
-      throw translateException(exception, deviceId);
+      throw translateException(exception, lockId);
     }
+  }
+
+  @Override
+  public List<LockView> findAll() {
+    try {
+      return lockApi.getLockList().stream().map(this::toView).toList();
+    } catch (final RestClientException exception) {
+      throw translateException(exception);
+    }
+  }
+
+  private LockView toView(final LockDetails details) {
+    final int deviceId = Objects.requireNonNull(details.getId());
+    return new LockView(
+        deviceId,
+        StringUtils.hasText(details.getName()) ? details.getName() : String.valueOf(deviceId),
+        toState(details.getState()));
   }
 
   private LockState toState(@Nullable final StateEnum bridgeState) {
@@ -49,31 +63,32 @@ final class TedeeLockGateway implements LockGateway {
         : LockState.fromBridgeCode(bridgeState.getValue());
   }
 
-  private RuntimeException translateException(
-      final RestClientException exception, final int deviceId) {
+  private RuntimeException translateException(final RestClientException exception) {
     return switch (exception) {
-      case RestClientResponseException response -> translateResponse(response, deviceId);
-      default -> unavailable(deviceId, exception);
+      case RestClientResponseException response -> translateResponse(response);
+      default -> new LockTemporarilyUnavailableException(exception);
     };
   }
 
-  private RuntimeException translateResponse(
-      final RestClientResponseException exception, final int deviceId) {
+  private RuntimeException translateException(
+      final RestClientException exception, final LockId lockId) {
+    if (exception instanceof RestClientResponseException response
+        && HttpStatus.resolve(response.getStatusCode().value()) == HttpStatus.NOT_FOUND) {
+      return new AggregateNotFoundException(lockId);
+    }
+    return translateException(exception);
+  }
+
+  private RuntimeException translateResponse(final RestClientResponseException exception) {
     return switch (HttpStatus.resolve(exception.getStatusCode().value())) {
-      case NOT_FOUND -> new AggregateNotFoundException(new LockId(deviceId));
       case METHOD_NOT_ALLOWED,
           NOT_ACCEPTABLE,
           CONFLICT,
           BAD_GATEWAY,
           SERVICE_UNAVAILABLE,
           GATEWAY_TIMEOUT ->
-          unavailable(deviceId, exception);
-      case null, default -> new LockOperationFailedException(deviceId, exception);
+          new LockTemporarilyUnavailableException(exception);
+      case null, default -> new LockOperationFailedException(exception);
     };
-  }
-
-  private LockTemporarilyUnavailableException unavailable(
-      final int deviceId, final RestClientException exception) {
-    return new LockTemporarilyUnavailableException(deviceId, exception);
   }
 }

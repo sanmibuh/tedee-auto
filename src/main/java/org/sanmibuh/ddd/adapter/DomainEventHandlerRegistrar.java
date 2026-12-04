@@ -47,13 +47,12 @@ final class DomainEventHandlerRegistrar implements BeanDefinitionRegistryPostPro
   private void registerIfAbsent(
       final BeanDefinitionRegistry registry, final BeanDefinition candidate) {
     Optional.ofNullable(candidate.getBeanClassName())
-        .ifPresent(
-            beanClassName -> {
-              if (!isClassRegistered(registry, beanClassName)) {
-                final var beanName = NAME_GENERATOR.generateBeanName(candidate, registry);
-                registry.registerBeanDefinition(beanName, new RootBeanDefinition(beanClassName));
-              }
-            });
+        .ifPresent(beanClassName -> {
+          if (!isClassRegistered(registry, beanClassName)) {
+            final var beanName = NAME_GENERATOR.generateBeanName(candidate, registry);
+            registry.registerBeanDefinition(beanName, new RootBeanDefinition(beanClassName));
+          }
+        });
   }
 
   private boolean isClassRegistered(

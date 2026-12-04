@@ -4,6 +4,8 @@ spring:
   web:
     # Locale for user-facing messages; use an IETF language tag such as es.
     locale: en
+  messages:
+    fallback-to-system-locale: false
   datasource:
     # H2 file database on the shared data volume (tedee.mv.db); DB_PATH overrides the location without the .mv.db suffix; the schema is created by the separate Liquibase migration image.
     url: jdbc:h2:file:${DB_PATH:/home/nonroot/data/tedee}
@@ -18,14 +20,33 @@ spring:
   aop:
     # Use JDK dynamic proxies so retry advice targets the LockGateway interface and TedeeLockGateway stays final.
     proxy-target-class: false
+  task:
+    scheduling:
+      pool:
+        # Keep a dedicated thread for Telegram long-polling so lock-closing cron tasks are never delayed.
+        size: 2
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 10s
 
 sanmibuh:
+  telegram:
+    base-url: ${TELEGRAM_BASE_URL:https://api.telegram.org}
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    chat-id: ${TELEGRAM_CHAT_ID:}
+    admin-chat-id: ${TELEGRAM_ADMIN_CHAT_ID:}
+  bot:
+    telegram:
+      poll-delay: ${TELEGRAM_POLL_DELAY:2000}
+      retry:
+        # Retry transient Telegram Bot API failures through the JDK-proxied TelegramBotGateway.
+        max-retries: 2
+        initial-interval: 500
+        multiplier: 2.0
+        max-interval: 5000
   notification:
     telegram:
-      base-url: ${TELEGRAM_BASE_URL:https://api.telegram.org}
-      bot-token: ${TELEGRAM_BOT_TOKEN:}
-      chat-id: ${TELEGRAM_CHAT_ID:}
-      admin-chat-id: ${TELEGRAM_ADMIN_CHAT_ID:}
       retry:
         # Retry transient Telegram API failures through the JDK-proxied TelegramGateway.
         max-retries: 2

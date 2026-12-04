@@ -32,6 +32,19 @@ class BridgeCallbackConfigurationTest {
       new ApplicationContextRunner()
           .withUserConfiguration(BridgeCallbackConfiguration.class, TestConfiguration.class);
 
+  private static void respond(final HttpExchange exchange, final int request) throws IOException {
+    final var response =
+        request == 1
+            ? "[]"
+            : """
+            {"id": 1}
+            """;
+    exchange.getResponseHeaders().set("Content-Type", MediaType.APPLICATION_JSON_VALUE);
+    exchange.sendResponseHeaders(200, response.length());
+    exchange.getResponseBody().write(response.getBytes(StandardCharsets.UTF_8));
+    exchange.close();
+  }
+
   @Test
   @SneakyThrows
   void should_useSeparateConnections_whenQueryingAndMutatingCallbacks() {
@@ -65,27 +78,18 @@ class BridgeCallbackConfigurationTest {
               "sanmibuh.rest.tedee.retry.initial-interval=500",
               "sanmibuh.rest.tedee.retry.multiplier=2.0",
               "sanmibuh.rest.tedee.retry.max-interval=5000")
-          .run(
-              context -> {
-                context.getBean(CallbackQueryApi.class).getCallbacks();
-                context
-                    .getBean(CallbackCommandApi.class)
-                    .createCallback(new com.tedee.bridge.client.model.CallbackDetailsNoId());
-              });
+          .run(context -> {
+            context.getBean(CallbackQueryApi.class).getCallbacks();
+            context
+                .getBean(CallbackCommandApi.class)
+                .createCallback(new com.tedee.bridge.client.model.CallbackDetailsNoId());
+          });
 
       then(requests.get()).isEqualTo(2);
       then(sourcePorts).hasSize(2);
     } finally {
       server.stop(0);
     }
-  }
-
-  private static void respond(final HttpExchange exchange, final int request) throws IOException {
-    final var response = request == 1 ? "[]" : "{\"id\": 1}";
-    exchange.getResponseHeaders().set("Content-Type", MediaType.APPLICATION_JSON_VALUE);
-    exchange.sendResponseHeaders(200, response.length());
-    exchange.getResponseBody().write(response.getBytes(StandardCharsets.UTF_8));
-    exchange.close();
   }
 
   @Configuration

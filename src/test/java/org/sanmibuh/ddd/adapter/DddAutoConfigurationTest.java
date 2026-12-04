@@ -36,10 +36,10 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 class DddAutoConfigurationTest {
 
   private final DddAutoConfiguration sut = new DddAutoConfiguration();
-  @InjectSoftAssertions private BDDSoftAssertions softly;
   private final ApplicationContextRunner contextRunner =
       new ApplicationContextRunner()
           .withConfiguration(AutoConfigurations.of(DddAutoConfiguration.class));
+  @InjectSoftAssertions private BDDSoftAssertions softly;
 
   @Test
   void should_returnRegistrar_whenDomainEventHandlerRegistrarCalled() {
@@ -68,23 +68,21 @@ class DddAutoConfigurationTest {
   void should_returnTransactionalCommandBus_whenTransactionManagerProvided() {
     contextRunner
         .withUserConfiguration(TransactionalConfiguration.class)
-        .run(
-            context -> {
-              then(context.getBean(CommandBus.class)).isInstanceOf(TransactionalCommandBus.class);
-              then(context.getBean("inMemoryCommandBus", CommandBus.class))
-                  .isInstanceOf(InMemoryCommandBus.class);
-            });
+        .run(context -> {
+          then(context.getBean(CommandBus.class)).isInstanceOf(TransactionalCommandBus.class);
+          then(context.getBean("inMemoryCommandBus", CommandBus.class))
+              .isInstanceOf(InMemoryCommandBus.class);
+        });
   }
 
   @Test
   void should_notRegisterDefaultCommandBuses_whenCustomCommandBusProvided() {
     contextRunner
         .withUserConfiguration(CustomCommandBusConfiguration.class)
-        .run(
-            context -> {
-              then(context).doesNotHaveBean(InMemoryCommandBus.class);
-              then(context).doesNotHaveBean(TransactionalCommandBus.class);
-            });
+        .run(context -> {
+          then(context).doesNotHaveBean(InMemoryCommandBus.class);
+          then(context).doesNotHaveBean(TransactionalCommandBus.class);
+        });
   }
 
   @Test
@@ -100,12 +98,10 @@ class DddAutoConfigurationTest {
     contextRunner
         .withUserConfiguration(
             SameNameCustomCommandBusConfiguration.class, TransactionalConfiguration.class)
-        .run(
-            context -> {
-              then(context).doesNotHaveBean(TransactionalCommandBus.class);
-              then(context.getBean(CommandBus.class))
-                  .isSameAs(context.getBean("inMemoryCommandBus"));
-            });
+        .run(context -> {
+          then(context).doesNotHaveBean(TransactionalCommandBus.class);
+          then(context.getBean(CommandBus.class)).isSameAs(context.getBean("inMemoryCommandBus"));
+        });
   }
 
   @Test
@@ -116,25 +112,23 @@ class DddAutoConfigurationTest {
 
     contextRunner
         .withParent(parentContext)
-        .run(
-            context -> {
-              then(context).doesNotHaveBean(InMemoryCommandBus.class);
-              then(context).doesNotHaveBean(TransactionalCommandBus.class);
-            });
+        .run(context -> {
+          then(context).doesNotHaveBean(InMemoryCommandBus.class);
+          then(context).doesNotHaveBean(TransactionalCommandBus.class);
+        });
   }
 
   @Test
   void should_startTransaction_whenCommandDispatched() {
     contextRunner
         .withUserConfiguration(TransactionalConfiguration.class, CommandHandlerConfiguration.class)
-        .run(
-            context -> {
-              var transactionManager = context.getBean(TestTransactionManager.class);
+        .run(context -> {
+          var transactionManager = context.getBean(TestTransactionManager.class);
 
-              context.getBean(CommandBus.class).dispatch(new TestCommand());
+          context.getBean(CommandBus.class).dispatch(new TestCommand());
 
-              then(transactionManager.transactionBegun).isTrue();
-            });
+          then(transactionManager.transactionBegun).isTrue();
+        });
   }
 
   @Test
@@ -143,10 +137,8 @@ class DddAutoConfigurationTest {
         .withConfiguration(
             AutoConfigurations.of(
                 DddAutoConfiguration.class, LateTransactionManagerAutoConfiguration.class))
-        .run(
-            context ->
-                then(context.getBean(CommandBus.class))
-                    .isInstanceOf(TransactionalCommandBus.class));
+        .run(context ->
+            then(context.getBean(CommandBus.class)).isInstanceOf(TransactionalCommandBus.class));
   }
 
   @Test
@@ -156,14 +148,13 @@ class DddAutoConfigurationTest {
             AutoConfigurations.of(
                 DddAutoConfiguration.class, LateTransactionManagerAutoConfiguration.class))
         .withUserConfiguration(CommandHandlerConfiguration.class)
-        .run(
-            context -> {
-              var transactionManager = context.getBean(TestTransactionManager.class);
+        .run(context -> {
+          var transactionManager = context.getBean(TestTransactionManager.class);
 
-              context.getBean(CommandBus.class).dispatch(new TestCommand());
+          context.getBean(CommandBus.class).dispatch(new TestCommand());
 
-              then(transactionManager.transactionBegun).isTrue();
-            });
+          then(transactionManager.transactionBegun).isTrue();
+        });
   }
 
   @Test
@@ -173,20 +164,18 @@ class DddAutoConfigurationTest {
             TransactionalConfiguration.class,
             EventPublishingCommandHandlerConfiguration.class,
             FailingEventHandlerConfiguration.class)
-        .run(
-            context -> {
-              var transactionManager = context.getBean(TestTransactionManager.class);
+        .run(context -> {
+          var transactionManager = context.getBean(TestTransactionManager.class);
 
-              thenThrownBy(
-                      () ->
-                          context.getBean(CommandBus.class).dispatch(new EventPublishingCommand()))
-                  .isInstanceOf(IllegalStateException.class);
+          thenThrownBy(
+                  () -> context.getBean(CommandBus.class).dispatch(new EventPublishingCommand()))
+              .isInstanceOf(IllegalStateException.class);
 
-              softly.then(transactionManager.transactionBegun).isTrue();
-              softly.then(transactionManager.transactionRolledBack).isTrue();
-              softly.then(transactionManager.transactionCommitted).isFalse();
-              softly.then(context.getBean(FailingEventHandler.class).transactionActive).isTrue();
-            });
+          softly.then(transactionManager.transactionBegun).isTrue();
+          softly.then(transactionManager.transactionRolledBack).isTrue();
+          softly.then(transactionManager.transactionCommitted).isFalse();
+          softly.then(context.getBean(FailingEventHandler.class).transactionActive).isTrue();
+        });
   }
 
   @Test

@@ -9,6 +9,7 @@ import static org.sanmibuh.tedee.lock.LockSnapshotMother.ID;
 import static org.sanmibuh.tedee.lock.LockSnapshotMother.NAME;
 import static org.sanmibuh.tedee.lock.LockSnapshotMother.snapshot;
 
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -90,7 +91,8 @@ class ReportLockStatusHandlerTest {
 
     thenThrownBy(() -> sut.handle(new ReportLockStatusCommand(ID, 10, 0, 2)))
         .isInstanceOf(InvalidLockStateException.class)
-        .hasMessage("Unknown lock state: 10");
+        .hasMessage("lock.state.invalid")
+        .hasFieldOrPropertyWithValue("args", List.of(10));
   }
 
   @Test
@@ -99,6 +101,7 @@ class ReportLockStatusHandlerTest {
 
     thenThrownBy(() -> sut.handle(new ReportLockStatusCommand(ID, 6, 2, 2)))
         .isInstanceOf(InvalidLockJamStatusException.class)
-        .hasMessage("Unknown lock jam status: 2");
+        .hasMessage("lock.jam_status.invalid")
+        .hasFieldOrPropertyWithValue("args", List.of(2));
   }
 }

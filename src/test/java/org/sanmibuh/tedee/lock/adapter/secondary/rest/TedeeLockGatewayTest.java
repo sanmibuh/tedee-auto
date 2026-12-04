@@ -13,6 +13,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import java.io.IOException;
 import java.time.Clock;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -62,7 +63,8 @@ class TedeeLockGatewayTest {
   private static final String EXPECTED_API_TOKEN =
       "e59d9763edc6e59f2faccf9a769e5cf170d68439c3fd67afae5e3e72d0463a711691058833000";
   private static final int DEVICE_ID = 42;
-  private static final String LOCK_DETAILS_URL = BASE_URL + "/lock/" + DEVICE_ID;
+  private static final String LOCKS_URL = BASE_URL + "/lock";
+  private static final String LOCK_DETAILS_URL = LOCKS_URL + "/" + DEVICE_ID;
   private static final String LOCK_URL = LOCK_DETAILS_URL + "/lock";
 
   @Autowired private LockGateway sut;
@@ -186,7 +188,14 @@ class TedeeLockGatewayTest {
           .andExpect(method(HttpMethod.GET))
           .andRespond(
               withSuccess(
-                  "{\"id\":%d,\"name\":\"Front door\",\"state\":6}".formatted(DEVICE_ID),
+                  """
+                  {
+                    "id": %d,
+                    "name": "Front door",
+                    "state": 6
+                  }
+                  """
+                      .formatted(DEVICE_ID),
                   MediaType.APPLICATION_JSON));
 
       final var lock = sut.get(new LockId(DEVICE_ID));
@@ -202,7 +211,14 @@ class TedeeLockGatewayTest {
           .expect(requestTo(LOCK_DETAILS_URL))
           .andRespond(
               withSuccess(
-                  "{\"id\":42,\"name\":\"Front door\",\"state\":%d}".formatted(bridgeState),
+                  """
+                  {
+                    "id": 42,
+                    "name": "Front door",
+                    "state": %d
+                  }
+                  """
+                      .formatted(bridgeState),
                   MediaType.APPLICATION_JSON));
 
       then(sut.get(new LockId(DEVICE_ID)).state()).isEqualTo(expected);
@@ -239,10 +255,27 @@ class TedeeLockGatewayTest {
     @ParameterizedTest
     @ValueSource(
         strings = {
-          "{\"id\":42}",
-          "{\"id\":42,\"name\":null}",
-          "{\"id\":42,\"name\":\"\"}",
-          "{\"id\":42,\"name\":\"  \"}"
+          """
+          {"id": 42}
+          """,
+          """
+          {
+            "id": 42,
+            "name": null
+          }
+          """,
+          """
+          {
+            "id": 42,
+            "name": ""
+          }
+          """,
+          """
+          {
+            "id": 42,
+            "name": "  "
+          }
+          """
         })
     void should_returnDeviceIdAsName_whenBridgeReturnsNoUsableName(final String body) {
       server
@@ -253,6 +286,43 @@ class TedeeLockGatewayTest {
       final var lock = sut.get(new LockId(DEVICE_ID));
 
       then(lock).isEqualTo(new LockView(DEVICE_ID, String.valueOf(DEVICE_ID), LockState.UNKNOWN));
+    }
+  }
+
+  @Nested
+  class FindingAllLocks {
+
+    @Test
+    void should_returnLockViews_whenFindingAllLocks() {
+      server
+          .expect(requestTo(LOCKS_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(
+              withSuccess(
+                  """
+                  [
+                    {
+                      "id": 42,
+                      "name": "Front door",
+                      "state": 6
+                    },
+                    {
+                      "id": 7,
+                      "name": "Back door",
+                      "state": 2
+                    }
+                  ]
+                  """,
+                  MediaType.APPLICATION_JSON));
+
+      final var locks = sut.findAll();
+
+      server.verify();
+      then(locks)
+          .isEqualTo(
+              List.of(
+                  new LockView(42, "Front door", LockState.CLOSED),
+                  new LockView(7, "Back door", LockState.OPEN)));
     }
   }
 
@@ -277,7 +347,8 @@ class TedeeLockGatewayTest {
   @RequiredArgsConstructor
   private enum Operation {
     LOCK(HttpMethod.POST, TedeeLockGatewayTest.LOCK_URL, gateway -> gateway.lock(lockId())),
-    GET(HttpMethod.GET, TedeeLockGatewayTest.LOCK_DETAILS_URL, gateway -> gateway.get(lockId()));
+    GET(HttpMethod.GET, TedeeLockGatewayTest.LOCK_DETAILS_URL, gateway -> gateway.get(lockId())),
+    FIND_ALL(HttpMethod.GET, TedeeLockGatewayTest.LOCKS_URL, LockGateway::findAll);
 
     private final HttpMethod method;
     private final String url;

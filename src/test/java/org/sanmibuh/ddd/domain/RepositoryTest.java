@@ -3,6 +3,7 @@ package org.sanmibuh.ddd.domain;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
+import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,10 @@ class RepositoryTest {
   void should_throwAggregateNotFoundException_whenAggregateIsAbsent() {
     final var sut = emptyRepository();
 
-    thenThrownBy(() -> sut.get(id)).isInstanceOf(AggregateNotFoundException.class);
+    thenThrownBy(() -> sut.get(id))
+        .isInstanceOf(AggregateNotFoundException.class)
+        .hasMessage("aggregate.not_found")
+        .hasFieldOrPropertyWithValue("args", List.of("TestId", 1));
   }
 
   @Test

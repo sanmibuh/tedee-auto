@@ -13,11 +13,10 @@ class LockSchedulerPropertiesTest {
 
   @Test
   void should_bindZoneToUtc_whenZoneIsNotProvided() {
-    runner.run(
-        context -> {
-          final var sut = context.getBean(LockSchedulerProperties.class);
-          then(sut.zone()).isEqualTo(LockSchedulerProperties.DEFAULT_ZONE);
-        });
+    runner.run(context -> {
+      final var sut = context.getBean(LockSchedulerProperties.class);
+      then(sut.zone()).isEqualTo(LockSchedulerProperties.DEFAULT_ZONE);
+    });
   }
 
   @EnableConfigurationProperties(LockSchedulerProperties.class)

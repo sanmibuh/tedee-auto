@@ -65,23 +65,21 @@ class TedeeCallbackRegistrationTest {
   @Test
   void should_registerCallbackOnce_whenContextStartsAndIsStartedAgain() {
     runner()
-        .run(
-            context -> {
-              context.start();
+        .run(context -> {
+          context.start();
 
-              verify(commandBus, times(1)).dispatch(new AddBridgeCallbackCommand(CALLBACK_URL));
-            });
+          verify(commandBus, times(1)).dispatch(new AddBridgeCallbackCommand(CALLBACK_URL));
+        });
   }
 
   @Test
   void should_registerCallbackAgain_whenContextIsRestarted() {
     runner()
-        .run(
-            context -> {
-              context.stop();
-              context.start();
+        .run(context -> {
+          context.stop();
+          context.start();
 
-              verify(commandBus, times(2)).dispatch(new AddBridgeCallbackCommand(CALLBACK_URL));
-            });
+          verify(commandBus, times(2)).dispatch(new AddBridgeCallbackCommand(CALLBACK_URL));
+        });
   }
 }

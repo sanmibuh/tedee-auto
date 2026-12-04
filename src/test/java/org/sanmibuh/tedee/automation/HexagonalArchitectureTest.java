@@ -1,8 +1,11 @@
 package org.sanmibuh.tedee.automation;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import com.mickaelb.api.AssertHibernateSQLCount;
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -14,43 +17,42 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Entity;
+import jakarta.persistence.OptimisticLockException;
 import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.domain.EntityId;
 import org.sanmibuh.ddd.domain.Snapshot;
 import org.sanmibuh.ddd.port.Command;
+import org.sanmibuh.ddd.port.CommandHandler;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.sanmibuh.ddd.port.Query;
+import org.sanmibuh.ddd.port.QueryHandler;
+import org.sanmibuh.framework.persistence.RepositoryTest;
 
 @AnalyzeClasses(packages = "org.sanmibuh")
 class HexagonalArchitectureTest {
 
-  private static final Set<String> ALLOWED_SCALAR_PACKAGES = Set.of("java.time", "java.math");
-
-  private static final Set<String> ALLOWED_SCALAR_TYPES =
-      Set.of(
-          "java.lang.String",
-          "java.lang.Boolean",
-          "java.lang.Byte",
-          "java.lang.Short",
-          "java.lang.Integer",
-          "java.lang.Long",
-          "java.lang.Float",
-          "java.lang.Double",
-          "java.lang.Character",
-          "java.net.URI",
-          "java.util.UUID");
-
   @ArchTest
-  static final ArchRule should_forbidApplicationDependencies_whenInDomainLayer =
+  static final ArchRule should_forbidApplicationDependencies_whenInDomainOrProjectionLayer =
       noClasses()
           .that()
-          .resideInAPackage("..domain..")
+          .resideInAnyPackage("..domain..", "..projection..")
           .should()
           .dependOnClassesThat()
           .resideInAPackage("..application..");
+
+  @ArchTest
+  static final ArchRule should_forbidDomainDependencies_whenInProjectionLayer =
+      noClasses()
+          .that()
+          .resideInAPackage("..projection..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("..domain..");
 
   @ArchTest
   static final ArchRule should_forbidAdapterDependencies_whenInApplicationLayer =
@@ -71,6 +73,22 @@ class HexagonalArchitectureTest {
           .resideInAnyPackage("org.sanmibuh.tedee..domain..", "..adapter.secondary..");
 
   @ArchTest
+  static final ArchRule should_forbidHandlersAndProjectionRepositories_whenInPrimarySlice =
+      noClasses()
+          .that()
+          .resideInAPackage("..adapter.primary..")
+          .should()
+          .dependOnClassesThat()
+          .areAssignableTo(CommandHandler.class)
+          .orShould()
+          .dependOnClassesThat()
+          .areAssignableTo(QueryHandler.class)
+          .orShould()
+          .dependOnClassesThat(
+              JavaClass.Predicates.resideInAPackage("..projection..")
+                  .and(JavaClass.Predicates.simpleNameEndingWith("Repository")));
+
+  @ArchTest
   static final ArchRule should_forbidPrimaryAndApplicationDependencies_whenInSecondarySlice =
       noClasses()
           .that()
@@ -80,10 +98,10 @@ class HexagonalArchitectureTest {
           .resideInAnyPackage("..adapter.primary..", "..application..");
 
   @ArchTest
-  static final ArchRule should_forbidSpringDependencies_whenInDomainLayer =
+  static final ArchRule should_forbidSpringDependencies_whenInDomainOrProjectionLayer =
       noClasses()
           .that()
-          .resideInAPackage("..domain..")
+          .resideInAnyPackage("..domain..", "..projection..")
           .should()
           .dependOnClassesThat()
           .resideInAPackage("org.springframework..");
@@ -111,10 +129,10 @@ class HexagonalArchitectureTest {
           .resideInAPackage("..adapter.secondary.event..");
 
   @ArchTest
-  static final ArchRule should_forbidAdapterDependencies_whenInDomainLayer =
+  static final ArchRule should_forbidAdapterDependencies_whenInDomainOrProjectionLayer =
       noClasses()
           .that()
-          .resideInAPackage("..domain..")
+          .resideInAnyPackage("..domain..", "..projection..")
           .should()
           .dependOnClassesThat()
           .resideInAPackage("..adapter..");
@@ -202,6 +220,64 @@ class HexagonalArchitectureTest {
           .dependOnClassesThat()
           .resideInAPackage("..domain..");
 
+  @ArchTest
+  static final ArchRule should_assertHibernateSqlCount_whenRepositoryTest =
+      methods()
+          .that()
+          .areAnnotatedWith(Test.class)
+          .or()
+          .areAnnotatedWith(ParameterizedTest.class)
+          .and()
+          .areDeclaredInClassesThat(belongToRepositoryTest())
+          .should(assertSqlCountOrExpectOptimisticLockFailure());
+
+  private static final Set<String> ALLOWED_SCALAR_PACKAGES = Set.of("java.time", "java.math");
+  private static final Set<String> ALLOWED_SCALAR_TYPES =
+      Set.of(
+          "java.lang.String",
+          "java.lang.Boolean",
+          "java.lang.Byte",
+          "java.lang.Short",
+          "java.lang.Integer",
+          "java.lang.Long",
+          "java.lang.Float",
+          "java.lang.Double",
+          "java.lang.Character",
+          "java.net.URI",
+          "java.util.UUID");
+
+  private static DescribedPredicate<JavaClass> belongToRepositoryTest() {
+    return new DescribedPredicate<>("belong to a @RepositoryTest class") {
+      @Override
+      public boolean test(final JavaClass javaClass) {
+        return javaClass.isAnnotatedWith(RepositoryTest.class)
+            || javaClass.getEnclosingClass().map(this::test).orElse(false);
+      }
+    };
+  }
+
+  private static ArchCondition<com.tngtech.archunit.core.domain.JavaMethod>
+      assertSqlCountOrExpectOptimisticLockFailure() {
+    return new ArchCondition<>(
+        "be annotated with @AssertHibernateSQLCount unless expecting OptimisticLockException") {
+      @Override
+      public void check(
+          final com.tngtech.archunit.core.domain.JavaMethod method, final ConditionEvents events) {
+        final boolean hasSqlCount = method.isAnnotatedWith(AssertHibernateSQLCount.class);
+        final boolean expectsOptimisticLock =
+            method.getReferencedClassObjects().stream()
+                .anyMatch(ref -> ref.getValue().isEquivalentTo(OptimisticLockException.class));
+        if (!hasSqlCount && !expectsOptimisticLock) {
+          events.add(
+              SimpleConditionEvent.violated(
+                  method,
+                  "%s in @RepositoryTest must be annotated with @AssertHibernateSQLCount"
+                      .formatted(method.getFullName())));
+        }
+      }
+    };
+  }
+
   private static ArchCondition<JavaClass> haveOnlyAllowedPayloadFields() {
     return new ArchCondition<>("carry only scalar or event-owned record payloads") {
       @Override
@@ -209,16 +285,13 @@ class HexagonalArchitectureTest {
         event.getFields().stream()
             .filter(field -> !field.getModifiers().contains(JavaModifier.STATIC))
             .filter(field -> !isAllowedPayload(field.getRawType(), event))
-            .forEach(
-                field ->
-                    events.add(
-                        SimpleConditionEvent.violated(
-                            field,
-                            "%s has unsupported payload field %s of type %s"
-                                .formatted(
-                                    event.getName(),
-                                    field.getName(),
-                                    field.getRawType().getName()))));
+            .forEach(field ->
+                events.add(
+                    SimpleConditionEvent.violated(
+                        field,
+                        "%s has unsupported payload field %s of type %s"
+                            .formatted(
+                                event.getName(), field.getName(), field.getRawType().getName()))));
       }
     };
   }
@@ -246,16 +319,15 @@ class HexagonalArchitectureTest {
         snapshot.getFields().stream()
             .filter(field -> !field.getModifiers().contains(JavaModifier.STATIC))
             .filter(field -> !isAllowedSnapshotField(field))
-            .forEach(
-                field ->
-                    events.add(
-                        SimpleConditionEvent.violated(
-                            field,
-                            "%s has unsupported snapshot field %s of type %s"
-                                .formatted(
-                                    snapshot.getName(),
-                                    field.getName(),
-                                    field.getRawType().getName()))));
+            .forEach(field ->
+                events.add(
+                    SimpleConditionEvent.violated(
+                        field,
+                        "%s has unsupported snapshot field %s of type %s"
+                            .formatted(
+                                snapshot.getName(),
+                                field.getName(),
+                                field.getRawType().getName()))));
       }
     };
   }

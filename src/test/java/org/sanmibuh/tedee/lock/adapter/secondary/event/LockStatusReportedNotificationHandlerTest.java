@@ -2,10 +2,8 @@ package org.sanmibuh.tedee.lock.adapter.secondary.event;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
-import static org.mockito.BDDMockito.then;
 import static org.sanmibuh.tedee.NotificationTestSupport.SPANISH;
-import static org.sanmibuh.tedee.NotificationTestSupport.applicationLocale;
-import static org.sanmibuh.tedee.NotificationTestSupport.messages;
+import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -26,7 +24,7 @@ class LockStatusReportedNotificationHandlerTest {
 
   @Mock Notifier notifier;
 
-  static Stream<Arguments> localizedMessages() {
+  static Stream<Arguments> localizedNotifications() {
     return Stream.of(
         argumentSet(
             "English",
@@ -45,11 +43,10 @@ class LockStatusReportedNotificationHandlerTest {
   }
 
   @ParameterizedTest
-  @MethodSource("localizedMessages")
+  @MethodSource("localizedNotifications")
   void should_notifyLocalizedState_whenHandlingReportedClosedState(
       final Locale locale, final String stateMessage, final String jamMessage) {
-    final var sut =
-        new LockStatusReportedNotificationHandler(notifier, messages(), applicationLocale(locale));
+    final var sut = new LockStatusReportedNotificationHandler(notifier, localizedMessages(locale));
 
     sut.handle(
         new LockStatusReported(42, "Front door", LockState.CLOSED, LockJamStatus.NOT_JAMMED));
@@ -58,11 +55,10 @@ class LockStatusReportedNotificationHandlerTest {
   }
 
   @ParameterizedTest
-  @MethodSource("localizedMessages")
+  @MethodSource("localizedNotifications")
   void should_notifyLocalizedJamAlert_whenHandlingJammedStatus(
       final Locale locale, final String stateMessage, final String jamMessage) {
-    final var sut =
-        new LockStatusReportedNotificationHandler(notifier, messages(), applicationLocale(locale));
+    final var sut = new LockStatusReportedNotificationHandler(notifier, localizedMessages(locale));
 
     sut.handle(new LockStatusReported(42, "Front door", LockState.CLOSED, LockJamStatus.JAMMED));
 
@@ -72,11 +68,10 @@ class LockStatusReportedNotificationHandlerTest {
   @ParameterizedTest
   @MethodSource("locales")
   void should_defineMessageForEveryState_whenLoadingLocalizedCatalog(final Locale locale) {
-    final var messages = messages();
+    final var messages = localizedMessages(locale);
 
     for (final var state : LockState.values()) {
-      final var message =
-          messages.getMessage("lock.state." + state.name().toLowerCase(Locale.ROOT), null, locale);
+      final var message = messages.get("lock.state." + state.name().toLowerCase(Locale.ROOT), "x");
       then(message).isNotBlank();
     }
   }

@@ -18,6 +18,7 @@ import org.mockito.Answers;
 import org.mockito.BDDMockito;
 import org.sanmibuh.ddd.adapter.TransactionalCommandBus;
 import org.sanmibuh.ddd.port.CommandBus;
+import org.sanmibuh.framework.bot.telegram.TelegramBotPoller;
 import org.sanmibuh.framework.notifier.Notifier;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackCommandApi;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackQueryApi;
@@ -34,8 +35,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       "sanmibuh.rest.tedee.base-url=http://bridge.local/v1.0",
       "sanmibuh.rest.tedee.api-key=secret-token",
       "sanmibuh.rest.tedee.callback-secret=callback-secret",
-      "sanmibuh.notification.telegram.bot-token=bot-token",
-      "sanmibuh.notification.telegram.chat-id=chat-id"
+      "sanmibuh.telegram.bot-token=bot-token",
+      "sanmibuh.telegram.chat-id=chat-id",
+      "sanmibuh.telegram.admin-chat-id=admin-chat-id"
     })
 @ExtendWith(SoftAssertionsExtension.class)
 class TedeeAutomationApplicationTest {
@@ -45,6 +47,8 @@ class TedeeAutomationApplicationTest {
   @Autowired private CommandBus commandBus;
 
   @Autowired private Notifier notifier;
+
+  @Autowired private TelegramBotPoller telegramBotPoller;
 
   @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
   private CallbackQueryApi callbackQueryApi;
@@ -62,6 +66,11 @@ class TedeeAutomationApplicationTest {
   @Test
   void should_wireTelegramNotifier_whenApplicationStarts() {
     then(notifier).isNotNull();
+  }
+
+  @Test
+  void should_wireTelegramBotPoller_whenApplicationStarts() {
+    then(telegramBotPoller).isNotNull();
   }
 
   @Test
@@ -83,7 +92,12 @@ class TedeeAutomationApplicationTest {
       final var response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
       softly.then(response.statusCode()).isEqualTo(200);
-      softly.then(response.body()).contains("\"status\":\"UP\"");
+      softly
+          .then(response.body())
+          .contains(
+              """
+              "status":"UP"\
+              """);
     }
   }
 }
