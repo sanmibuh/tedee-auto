@@ -2,6 +2,7 @@ package org.sanmibuh.tedee.lock.adapter.primary;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.sanmibuh.tedee.NotificationTestSupport.SPANISH;
 import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
@@ -136,6 +137,22 @@ class ScheduleTelegramWizardTest {
       given(queryBus.dispatch(new GetLockQuery(10)))
           .willReturn(new LockProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
       sut.onCallback("lock:10");
+      clearInvocations(queryBus);
+
+      final var outcome = sut.onCallback("del:10:" + CRON_22_KEY);
+
+      verifyNoInteractions(queryBus);
+      then(outcome)
+          .contains(
+              new Execute(
+                  new RemoveLockCronExpressionCommand(10, CRON_22),
+                  "Cron expression 0 0 22 * * * deleted."));
+    }
+
+    @Test
+    void should_resolveCronFromPersistedSchedules_whenCallbackArrivesAfterRestart() {
+      given(queryBus.dispatch(new GetLockQuery(10)))
+          .willReturn(new LockProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
 
       final var outcome = sut.onCallback("del:10:" + CRON_22_KEY);
 
@@ -144,6 +161,11 @@ class ScheduleTelegramWizardTest {
               new Execute(
                   new RemoveLockCronExpressionCommand(10, CRON_22),
                   "Cron expression 0 0 22 * * * deleted."));
+    }
+
+    @Test
+    void should_produceDistinctKeys_whenCronExpressionsShareJavaHashCode() {
+      then(cronKey("0 54 15 6 11 *")).isNotEqualTo(cronKey("0 27 8 2 6 *"));
     }
 
     @Test

@@ -1,9 +1,11 @@
 package org.sanmibuh.tedee.lock.adapter.primary;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -75,12 +77,21 @@ final class ScheduleTelegramWizard implements TelegramWizard {
   private CronTarget parseTarget(final String payload) {
     final var parts = payload.split(SEPARATOR, PARTS);
     final var lockId = Integer.parseInt(parts[0]);
-    final var cron = knownCrons.getOrDefault(parts[1], parts[1]);
-    return new CronTarget(lockId, cron);
+    return new CronTarget(lockId, resolveCron(lockId, parts[1]));
+  }
+
+  private String resolveCron(final int lockId, final String key) {
+    final var known = knownCrons.get(key);
+    if (known != null) {
+      return known;
+    }
+    queryBus.dispatch(new GetLockQuery(lockId)).cronExpressions().forEach(this::registerCron);
+    return knownCrons.getOrDefault(key, key);
   }
 
   static String cronKey(final String cron) {
-    return Integer.toHexString(cron.hashCode());
+    return Long.toHexString(
+        UUID.nameUUIDFromBytes(cron.getBytes(StandardCharsets.UTF_8)).getMostSignificantBits());
   }
 
   @RequiredArgsConstructor

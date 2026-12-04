@@ -1,6 +1,7 @@
 package org.sanmibuh.framework.bot.telegram;
 
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -11,6 +12,7 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.AwaitInput;
+import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.CallbackOutcome;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Execute;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Menu;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
@@ -34,9 +36,13 @@ public final class TelegramBot {
     if (!isAuthorized(update.chatId())) {
       return;
     }
-    switch (update) {
-      case TextUpdate message -> handleMessage(message.text());
-      case CallbackUpdate callback -> handleCallback(callback);
+    try {
+      switch (update) {
+        case TextUpdate message -> handleMessage(message.text());
+        case CallbackUpdate callback -> handleCallback(callback);
+      }
+    } catch (final DomainException exception) {
+      gateway.sendMessage(messages.get(exception));
     }
   }
 
@@ -71,14 +77,25 @@ public final class TelegramBot {
   }
 
   private void handleCallback(final CallbackUpdate callback) {
-    wizards.stream()
-        .flatMap(wizard -> wizard.onCallback(callback.data()).stream())
-        .findFirst()
-        .ifPresent(outcome -> {
-          clearPendingInput();
-          gateway.answerCallbackQuery(callback.callbackQueryId());
-          processOutcome(outcome);
-        });
+    final Optional<CallbackOutcome> outcome;
+    try {
+      outcome =
+          wizards.stream()
+              .flatMap(wizard -> wizard.onCallback(callback.data()).stream())
+              .findFirst();
+    } catch (final DomainException exception) {
+      acknowledgeCallback(callback);
+      throw exception;
+    }
+    outcome.ifPresent(resolved -> {
+      acknowledgeCallback(callback);
+      processOutcome(resolved);
+    });
+  }
+
+  private void acknowledgeCallback(final CallbackUpdate callback) {
+    clearPendingInput();
+    gateway.answerCallbackQuery(callback.callbackQueryId());
   }
 
   private void clearPendingInput() {
@@ -99,11 +116,7 @@ public final class TelegramBot {
   }
 
   private void executeCommand(final Command command, final String confirmationText) {
-    try {
-      commandBus.dispatch(command);
-      gateway.sendMessage(confirmationText);
-    } catch (final DomainException exception) {
-      gateway.sendMessage(messages.get(exception));
-    }
+    commandBus.dispatch(command);
+    gateway.sendMessage(confirmationText);
   }
 }

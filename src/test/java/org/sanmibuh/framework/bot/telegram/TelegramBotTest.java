@@ -180,6 +180,28 @@ class TelegramBotTest {
     }
 
     @Test
+    void
+        should_acknowledgeCallbackClearPendingInputAndSendLocalizedError_whenCallbackThrowsDomainException() {
+      given(wizard.onCommand("value")).willReturn(Optional.empty());
+      given(wizard.onCallback("add:1"))
+          .willReturn(
+              Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
+      given(wizard.onCallback("lock:99")).willThrow(new StubDomainException("error.invalid", "99"));
+      sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-3", "add:1"));
+      clearInvocations(gateway);
+
+      sut.handle(new CallbackUpdate(3L, ADMIN_CHAT_ID, "cb-99", "lock:99"));
+
+      verify(gateway).answerCallbackQuery("cb-99");
+      verify(gateway).sendMessage("Invalid value: 99");
+      clearInvocations(commandBus, gateway);
+
+      sut.handle(new TextUpdate(4L, ADMIN_CHAT_ID, "value"));
+
+      verifyNoInteractions(commandBus, gateway);
+    }
+
+    @Test
     void should_clearPendingInput_whenCommandIsRestarted() {
       given(wizard.onCommand("/test")).willReturn(Optional.of(new Reply("Restarted")));
       given(wizard.onCommand("value")).willReturn(Optional.empty());
