@@ -28,7 +28,9 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.AwaitInput;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Execute;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Menu;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
+import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
+import org.springframework.boot.autoconfigure.web.WebProperties;
 import org.springframework.context.support.StaticMessageSource;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,12 +43,12 @@ class TelegramBotTest {
   @Mock private CommandBus commandBus;
   @Mock private TelegramWizard wizard;
 
-  private final StaticMessageSource messages = new StaticMessageSource();
   private TelegramBot sut;
 
   @BeforeEach
   void setUp() {
-    messages.addMessage("error.invalid", Locale.ENGLISH, "Invalid value: {0}");
+    final var messageSource = new StaticMessageSource();
+    messageSource.addMessage("error.invalid", Locale.ENGLISH, "Invalid value: {0}");
     final var properties =
         new TelegramProperties(
             "http://telegram.local", "bot-token", "-100123", String.valueOf(ADMIN_CHAT_ID));
@@ -55,8 +57,7 @@ class TelegramBotTest {
             gateway,
             properties,
             commandBus,
-            messages,
-            () -> Locale.ENGLISH,
+            new LocalizedMessages(messageSource, new WebProperties()),
             List.of(wizard),
             List.of(wizard));
   }

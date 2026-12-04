@@ -2,14 +2,13 @@ package org.sanmibuh.framework.bot.telegram;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.Mockito.mock;
+import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
-import org.springframework.boot.autoconfigure.web.WebProperties;
-import org.springframework.context.MessageSource;
 import org.springframework.web.client.RestClient;
 
 class TelegramBotConfigurationTest {
@@ -35,8 +34,7 @@ class TelegramBotConfigurationTest {
             new TelegramProperties(
                 "http://telegram.local", "bot-token", "chat-id", "admin-chat-id"),
             mock(CommandBus.class),
-            mock(MessageSource.class),
-            new WebProperties(),
+            localizedMessages(Locale.ENGLISH),
             List.of(),
             List.of());
 
@@ -52,24 +50,12 @@ class TelegramBotConfigurationTest {
             new TelegramProperties(
                 "http://telegram.local", "bot-token", "chat-id", "admin-chat-id"),
             mock(CommandBus.class),
-            mock(MessageSource.class),
-            () -> Locale.ENGLISH,
+            localizedMessages(Locale.ENGLISH),
             List.of(),
             List.of());
 
     final var poller = sut.telegramBotPoller(gateway, bot);
 
     then(poller).isNotNull();
-  }
-
-  @Test
-  void should_resolveDefaultAndConfiguredLocales_whenResolvingLocale() {
-    final var defaultProperties = new WebProperties();
-    final var spanishProperties = new WebProperties();
-    spanishProperties.setLocale(Locale.forLanguageTag("es"));
-
-    then(TelegramBotConfiguration.resolveLocale(defaultProperties)).isEqualTo(Locale.ENGLISH);
-    then(TelegramBotConfiguration.resolveLocale(spanishProperties))
-        .isEqualTo(Locale.forLanguageTag("es"));
   }
 }

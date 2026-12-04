@@ -1,8 +1,7 @@
 package org.sanmibuh.tedee.bridge.adapter.secondary.event;
 
 import static org.mockito.BDDMockito.then;
-import static org.sanmibuh.tedee.NotificationTestSupport.applicationLocale;
-import static org.sanmibuh.tedee.NotificationTestSupport.messages;
+import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
@@ -20,8 +19,7 @@ class BridgeConnectedNotificationHandlerTest {
   @Test
   void should_notifyConnectedMessage_whenBridgeConnects() {
     final var sut =
-        new BridgeConnectedNotificationHandler(
-            notifier, messages(), applicationLocale(Locale.ENGLISH));
+        new BridgeConnectedNotificationHandler(notifier, localizedMessages(Locale.ENGLISH));
 
     sut.handle(new BridgeConnected());
 

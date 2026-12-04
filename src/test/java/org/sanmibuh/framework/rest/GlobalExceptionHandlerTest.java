@@ -63,7 +63,7 @@ class GlobalExceptionHandlerTest {
     final var response = get("/test/domain-exception");
 
     softly.then(response.statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
-    softly.then(response.body()).contains("domain rule violated");
+    softly.then(response.body()).contains("Invalid lock id: 0");
   }
 
   @Test
@@ -72,7 +72,7 @@ class GlobalExceptionHandlerTest {
     final var response = get("/test/aggregate-not-found");
 
     softly.then(response.statusCode()).isEqualTo(HttpStatus.NOT_FOUND.value());
-    softly.then(response.body()).contains("aggregate.not_found");
+    softly.then(response.body()).contains("StubAggregateRootId not found: 1");
   }
 
   @Test
@@ -159,7 +159,7 @@ class GlobalExceptionHandlerTest {
     static class StubDomainException extends DomainException {
 
       StubDomainException() {
-        super("domain rule violated");
+        super("lock.id.invalid", 0);
       }
     }
 

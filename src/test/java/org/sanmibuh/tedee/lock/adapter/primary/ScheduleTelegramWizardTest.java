@@ -4,8 +4,7 @@ import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.sanmibuh.tedee.NotificationTestSupport.SPANISH;
-import static org.sanmibuh.tedee.NotificationTestSupport.applicationLocale;
-import static org.sanmibuh.tedee.NotificationTestSupport.messages;
+import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 import static org.sanmibuh.tedee.lock.adapter.primary.ScheduleTelegramWizard.cronKey;
 
 import java.util.List;
@@ -51,7 +50,7 @@ class ScheduleTelegramWizardTest {
 
   @BeforeEach
   void setUp() {
-    sut = new ScheduleTelegramWizard(queryBus, messages(), applicationLocale(Locale.ENGLISH));
+    sut = new ScheduleTelegramWizard(queryBus, localizedMessages(Locale.ENGLISH));
   }
 
   @Nested
@@ -197,7 +196,7 @@ class ScheduleTelegramWizardTest {
     @ParameterizedTest
     @MethodSource("locales")
     void should_defineAllScheduleMessages_whenLoadingLocalizedCatalog(final Locale locale) {
-      final var catalog = messages();
+      final var catalog = localizedMessages(locale);
       final var codes =
           List.of(
               "schedule.locks.select",
@@ -220,7 +219,7 @@ class ScheduleTelegramWizardTest {
               "battery.level.invalid");
 
       for (final var code : codes) {
-        then(catalog.getMessage(code, new Object[] {"arg0", "arg1"}, locale)).isNotBlank();
+        then(catalog.get(code, "arg0", "arg1")).isNotBlank();
       }
     }
   }

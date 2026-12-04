@@ -16,13 +16,12 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Execute;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Menu;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
 import org.sanmibuh.framework.bot.telegram.TelegramWizard;
-import org.sanmibuh.tedee.ApplicationLocale;
+import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.tedee.lock.application.AddLockCronExpressionCommand;
 import org.sanmibuh.tedee.lock.application.GetAllLocksQuery;
 import org.sanmibuh.tedee.lock.application.GetLockQuery;
 import org.sanmibuh.tedee.lock.application.RemoveLockCronExpressionCommand;
 import org.sanmibuh.tedee.lock.application.UpdateLockCronExpressionCommand;
-import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -39,8 +38,7 @@ final class ScheduleTelegramWizard implements TelegramWizard {
   private static final int PARTS = 2;
 
   private final QueryBus queryBus;
-  private final MessageSource messages;
-  private final ApplicationLocale applicationLocale;
+  private final LocalizedMessages messages;
   private final Map<String, String> knownCrons = new ConcurrentHashMap<>();
 
   @Override
@@ -59,13 +57,13 @@ final class ScheduleTelegramWizard implements TelegramWizard {
   private CommandOutcome start() {
     final var locks = queryBus.dispatch(new GetAllLocksQuery());
     if (locks.isEmpty()) {
-      return new Reply(localized("schedule.locks.empty"));
+      return new Reply(messages.get("schedule.locks.empty"));
     }
     final var buttons =
         locks.stream()
             .map(lock -> List.of(new InlineButton(lock.name(), LOCK_PREFIX + lock.id())))
             .toList();
-    return new Menu(localized("schedule.locks.select"), buttons);
+    return new Menu(messages.get("schedule.locks.select"), buttons);
   }
 
   private String registerCron(final String cron) {
@@ -85,10 +83,6 @@ final class ScheduleTelegramWizard implements TelegramWizard {
     return Integer.toHexString(cron.hashCode());
   }
 
-  private String localized(final String code, final Object... args) {
-    return messages.getMessage(code, args, applicationLocale.current());
-  }
-
   @RequiredArgsConstructor
   private enum Step {
     SELECT_LOCK(LOCK_PREFIX) {
@@ -106,9 +100,9 @@ final class ScheduleTelegramWizard implements TelegramWizard {
             Stream.of(
                 List.of(
                     new InlineButton(
-                        wizard.localized("schedule.action.add"), ADD_PREFIX + lock.id())));
+                        wizard.messages.get("schedule.action.add"), ADD_PREFIX + lock.id())));
         return new Menu(
-            wizard.localized("schedule.lock.schedules", lock.name()),
+            wizard.messages.get("schedule.lock.schedules", lock.name()),
             Stream.concat(cronButtons, addButton).toList());
       }
     },
@@ -117,13 +111,13 @@ final class ScheduleTelegramWizard implements TelegramWizard {
       CallbackOutcome apply(final String payload, final ScheduleTelegramWizard wizard) {
         final var target = wizard.parseTarget(payload);
         return new Menu(
-            wizard.localized("schedule.cron.select", target.cron()),
+            wizard.messages.get("schedule.cron.select", target.cron()),
             List.of(
                 List.of(
                     new InlineButton(
-                        wizard.localized("schedule.action.edit"), EDIT_PREFIX + payload),
+                        wizard.messages.get("schedule.action.edit"), EDIT_PREFIX + payload),
                     new InlineButton(
-                        wizard.localized("schedule.action.delete"), DELETE_PREFIX + payload))));
+                        wizard.messages.get("schedule.action.delete"), DELETE_PREFIX + payload))));
       }
     },
     DELETE_CRON(DELETE_PREFIX) {
@@ -132,7 +126,7 @@ final class ScheduleTelegramWizard implements TelegramWizard {
         final var target = wizard.parseTarget(payload);
         return new Execute(
             new RemoveLockCronExpressionCommand(target.lockId(), target.cron()),
-            wizard.localized("schedule.cron.deleted", target.cron()));
+            wizard.messages.get("schedule.cron.deleted", target.cron()));
       }
     },
     ADD_CRON(ADD_PREFIX) {
@@ -140,9 +134,9 @@ final class ScheduleTelegramWizard implements TelegramWizard {
       CallbackOutcome apply(final String payload, final ScheduleTelegramWizard wizard) {
         final var lockId = Integer.parseInt(payload);
         return new AwaitInput(
-            wizard.localized("schedule.cron.prompt"),
+            wizard.messages.get("schedule.cron.prompt"),
             cron -> new AddLockCronExpressionCommand(lockId, cron),
-            cron -> wizard.localized("schedule.cron.added", cron));
+            cron -> wizard.messages.get("schedule.cron.added", cron));
       }
     },
     EDIT_CRON(EDIT_PREFIX) {
@@ -150,9 +144,9 @@ final class ScheduleTelegramWizard implements TelegramWizard {
       CallbackOutcome apply(final String payload, final ScheduleTelegramWizard wizard) {
         final var target = wizard.parseTarget(payload);
         return new AwaitInput(
-            wizard.localized("schedule.cron.prompt"),
+            wizard.messages.get("schedule.cron.prompt"),
             newCron -> new UpdateLockCronExpressionCommand(target.lockId(), target.cron(), newCron),
-            newCron -> wizard.localized("schedule.cron.updated", newCron));
+            newCron -> wizard.messages.get("schedule.cron.updated", newCron));
       }
     };
 

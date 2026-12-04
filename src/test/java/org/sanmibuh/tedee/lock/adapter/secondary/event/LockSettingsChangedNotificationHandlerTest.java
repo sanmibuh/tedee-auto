@@ -1,8 +1,7 @@
 package org.sanmibuh.tedee.lock.adapter.secondary.event;
 
 import static org.mockito.BDDMockito.then;
-import static org.sanmibuh.tedee.NotificationTestSupport.applicationLocale;
-import static org.sanmibuh.tedee.NotificationTestSupport.messages;
+import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
@@ -20,8 +19,7 @@ class LockSettingsChangedNotificationHandlerTest {
   @Test
   void should_notifySettingsChangedMessage_whenHandlingSettingsChangedLock() {
     final var sut =
-        new LockSettingsChangedNotificationHandler(
-            notifier, messages(), applicationLocale(Locale.ENGLISH));
+        new LockSettingsChangedNotificationHandler(notifier, localizedMessages(Locale.ENGLISH));
 
     sut.handle(new LockSettingsChanged(42, "Front door"));
 

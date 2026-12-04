@@ -28,6 +28,7 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdates;
+import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.framework.notifier.telegram.TelegramNotificationConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
@@ -63,6 +64,8 @@ class TelegramBotClientTest {
   private static final String GET_UPDATES_URL = BASE_BOT_URL + "/getUpdates?offset=10";
 
   @MockitoBean private CommandBus commandBus;
+
+  @MockitoBean private LocalizedMessages localizedMessages;
 
   @Autowired private TelegramBotGateway sut;
 
