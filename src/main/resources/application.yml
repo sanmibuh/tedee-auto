@@ -26,7 +26,7 @@ spring:
         # Keep a dedicated thread for Telegram long-polling so lock-closing cron tasks are never delayed.
         size: 2
   http:
-    client:
+    clients:
       connect-timeout: 5s
       read-timeout: 10s
 
