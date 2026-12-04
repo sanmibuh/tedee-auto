@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/ddd/domain/DomainException.java
+  s_865e5de857ba7b::t_c60792daf8ce26 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fe7f71664c04909a98df58bcbd1e6683ac3e487d",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
