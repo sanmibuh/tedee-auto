@@ -81,12 +81,11 @@ final class ScheduleTelegramWizard implements TelegramWizard {
   }
 
   private String resolveCron(final int lockId, final String key) {
-    final var known = knownCrons.get(key);
-    if (known != null) {
-      return known;
-    }
-    queryBus.dispatch(new GetLockQuery(lockId)).cronExpressions().forEach(this::registerCron);
-    return knownCrons.getOrDefault(key, key);
+    return Optional.ofNullable(knownCrons.get(key))
+        .orElseGet(() -> {
+          queryBus.dispatch(new GetLockQuery(lockId)).cronExpressions().forEach(this::registerCron);
+          return knownCrons.getOrDefault(key, key);
+        });
   }
 
   static String cronKey(final String cron) {
