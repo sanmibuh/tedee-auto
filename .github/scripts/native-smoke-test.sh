@@ -51,6 +51,7 @@ docker run -d --name "${CONTAINER}" \
   -e PUBLIC_URL=http://localhost:8080 \
   -e TELEGRAM_BOT_TOKEN=smoke-test-bot-token \
   -e TELEGRAM_CHAT_ID=smoke-test-chat-id \
+  -e TELEGRAM_ADMIN_CHAT_ID=smoke-test-admin-chat-id \
   -v "${DATA_DIR}:/home/nonroot/data" \
   -p 8080:8080 \
   "${IMAGE}" >/dev/null
