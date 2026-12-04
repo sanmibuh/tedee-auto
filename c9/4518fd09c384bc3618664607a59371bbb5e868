@@ -1,0 +1,29 @@
+ARCHITECTURE.md
+  s_865e5de857ba7b::t_b95573326e26bc 34
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/ScheduleTelegramWizard.java
+  s_865e5de857ba7b::t_6feac43c1141c4 19,41,60,66,103,105,114,118,120,129,137,139,147,149
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockStatusReportedNotificationHandler.java
+  s_865e5de857ba7b::t_e4e23511ea1d94 6,16,21,24
+src/main/resources/application.yml
+  s_865e5de857ba7b::t_f52888d13d2d57 7-8
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotTest.java
+  s_865e5de857ba7b::t_752149f00bf18f 31,33,50-51,60
+src/test/java/org/sanmibuh/framework/rest/GlobalExceptionHandlerTest.java
+  s_865e5de857ba7b::t_32f8f202a79b69 66,75,162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c94518fd09c384bc3618664607a59371bbb5e868",
+  "prompts": {},
+  "sessions": {
+    "s_865e5de857ba7b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc558c091ffeN6GV0hc9iArcOw",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
