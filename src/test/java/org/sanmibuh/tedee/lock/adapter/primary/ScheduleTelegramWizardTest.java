@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.sanmibuh.tedee.NotificationTestSupport.SPANISH;
 import static org.sanmibuh.tedee.NotificationTestSupport.applicationLocale;
 import static org.sanmibuh.tedee.NotificationTestSupport.messages;
+import static org.sanmibuh.tedee.lock.adapter.primary.ScheduleTelegramWizard.cronKey;
 
 import java.util.List;
 import java.util.Locale;
@@ -37,6 +38,11 @@ import org.sanmibuh.tedee.lock.projection.LockProjection;
 @ExtendWith({MockitoExtension.class, SoftAssertionsExtension.class})
 class ScheduleTelegramWizardTest {
 
+  private static final String CRON_22 = "0 0 22 * * *";
+  private static final String CRON_23_30 = "0 30 23 * * *";
+  private static final String CRON_22_KEY = cronKey(CRON_22);
+  private static final String CRON_23_30_KEY = cronKey(CRON_23_30);
+
   @Mock private QueryBus queryBus;
 
   @InjectSoftAssertions private BDDSoftAssertions softly;
@@ -65,7 +71,7 @@ class ScheduleTelegramWizardTest {
           .willReturn(
               List.of(
                   new LockProjection(10, "Front door", List.of()),
-                  new LockProjection(20, "Back door", List.of("0 0 22 * * *"))));
+                  new LockProjection(20, "Back door", List.of(CRON_22))));
 
       final var outcome = sut.onCommand("/schedule");
 
@@ -92,10 +98,9 @@ class ScheduleTelegramWizardTest {
   class HandlingCallbacks {
 
     @Test
-    void should_returnCronMenuWithIndexedCallbacksAndAddButton_whenLockIsSelected() {
+    void should_returnCronMenuWithAddButton_whenLockIsSelected() {
       given(queryBus.dispatch(new GetLockQuery(10)))
-          .willReturn(
-              new LockProjection(10, "Front door", List.of("0 0 22 * * *", "0 30 23 * * *")));
+          .willReturn(new LockProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
 
       final var outcome = sut.onCallback("lock:10");
 
@@ -104,18 +109,18 @@ class ScheduleTelegramWizardTest {
               new Menu(
                   "Schedules for Front door:",
                   List.of(
-                      List.of(new InlineButton("0 0 22 * * *", "cron:10:0")),
-                      List.of(new InlineButton("0 30 23 * * *", "cron:10:1")),
+                      List.of(new InlineButton(CRON_22, "cron:10:" + CRON_22_KEY)),
+                      List.of(new InlineButton(CRON_23_30, "cron:10:" + CRON_23_30_KEY)),
                       List.of(new InlineButton("➕ Add", "add:10")))));
     }
 
     @Test
     void should_returnEditAndDeleteMenu_whenCronExpressionIsSelected() {
       given(queryBus.dispatch(new GetLockQuery(10)))
-          .willReturn(
-              new LockProjection(10, "Front door", List.of("0 0 22 * * *", "0 30 23 * * *")));
+          .willReturn(new LockProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
+      sut.onCallback("lock:10");
 
-      final var outcome = sut.onCallback("cron:10:0");
+      final var outcome = sut.onCallback("cron:10:" + CRON_22_KEY);
 
       then(outcome)
           .contains(
@@ -123,22 +128,22 @@ class ScheduleTelegramWizardTest {
                   "Cron expression 0 0 22 * * *:",
                   List.of(
                       List.of(
-                          new InlineButton("✏️ Edit", "edit:10:0"),
-                          new InlineButton("🗑️ Delete", "del:10:0")))));
+                          new InlineButton("✏️ Edit", "edit:10:" + CRON_22_KEY),
+                          new InlineButton("🗑️ Delete", "del:10:" + CRON_22_KEY)))));
     }
 
     @Test
     void should_returnExecuteRemoveCommand_whenDeleteIsSelected() {
       given(queryBus.dispatch(new GetLockQuery(10)))
-          .willReturn(
-              new LockProjection(10, "Front door", List.of("0 0 22 * * *", "0 30 23 * * *")));
+          .willReturn(new LockProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
+      sut.onCallback("lock:10");
 
-      final var outcome = sut.onCallback("del:10:0");
+      final var outcome = sut.onCallback("del:10:" + CRON_22_KEY);
 
       then(outcome)
           .contains(
               new Execute(
-                  new RemoveLockCronExpressionCommand(10, "0 0 22 * * *"),
+                  new RemoveLockCronExpressionCommand(10, CRON_22),
                   "Cron expression 0 0 22 * * * deleted."));
     }
 
@@ -150,36 +155,30 @@ class ScheduleTelegramWizardTest {
       final var awaitInput = (AwaitInput) outcome.orElseThrow();
       softly.then(awaitInput.promptText()).isEqualTo("Send the cron expression:");
       softly
-          .then(awaitInput.commandBuilder().apply("0 0 22 * * *"))
-          .isEqualTo(new AddLockCronExpressionCommand(10, "0 0 22 * * *"));
+          .then(awaitInput.commandBuilder().apply(CRON_22))
+          .isEqualTo(new AddLockCronExpressionCommand(10, CRON_22));
       softly
-          .then(awaitInput.confirmationText().apply("0 0 22 * * *"))
+          .then(awaitInput.confirmationText().apply(CRON_22))
           .isEqualTo("Cron expression 0 0 22 * * * added.");
-      softly
-          .then(awaitInput.invalidText().apply("invalid"))
-          .isEqualTo("Invalid cron expression: invalid");
     }
 
     @Test
     void should_returnAwaitInputWithUpdateCommandBuilder_whenEditIsSelected() {
       given(queryBus.dispatch(new GetLockQuery(10)))
-          .willReturn(
-              new LockProjection(10, "Front door", List.of("0 0 22 * * *", "0 30 23 * * *")));
+          .willReturn(new LockProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
+      sut.onCallback("lock:10");
 
-      final var outcome = sut.onCallback("edit:10:0");
+      final var outcome = sut.onCallback("edit:10:" + CRON_22_KEY);
 
       then(outcome).isPresent().get().isInstanceOf(AwaitInput.class);
       final var awaitInput = (AwaitInput) outcome.orElseThrow();
       softly.then(awaitInput.promptText()).isEqualTo("Send the cron expression:");
       softly
-          .then(awaitInput.commandBuilder().apply("0 30 23 * * *"))
-          .isEqualTo(new UpdateLockCronExpressionCommand(10, "0 0 22 * * *", "0 30 23 * * *"));
+          .then(awaitInput.commandBuilder().apply(CRON_23_30))
+          .isEqualTo(new UpdateLockCronExpressionCommand(10, CRON_22, CRON_23_30));
       softly
-          .then(awaitInput.confirmationText().apply("0 30 23 * * *"))
+          .then(awaitInput.confirmationText().apply(CRON_23_30))
           .isEqualTo("Cron expression updated to 0 30 23 * * *.");
-      softly
-          .then(awaitInput.invalidText().apply("invalid"))
-          .isEqualTo("Invalid cron expression: invalid");
     }
 
     @Test
@@ -212,10 +211,16 @@ class ScheduleTelegramWizardTest {
               "schedule.cron.prompt",
               "schedule.cron.added",
               "schedule.cron.updated",
-              "schedule.cron.invalid");
+              "schedule.cron.invalid",
+              "schedule.cron.not_found",
+              "aggregate.not_found",
+              "lock.id.invalid",
+              "lock.state.invalid",
+              "lock.jam_status.invalid",
+              "battery.level.invalid");
 
       for (final var code : codes) {
-        then(catalog.getMessage(code, new Object[] {"arg"}, locale)).isNotBlank();
+        then(catalog.getMessage(code, new Object[] {"arg0", "arg1"}, locale)).isNotBlank();
       }
     }
   }

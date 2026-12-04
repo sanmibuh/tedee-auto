@@ -23,7 +23,6 @@ public sealed interface TelegramBotOutcome {
   record AwaitInput(
       String promptText,
       Function<String, Command> commandBuilder,
-      UnaryOperator<String> confirmationText,
-      UnaryOperator<String> invalidText)
+      UnaryOperator<String> confirmationText)
       implements CallbackOutcome {}
 }

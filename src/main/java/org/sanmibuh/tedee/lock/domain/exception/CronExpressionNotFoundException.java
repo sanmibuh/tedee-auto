@@ -6,6 +6,6 @@ import org.sanmibuh.tedee.lock.domain.vo.CronExpression;
 public final class CronExpressionNotFoundException extends DomainException {
 
   public CronExpressionNotFoundException(final CronExpression expression) {
-    super("Cron expression not found: " + expression.value());
+    super("schedule.cron.not_found", expression.value());
   }
 }

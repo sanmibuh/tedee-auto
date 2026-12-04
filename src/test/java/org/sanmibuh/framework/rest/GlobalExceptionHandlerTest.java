@@ -72,7 +72,7 @@ class GlobalExceptionHandlerTest {
     final var response = get("/test/aggregate-not-found");
 
     softly.then(response.statusCode()).isEqualTo(HttpStatus.NOT_FOUND.value());
-    softly.then(response.body()).contains("StubAggregateRootId not found: 1");
+    softly.then(response.body()).contains("aggregate.not_found");
   }
 
   @Test

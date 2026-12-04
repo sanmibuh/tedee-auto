@@ -31,7 +31,7 @@ public final class TelegramBotPoller {
   private void handleUpdate(final TelegramUpdate update) {
     try {
       bot.handle(update);
-    } catch (final IntegrationException exception) {
+    } catch (final RuntimeException exception) {
       log.warn("Failed to handle Telegram update {}", update.updateId(), exception);
     }
   }

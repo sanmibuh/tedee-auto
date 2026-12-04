@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.sanmibuh.tedee.lock.LockSnapshotMother.ID;
 import static org.sanmibuh.tedee.lock.LockSnapshotMother.snapshot;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -53,7 +54,8 @@ class UpdateLockCronExpressionHandlerTest {
 
     thenThrownBy(() -> sut.handle(new UpdateLockCronExpressionCommand(ID, WEEKDAYS_AT_22, NIGHTLY)))
         .isInstanceOf(CronExpressionNotFoundException.class)
-        .hasMessage("Cron expression not found: " + WEEKDAYS_AT_22);
+        .hasMessage("schedule.cron.not_found")
+        .hasFieldOrPropertyWithValue("args", List.of(WEEKDAYS_AT_22));
 
     verify(repository, never()).save(any(Lock.class));
   }

@@ -1,6 +1,17 @@
 package org.sanmibuh.ddd.domain;
 
-import lombok.experimental.StandardException;
+import java.util.List;
+import lombok.Getter;
 
-@StandardException
-public abstract class DomainException extends RuntimeException {}
+@Getter
+public abstract class DomainException extends RuntimeException {
+
+  private final String message;
+  private final List<Object> args;
+
+  protected DomainException(final String message, final Object... args) {
+    super(message);
+    this.message = message;
+    this.args = List.of(args);
+  }
+}

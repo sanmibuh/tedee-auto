@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +29,7 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Execute;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Menu;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
+import org.springframework.context.support.StaticMessageSource;
 
 @ExtendWith(MockitoExtension.class)
 class TelegramBotTest {
@@ -39,14 +41,24 @@ class TelegramBotTest {
   @Mock private CommandBus commandBus;
   @Mock private TelegramWizard wizard;
 
+  private final StaticMessageSource messages = new StaticMessageSource();
   private TelegramBot sut;
 
   @BeforeEach
   void setUp() {
+    messages.addMessage("error.invalid", Locale.ENGLISH, "Invalid value: {0}");
     final var properties =
         new TelegramProperties(
             "http://telegram.local", "bot-token", "-100123", String.valueOf(ADMIN_CHAT_ID));
-    sut = new TelegramBot(gateway, properties, commandBus, List.of(wizard), List.of(wizard));
+    sut =
+        new TelegramBot(
+            gateway,
+            properties,
+            commandBus,
+            messages,
+            () -> Locale.ENGLISH,
+            List.of(wizard),
+            List.of(wizard));
   }
 
   @Nested
@@ -130,12 +142,7 @@ class TelegramBotTest {
       given(wizard.onCommand("second-value")).willReturn(Optional.empty());
       given(wizard.onCallback("add:1"))
           .willReturn(
-              Optional.of(
-                  new AwaitInput(
-                      "Enter value:",
-                      StubCommand::new,
-                      val -> "Added " + val,
-                      val -> "Invalid " + val)));
+              Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
 
       sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-2", "add:1"));
 
@@ -155,17 +162,12 @@ class TelegramBotTest {
     }
 
     @Test
-    void should_sendInvalidMessage_whenBuiltCommandFailsDomainValidation() {
+    void should_sendLocalizedDomainErrorMessage_whenCommandFailsDomainValidation() {
       given(wizard.onCommand("bad")).willReturn(Optional.empty());
       given(wizard.onCallback("add:1"))
           .willReturn(
-              Optional.of(
-                  new AwaitInput(
-                      "Enter value:",
-                      StubCommand::new,
-                      val -> "Added " + val,
-                      val -> "Invalid " + val)));
-      willThrow(new StubDomainException("invalid"))
+              Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
+      willThrow(new StubDomainException("error.invalid", "bad"))
           .given(commandBus)
           .dispatch(new StubCommand("bad"));
       sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-3", "add:1"));
@@ -173,7 +175,7 @@ class TelegramBotTest {
 
       sut.handle(new TextUpdate(3L, ADMIN_CHAT_ID, "bad"));
 
-      verify(gateway).sendMessage("Invalid bad");
+      verify(gateway).sendMessage("Invalid value: bad");
     }
 
     @Test
@@ -182,12 +184,7 @@ class TelegramBotTest {
       given(wizard.onCommand("value")).willReturn(Optional.empty());
       given(wizard.onCallback("add:1"))
           .willReturn(
-              Optional.of(
-                  new AwaitInput(
-                      "Enter value:",
-                      StubCommand::new,
-                      val -> "Added " + val,
-                      val -> "Invalid " + val)));
+              Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
       sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-4", "add:1"));
       sut.handle(new TextUpdate(3L, ADMIN_CHAT_ID, "/test"));
       clearInvocations(commandBus, gateway);
@@ -202,12 +199,7 @@ class TelegramBotTest {
       given(wizard.onCommand("value")).willReturn(Optional.empty());
       given(wizard.onCallback("add:1"))
           .willReturn(
-              Optional.of(
-                  new AwaitInput(
-                      "Enter value:",
-                      StubCommand::new,
-                      val -> "Added " + val,
-                      val -> "Invalid " + val)));
+              Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
       given(wizard.onCallback("lock:2"))
           .willReturn(
               Optional.of(new Menu("Lock 2", List.of(List.of(new InlineButton("Add", "add:2"))))));
@@ -234,8 +226,8 @@ class TelegramBotTest {
 
   private static final class StubDomainException extends DomainException {
 
-    private StubDomainException(final String message) {
-      super(message);
+    private StubDomainException(final String message, final Object... args) {
+      super(message, args);
     }
   }
 }
