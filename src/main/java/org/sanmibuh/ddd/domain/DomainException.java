@@ -7,7 +7,7 @@ import lombok.Getter;
 public abstract class DomainException extends RuntimeException {
 
   private final String message;
-  private final List<Object> args;
+  private final transient List<Object> args;
 
   protected DomainException(final String message, final Object... args) {
     super(message);
