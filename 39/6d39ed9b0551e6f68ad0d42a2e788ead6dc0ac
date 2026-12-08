@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockCronExpressionRemovedHandler.java
+  s_e911ea29ba4ca5::t_cb2c08dd76b258 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "396d39ed9b0551e6f68ad0d42a2e788ead6dc0ac",
+  "prompts": {},
+  "sessions": {
+    "s_e911ea29ba4ca5": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbee86036ffe63AWhS1ofrqmPN",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
