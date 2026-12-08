@@ -1,0 +1,14 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramLoggingProperties.java
+  h_4840abb1b8d9a8 4,8,10,13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6d1a789553bf338394151e45be30f82a03bacd7d",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
