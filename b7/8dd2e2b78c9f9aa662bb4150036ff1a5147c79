@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/tedee/lock/adapter/primary/bot/ScheduleTelegramWizardTest.java
+  s_e911ea29ba4ca5::t_23b7068496e615 1,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b78dd2e2b78c9f9aa662bb4150036ff1a5147c79",
+  "prompts": {},
+  "sessions": {
+    "s_e911ea29ba4ca5": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbee86036ffe63AWhS1ofrqmPN",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
