@@ -1,5 +1,6 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import java.time.Duration;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
@@ -26,7 +27,7 @@ class TelegramLoggingPropertiesTest {
     runner.run(context -> {
       final var sut = context.getBean(TelegramLoggingProperties.class);
       softly.then(sut.minLevel()).isEqualTo(LogLevel.WARN);
-      softly.then(sut.cooldown()).isEqualTo(60_000L);
+      softly.then(sut.cooldown()).isEqualTo(Duration.ofSeconds(60));
     });
   }
 
