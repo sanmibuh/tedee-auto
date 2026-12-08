@@ -20,6 +20,7 @@ import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -60,133 +61,154 @@ class TelegramLogAppenderTest {
     sut.stop();
   }
 
-  @Test
-  void should_sendFormattedMessageToAdminChat_whenEventIsWarnWithoutThrowable() {
-    sut.doAppend(
-        new LoggingEvent(
-            Logger.class.getName(),
-            LOGGER,
-            Level.WARN,
-            "Bridge callback failed: {}",
-            null,
-            new Object[] {"timeout"}));
+  @Nested
+  class Formatting {
 
-    verify(gateway)
-        .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Bridge callback failed: timeout");
+    @Test
+    void should_sendFormattedMessageToAdminChat_whenEventIsWarnWithoutThrowable() {
+      sut.doAppend(
+          new LoggingEvent(
+              Logger.class.getName(),
+              LOGGER,
+              Level.WARN,
+              "Bridge callback failed: {}",
+              null,
+              new Object[] {"timeout"}));
+
+      verify(gateway)
+          .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Bridge callback failed: timeout");
+    }
+
+    @Test
+    void should_includeThrowableInMessage_whenEventCarriesException() {
+      sut.doAppend(
+          new LoggingEvent(
+              Logger.class.getName(),
+              LOGGER,
+              Level.ERROR,
+              "Unexpected failure",
+              new IllegalStateException("Bridge unreachable"),
+              null));
+
+      verify(gateway)
+          .sendMessage(
+              """
+              [ERROR] org.sanmibuh.tedee.SampleLogger - Unexpected failure
+              java.lang.IllegalStateException: Bridge unreachable\
+              """);
+    }
   }
 
-  @Test
-  void should_includeThrowableInMessage_whenEventCarriesException() {
-    sut.doAppend(
-        new LoggingEvent(
-            Logger.class.getName(),
-            LOGGER,
-            Level.ERROR,
-            "Unexpected failure",
-            new IllegalStateException("Bridge unreachable"),
-            null));
+  @Nested
+  class LevelFiltering {
 
-    verify(gateway)
-        .sendMessage(
-            """
-            [ERROR] org.sanmibuh.tedee.SampleLogger - Unexpected failure
-            java.lang.IllegalStateException: Bridge unreachable\
-            """);
+    @ParameterizedTest
+    @ValueSource(strings = {"TRACE", "DEBUG", "INFO"})
+    void should_ignoreEvent_whenLevelIsBelowDefaultWarnThreshold(final String levelName) {
+      sut.doAppend(
+          new LoggingEvent(
+              Logger.class.getName(),
+              LOGGER,
+              Level.toLevel(levelName),
+              "Routine message",
+              null,
+              null));
+
+      verifyNoInteractions(gateway);
+    }
+
+    @Test
+    void should_ignoreWarnEvent_whenMinLevelIsConfiguredToError() {
+      final var errorOnlyAppender =
+          new TelegramLogAppender(
+              gateway,
+              new TelegramLoggingProperties(LogLevel.ERROR, Duration.ofSeconds(60)),
+              Clock.systemUTC());
+      errorOnlyAppender.start();
+
+      errorOnlyAppender.doAppend(
+          new LoggingEvent(
+              Logger.class.getName(), LOGGER, Level.WARN, "Warning message", null, null));
+
+      verifyNoInteractions(gateway);
+      errorOnlyAppender.stop();
+    }
   }
 
-  @ParameterizedTest
-  @ValueSource(strings = {"TRACE", "DEBUG", "INFO"})
-  void should_ignoreEvent_whenLevelIsBelowDefaultWarnThreshold(final String levelName) {
-    sut.doAppend(
-        new LoggingEvent(
-            Logger.class.getName(),
-            LOGGER,
-            Level.toLevel(levelName),
-            "Routine message",
-            null,
-            null));
+  @Nested
+  class DeduplicationAndResilience {
 
-    verifyNoInteractions(gateway);
+    @Test
+    void should_suppressDuplicateEventWithinCooldownAndForwardAfterCooldownExpires_whenRepeated() {
+      final var start = Instant.parse("2026-01-01T00:00:00Z");
+      given(clock.instant()).willReturn(start, start.plusSeconds(59), start.plusSeconds(60));
+      final var event =
+          new LoggingEvent(
+              Logger.class.getName(), LOGGER, Level.WARN, "Bridge disconnected", null, null);
+
+      sut.doAppend(event);
+      sut.doAppend(event);
+      sut.doAppend(event);
+
+      verify(gateway, times(2))
+          .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Bridge disconnected");
+    }
+
+    @Test
+    void should_swallowException_whenGatewayFailsToSendMessage() {
+      willThrow(new RuntimeException("Telegram unreachable"))
+          .given(gateway)
+          .sendMessage(anyString());
+      final var event =
+          new LoggingEvent(Logger.class.getName(), LOGGER, Level.ERROR, "Fatal error", null, null);
+
+      thenCode(() -> sut.append(event)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void should_ignoreReentrantLogEventAndSendSubsequentEvent_whenGatewayLogsDuringSend() {
+      willAnswer(
+              _ -> {
+                sut.append(
+                    new LoggingEvent(
+                        Logger.class.getName(),
+                        LOGGER,
+                        Level.ERROR,
+                        "Recursive error during HTTP call",
+                        null,
+                        null));
+                return null;
+              })
+          .given(gateway)
+          .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - First warning");
+
+      sut.append(
+          new LoggingEvent(
+              Logger.class.getName(), LOGGER, Level.WARN, "First warning", null, null));
+      sut.append(
+          new LoggingEvent(
+              Logger.class.getName(), LOGGER, Level.WARN, "Second warning", null, null));
+
+      verify(gateway, times(1))
+          .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - First warning");
+      verify(gateway, times(1))
+          .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Second warning");
+      verify(gateway, times(2)).sendMessage(anyString());
+    }
   }
 
-  @Test
-  void should_ignoreWarnEvent_whenMinLevelIsConfiguredToError() {
-    final var errorOnlyAppender =
-        new TelegramLogAppender(
-            gateway,
-            new TelegramLoggingProperties(LogLevel.ERROR, Duration.ofSeconds(60)),
-            Clock.systemUTC());
-    errorOnlyAppender.start();
+  @Nested
+  class Lifecycle {
 
-    errorOnlyAppender.doAppend(
-        new LoggingEvent(
-            Logger.class.getName(), LOGGER, Level.WARN, "Warning message", null, null));
+    @Test
+    void should_attachToRootLoggerOnStartAndDetachOnStop_whenLifecycleTransitions() {
+      softly.then(sut.isRunning()).isTrue();
+      softly.then(ROOT_LOGGER.isAttached(sut)).isTrue();
 
-    verifyNoInteractions(gateway);
-    errorOnlyAppender.stop();
-  }
+      sut.stop();
 
-  @Test
-  void should_suppressDuplicateEventWithinCooldownAndForwardAfterCooldownExpires_whenRepeated() {
-    final var start = Instant.parse("2026-01-01T00:00:00Z");
-    given(clock.instant()).willReturn(start, start.plusSeconds(59), start.plusSeconds(60));
-    final var event =
-        new LoggingEvent(
-            Logger.class.getName(), LOGGER, Level.WARN, "Bridge disconnected", null, null);
-
-    sut.doAppend(event);
-    sut.doAppend(event);
-    sut.doAppend(event);
-
-    verify(gateway, times(2))
-        .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Bridge disconnected");
-  }
-
-  @Test
-  void should_swallowException_whenGatewayFailsToSendMessage() {
-    willThrow(new RuntimeException("Telegram unreachable")).given(gateway).sendMessage(anyString());
-    final var event =
-        new LoggingEvent(Logger.class.getName(), LOGGER, Level.ERROR, "Fatal error", null, null);
-
-    thenCode(() -> sut.append(event)).doesNotThrowAnyException();
-  }
-
-  @Test
-  void should_ignoreReentrantLogEventAndSendSubsequentEvent_whenGatewayLogsDuringSend() {
-    willAnswer(
-            _ -> {
-              sut.append(
-                  new LoggingEvent(
-                      Logger.class.getName(),
-                      LOGGER,
-                      Level.ERROR,
-                      "Recursive error during HTTP call",
-                      null,
-                      null));
-              return null;
-            })
-        .given(gateway)
-        .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - First warning");
-
-    sut.append(
-        new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "First warning", null, null));
-    sut.append(
-        new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "Second warning", null, null));
-
-    verify(gateway, times(1)).sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - First warning");
-    verify(gateway, times(1))
-        .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Second warning");
-    verify(gateway, times(2)).sendMessage(anyString());
-  }
-
-  @Test
-  void should_attachToRootLoggerOnStartAndDetachOnStop_whenLifecycleTransitions() {
-    softly.then(sut.isRunning()).isTrue();
-    softly.then(ROOT_LOGGER.isAttached(sut)).isTrue();
-
-    sut.stop();
-
-    softly.then(sut.isRunning()).isFalse();
-    softly.then(ROOT_LOGGER.isAttached(sut)).isFalse();
+      softly.then(sut.isRunning()).isFalse();
+      softly.then(ROOT_LOGGER.isAttached(sut)).isFalse();
+    }
   }
 }
