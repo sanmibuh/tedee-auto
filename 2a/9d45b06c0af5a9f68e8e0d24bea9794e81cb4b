@@ -1,0 +1,24 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 32
+README.md
+  h_4840abb1b8d9a8 157-162
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramLogAppender.java
+  h_4840abb1b8d9a8 68-73
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramLogAppenderTest.java
+  h_4840abb1b8d9a8 144-145,153,208
+src/test/java/org/sanmibuh/framework/rest/GlobalExceptionHandlerTest.java
+  h_4840abb1b8d9a8 23,59-61
+src/test/java/org/sanmibuh/tedee/TedeeAutomationApplicationTest.java
+  h_4840abb1b8d9a8 22,54-55,79-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2a9d45b06c0af5a9f68e8e0d24bea9794e81cb4b",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
