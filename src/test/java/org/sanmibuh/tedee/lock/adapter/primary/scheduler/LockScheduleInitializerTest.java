@@ -14,7 +14,6 @@ import org.sanmibuh.ddd.port.QueryBus;
 import org.sanmibuh.tedee.lock.adapter.LockScheduler;
 import org.sanmibuh.tedee.lock.application.GetAllLockSchedulesQuery;
 import org.sanmibuh.tedee.lock.projection.LockScheduleProjection;
-import org.springframework.boot.DefaultApplicationArguments;
 
 @ExtendWith(MockitoExtension.class)
 class LockScheduleInitializerTest {
@@ -30,14 +29,14 @@ class LockScheduleInitializerTest {
   @InjectMocks LockScheduleInitializer sut;
 
   @Test
-  void should_scheduleAllPersistedLockCronExpressions_whenApplicationStarts() {
+  void should_scheduleAllPersistedLockCronExpressions_whenSingletonsAreInstantiated() {
     given(queryBus.dispatch(new GetAllLockSchedulesQuery()))
         .willReturn(
             List.of(
                 new LockScheduleProjection(DEVICE_ID, List.of(CRON, OTHER_CRON)),
                 new LockScheduleProjection(OTHER_DEVICE_ID, List.of(CRON))));
 
-    sut.run(new DefaultApplicationArguments());
+    sut.afterSingletonsInstantiated();
 
     verify(lockScheduler).schedule(DEVICE_ID, CRON);
     verify(lockScheduler).schedule(DEVICE_ID, OTHER_CRON);

@@ -4,19 +4,18 @@ import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.QueryBus;
 import org.sanmibuh.tedee.lock.adapter.LockScheduler;
 import org.sanmibuh.tedee.lock.application.GetAllLockSchedulesQuery;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public final class LockScheduleInitializer implements ApplicationRunner {
+public final class LockScheduleInitializer implements SmartInitializingSingleton {
 
   private final QueryBus queryBus;
   private final LockScheduler lockScheduler;
 
   @Override
-  public void run(final ApplicationArguments args) {
+  public void afterSingletonsInstantiated() {
     queryBus
         .dispatch(new GetAllLockSchedulesQuery())
         .forEach(lock ->
