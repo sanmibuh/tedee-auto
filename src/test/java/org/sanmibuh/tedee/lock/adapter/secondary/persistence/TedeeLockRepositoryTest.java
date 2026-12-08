@@ -5,7 +5,6 @@ import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.mockito.BDDMockito.given;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
-import jakarta.persistence.EntityManager;
 import jakarta.persistence.OptimisticLockException;
 import java.util.List;
 import org.assertj.core.api.BDDSoftAssertions;
@@ -42,7 +41,6 @@ class TedeeLockRepositoryTest {
   @MockitoBean LockGateway lockGateway;
 
   @Autowired TedeeLockRepository sut;
-  @Autowired EntityManager entityManager;
   @Autowired JdbcTemplate jdbcTemplate;
 
   @BeforeEach
@@ -73,7 +71,7 @@ class TedeeLockRepositoryTest {
   @Sql("/sql/lock-with-cron-expressions.sql")
   @AssertHibernateSQLCount(selects = 1, deletes = 1, updates = 1)
   void should_replaceCronExpressionsAndIncrementVersion_whenSavingAgain() {
-    saveAndFlush(new LockSnapshot(DEVICE_ID, NAME, LockState.OPEN, List.of(NIGHTLY)));
+    sut.save(new LockSnapshot(DEVICE_ID, NAME, LockState.OPEN, List.of(NIGHTLY)));
 
     softly.then(storedCronExpressions()).containsExactly(NIGHTLY);
     softly.then(storedVersions()).containsExactly(1L);
@@ -83,20 +81,20 @@ class TedeeLockRepositoryTest {
   @Sql("/sql/lock-with-cron-expressions.sql")
   @AssertHibernateSQLCount(selects = 1, updates = 1)
   void should_incrementVersion_whenSavingUnchangedLock() {
-    saveAndFlush(sut.get(new LockId(DEVICE_ID)).snapshot());
+    sut.save(sut.get(new LockId(DEVICE_ID)).snapshot());
 
     then(storedVersions()).containsExactly(1L);
   }
 
   @Test
   @Sql("/sql/lock-with-cron-expressions.sql")
-  void should_failOnFlush_whenLockWasModifiedConcurrently() {
+  void should_fail_whenLockWasModifiedConcurrently() {
     sut.get(new LockId(DEVICE_ID));
     jdbcTemplate.update("UPDATE lock SET version = version + 1 WHERE id = ?", DEVICE_ID);
 
-    sut.save(new LockSnapshot(DEVICE_ID, NAME, LockState.OPEN, List.of(NIGHTLY)));
-
-    thenThrownBy(entityManager::flush).isInstanceOf(OptimisticLockException.class);
+    thenThrownBy(
+            () -> sut.save(new LockSnapshot(DEVICE_ID, NAME, LockState.OPEN, List.of(NIGHTLY))))
+        .hasCauseInstanceOf(OptimisticLockException.class);
   }
 
   @Test
@@ -127,11 +125,6 @@ class TedeeLockRepositoryTest {
 
   private void stubReportedState(final LockState state) {
     given(lockGateway.get(new LockId(DEVICE_ID))).willReturn(new LockView(DEVICE_ID, NAME, state));
-  }
-
-  private void saveAndFlush(final LockSnapshot snapshot) {
-    sut.save(snapshot);
-    entityManager.flush();
   }
 
   private List<Long> storedVersions() {
