@@ -1,0 +1,16 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/scheduler/LockScheduleInitializer.java
+  h_4840abb1b8d9a8 7,12,18
+src/test/java/org/sanmibuh/tedee/lock/adapter/primary/scheduler/LockScheduleInitializerTest.java
+  h_4840abb1b8d9a8 32,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "58ebfd64c95e751417b38d9b02f95d6f6fc6eee3",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
