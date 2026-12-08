@@ -49,4 +49,23 @@ class TelegramLogAppenderTest {
     verify(gateway)
         .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Bridge callback failed: timeout");
   }
+
+  @Test
+  void should_includeThrowableInMessage_whenEventCarriesException() {
+    sut.doAppend(
+        new LoggingEvent(
+            Logger.class.getName(),
+            LOGGER,
+            Level.ERROR,
+            "Unexpected failure",
+            new IllegalStateException("Bridge unreachable"),
+            null));
+
+    verify(gateway)
+        .sendMessage(
+            """
+            [ERROR] org.sanmibuh.tedee.SampleLogger - Unexpected failure
+            java.lang.IllegalStateException: Bridge unreachable\
+            """);
+  }
 }
