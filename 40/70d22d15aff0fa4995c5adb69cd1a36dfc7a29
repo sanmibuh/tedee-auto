@@ -1,0 +1,14 @@
+src/main/java/org/sanmibuh/tedee/lock/application/GetAllLockSchedulesHandler.java
+  h_4840abb1b8d9a8 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4070d22d15aff0fa4995c5adb69cd1a36dfc7a29",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
