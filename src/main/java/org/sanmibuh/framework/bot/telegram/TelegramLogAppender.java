@@ -9,7 +9,6 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
@@ -66,17 +65,12 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
 
   private boolean tryAcquire(final String message) {
     final var now = clock.instant();
-    final var acquired = new AtomicBoolean();
-    nextAllowedAt.compute(
-        message,
-        (_, allowedAt) -> {
-          if (allowedAt != null && now.isBefore(allowedAt)) {
-            return allowedAt;
-          }
-          acquired.set(true);
-          return now.plus(properties.cooldown());
-        });
-    return acquired.get();
+    final var allowedAt = nextAllowedAt.get(message);
+    if (allowedAt != null && now.isBefore(allowedAt)) {
+      return false;
+    }
+    nextAllowedAt.put(message, now.plus(properties.cooldown()));
+    return true;
   }
 
   private String format(final ILoggingEvent event) {

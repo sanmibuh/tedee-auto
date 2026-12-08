@@ -20,6 +20,7 @@ import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.sanmibuh.ddd.domain.DomainException;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway;
 import org.sanmibuh.tedee.TedeeAutomationApplication;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackCommandApi;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackQueryApi;
@@ -54,6 +55,9 @@ class GlobalExceptionHandlerTest {
 
   @MockitoBean(answers = Answers.RETURNS_MOCKS)
   private CallbackCommandApi callbackCommandApi;
+
+  @MockitoBean(answers = Answers.RETURNS_MOCKS)
+  private TelegramBotGateway telegramBotGateway;
 
   @InjectSoftAssertions private BDDSoftAssertions softly;
 

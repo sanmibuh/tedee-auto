@@ -141,11 +141,13 @@ class TelegramLogAppenderTest {
     @Test
     void should_suppressDuplicateEventWithinCooldownAndForwardAfterCooldownExpires_whenRepeated() {
       final var start = Instant.parse("2026-01-01T00:00:00Z");
-      given(clock.instant()).willReturn(start, start.plusSeconds(59), start.plusSeconds(60));
+      given(clock.instant())
+          .willReturn(start, start.plusSeconds(30), start.plusSeconds(59), start.plusSeconds(60));
       final var event =
           new LoggingEvent(
               Logger.class.getName(), LOGGER, Level.WARN, "Bridge disconnected", null, null);
 
+      sut.doAppend(event);
       sut.doAppend(event);
       sut.doAppend(event);
       sut.doAppend(event);
@@ -203,6 +205,7 @@ class TelegramLogAppenderTest {
     @Test
     void should_attachToRootLoggerOnStartAndDetachOnStop_whenLifecycleTransitions() {
       softly.then(sut.isRunning()).isTrue();
+      softly.then(sut.getContext()).isSameAs(ROOT_LOGGER.getLoggerContext());
       softly.then(ROOT_LOGGER.isAttached(sut)).isTrue();
 
       sut.stop();
