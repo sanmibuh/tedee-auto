@@ -8,6 +8,7 @@ import org.sanmibuh.tedee.lock.domain.event.BatteryLevelReported;
 import org.sanmibuh.tedee.lock.domain.event.BatteryLevelReported.BatteryStatus;
 import org.sanmibuh.tedee.lock.domain.event.LockConnected;
 import org.sanmibuh.tedee.lock.domain.event.LockCronExpressionAdded;
+import org.sanmibuh.tedee.lock.domain.event.LockCronExpressionRemoved;
 import org.sanmibuh.tedee.lock.domain.event.LockDisconnected;
 import org.sanmibuh.tedee.lock.domain.event.LockRequested;
 import org.sanmibuh.tedee.lock.domain.event.LockSettingsChanged;
@@ -67,7 +68,9 @@ public final class Lock extends AggregateRoot<LockId, Integer, LockSnapshot> {
   }
 
   public void removeCronExpression(final CronExpression expression) {
-    cronExpressions.remove(expression);
+    if (cronExpressions.remove(expression)) {
+      recordEvent(new LockCronExpressionRemoved(id().value(), name, expression.value()));
+    }
   }
 
   public void updateCronExpression(
