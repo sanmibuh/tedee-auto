@@ -1,5 +1,7 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -8,6 +10,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.LoggingEvent;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +28,7 @@ class TelegramLogAppenderTest {
       (Logger) LoggerFactory.getLogger("org.sanmibuh.tedee.SampleLogger");
 
   @Mock private TelegramBotGateway gateway;
+  @Mock private Clock clock;
 
   private TelegramLogAppender sut;
 
@@ -32,9 +36,7 @@ class TelegramLogAppenderTest {
   void setUp() {
     sut =
         new TelegramLogAppender(
-            gateway,
-            new TelegramLoggingProperties(LogLevel.WARN, Duration.ofSeconds(60)),
-            Clock.systemUTC());
+            gateway, new TelegramLoggingProperties(LogLevel.WARN, Duration.ofSeconds(60)), clock);
     sut.start();
   }
 
@@ -101,5 +103,21 @@ class TelegramLogAppenderTest {
             Logger.class.getName(), LOGGER, Level.WARN, "Warning message", null, null));
 
     verifyNoInteractions(gateway);
+  }
+
+  @Test
+  void should_suppressDuplicateEventWithinCooldownAndForwardAfterCooldownExpires_whenRepeated() {
+    final var start = Instant.parse("2026-01-01T00:00:00Z");
+    given(clock.instant()).willReturn(start, start.plusSeconds(59), start.plusSeconds(60));
+    final var event =
+        new LoggingEvent(
+            Logger.class.getName(), LOGGER, Level.WARN, "Bridge disconnected", null, null);
+
+    sut.doAppend(event);
+    sut.doAppend(event);
+    sut.doAppend(event);
+
+    verify(gateway, times(2))
+        .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Bridge disconnected");
   }
 }
