@@ -1,5 +1,6 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
 import java.time.Clock;
@@ -14,6 +15,9 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent> {
 
   @Override
   protected void append(final ILoggingEvent event) {
+    if (!event.getLevel().isGreaterOrEqual(Level.toLevel(properties.minLevel().name()))) {
+      return;
+    }
     gateway.sendMessage(format(event));
   }
 
