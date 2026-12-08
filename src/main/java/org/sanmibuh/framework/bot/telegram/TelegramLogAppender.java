@@ -18,17 +18,26 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent> {
   private final TelegramLoggingProperties properties;
   private final Clock clock;
   private final Map<String, Instant> nextAllowedAt = new ConcurrentHashMap<>();
+  private final ThreadLocal<Boolean> sending = ThreadLocal.withInitial(() -> false);
 
   @Override
   protected void append(final ILoggingEvent event) {
-    if (!event.getLevel().isGreaterOrEqual(Level.toLevel(properties.minLevel().name()))) {
+    if (sending.get()
+        || !event.getLevel().isGreaterOrEqual(Level.toLevel(properties.minLevel().name()))) {
       return;
     }
     final var message = format(event);
     if (!tryAcquire(message)) {
       return;
     }
-    gateway.sendMessage(message);
+    sending.set(true);
+    try {
+      gateway.sendMessage(message);
+    } catch (final RuntimeException _) {
+      // No-op
+    } finally {
+      sending.remove();
+    }
   }
 
   private boolean tryAcquire(final String message) {
