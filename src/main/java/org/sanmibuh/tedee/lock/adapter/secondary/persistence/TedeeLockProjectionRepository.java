@@ -48,6 +48,9 @@ public final class TedeeLockProjectionRepository implements LockProjectionReposi
 
   @Override
   public List<LockScheduleProjection> findAllSchedules() {
-    return List.of();
+    return jpaRepository.findAll().stream()
+        .map(entity ->
+            new LockScheduleProjection(entity.getId(), List.copyOf(entity.getCronExpressions())))
+        .toList();
   }
 }
