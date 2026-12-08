@@ -78,7 +78,8 @@ public final class Lock extends AggregateRoot<LockId, Integer, LockSnapshot> {
     if (!cronExpressions.remove(oldExpression)) {
       throw new CronExpressionNotFoundException(oldExpression);
     }
-    cronExpressions.add(newExpression);
+    recordEvent(new LockCronExpressionRemoved(id().value(), name, oldExpression.value()));
+    addCronExpression(newExpression);
   }
 
   public void reportStatus(final LockState state, final LockJamStatus jamStatus) {
