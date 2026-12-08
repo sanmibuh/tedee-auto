@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramLogAppenderTest.java
+  s_f332f59c5f517d::t_e3cb1f58c60498 52-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "dbfbacffd137edbc6a36b35a817028c8923d00dc",
+  "prompts": {},
+  "sessions": {
+    "s_f332f59c5f517d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_da894df0cffei5v396HdGOMHdm",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
