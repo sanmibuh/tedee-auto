@@ -1,11 +1,11 @@
-package org.sanmibuh.tedee.shared.adapter.primary;
+package org.sanmibuh.tedee.bridge.adapter.primary;
 
 import org.jspecify.annotations.Nullable;
-import org.sanmibuh.tedee.shared.adapter.primary.TedeeEventType.BackendConnectionChangedData;
-import org.sanmibuh.tedee.shared.adapter.primary.TedeeEventType.BatteryLevelChangedData;
-import org.sanmibuh.tedee.shared.adapter.primary.TedeeEventType.DeviceConnectionChangedData;
-import org.sanmibuh.tedee.shared.adapter.primary.TedeeEventType.DeviceSettingsChangedData;
-import org.sanmibuh.tedee.shared.adapter.primary.TedeeEventType.LockStatusChangedData;
+import org.sanmibuh.tedee.bridge.adapter.primary.TedeeEventType.BackendConnectionChangedData;
+import org.sanmibuh.tedee.bridge.adapter.primary.TedeeEventType.BatteryLevelChangedData;
+import org.sanmibuh.tedee.bridge.adapter.primary.TedeeEventType.DeviceConnectionChangedData;
+import org.sanmibuh.tedee.bridge.adapter.primary.TedeeEventType.DeviceSettingsChangedData;
+import org.sanmibuh.tedee.bridge.adapter.primary.TedeeEventType.LockStatusChangedData;
 import org.springframework.aot.hint.BindingReflectionHintsRegistrar;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;

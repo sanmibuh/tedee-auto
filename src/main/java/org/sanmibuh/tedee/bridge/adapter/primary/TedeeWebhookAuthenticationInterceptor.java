@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.tedee.bridge.adapter.primary;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.sanmibuh.tedee.shared.adapter.TedeeInfrastructureConfiguration.CALLBACK_SECRET_HEADER;

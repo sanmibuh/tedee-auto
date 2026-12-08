@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.tedee.bridge.adapter.primary;
 
 import static org.sanmibuh.tedee.shared.adapter.TedeeInfrastructureConfiguration.EVENTS_PATH;
 

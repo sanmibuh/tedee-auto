@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.shared.adapter.primary;
+package org.sanmibuh.tedee.bridge.adapter.primary;
 
 import java.util.Optional;
 import org.sanmibuh.ddd.port.Command;

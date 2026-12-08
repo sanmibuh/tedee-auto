@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.shared.adapter.primary;
+package org.sanmibuh.tedee.bridge.adapter.primary;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;

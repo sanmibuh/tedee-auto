@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.shared.adapter.primary;
+package org.sanmibuh.tedee.bridge.adapter.primary;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
@@ -18,7 +18,6 @@ import org.sanmibuh.ddd.domain.DomainException;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.tedee.bridge.application.ReportBridgeConnectedCommand;
 import org.sanmibuh.tedee.bridge.application.ReportBridgeDisconnectedCommand;
-import org.sanmibuh.tedee.lock.adapter.primary.TedeeWebhookConfiguration;
 import org.sanmibuh.tedee.lock.application.ReportBatteryLevelCommand;
 import org.sanmibuh.tedee.lock.application.ReportLockConnectedCommand;
 import org.sanmibuh.tedee.lock.application.ReportLockDisconnectedCommand;
