@@ -1,6 +1,10 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import static org.assertj.core.api.BDDAssertions.thenCode;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willAnswer;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -122,5 +126,42 @@ class TelegramLogAppenderTest {
 
     verify(gateway, times(2))
         .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Bridge disconnected");
+  }
+
+  @Test
+  void should_swallowException_whenGatewayFailsToSendMessage() {
+    willThrow(new RuntimeException("Telegram unreachable")).given(gateway).sendMessage(anyString());
+    final var event =
+        new LoggingEvent(Logger.class.getName(), LOGGER, Level.ERROR, "Fatal error", null, null);
+
+    thenCode(() -> sut.append(event)).doesNotThrowAnyException();
+  }
+
+  @Test
+  void should_ignoreReentrantLogEventAndSendSubsequentEvent_whenGatewayLogsDuringSend() {
+    willAnswer(
+            _ -> {
+              sut.append(
+                  new LoggingEvent(
+                      Logger.class.getName(),
+                      LOGGER,
+                      Level.ERROR,
+                      "Recursive error during HTTP call",
+                      null,
+                      null));
+              return null;
+            })
+        .given(gateway)
+        .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - First warning");
+
+    sut.append(
+        new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "First warning", null, null));
+    sut.append(
+        new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "Second warning", null, null));
+
+    verify(gateway, times(1)).sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - First warning");
+    verify(gateway, times(1))
+        .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Second warning");
+    verify(gateway, times(2)).sendMessage(anyString());
   }
 }
