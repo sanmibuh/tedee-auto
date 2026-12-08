@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.CommandBus;
+import org.sanmibuh.tedee.TimezoneProperties;
 import org.sanmibuh.tedee.lock.adapter.LockScheduler;
 import org.sanmibuh.tedee.lock.application.CloseLockCommand;
 import org.springframework.context.annotation.Lazy;

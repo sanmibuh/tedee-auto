@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.adapter.primary.scheduler;
+package org.sanmibuh.tedee;
 
 import static org.assertj.core.api.BDDAssertions.then;
 

@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.adapter.primary.scheduler;
+package org.sanmibuh.tedee;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
