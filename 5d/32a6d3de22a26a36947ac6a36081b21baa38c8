@@ -1,0 +1,28 @@
+src/main/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeEventController.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeEventRuntimeHints.java
+  h_4840abb1b8d9a8 1,4-8
+src/main/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeEventType.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeWebhookAuthenticationInterceptor.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeWebhookConfiguration.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeEventControllerTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeEventRuntimeHintsTest.java
+  h_4840abb1b8d9a8 1,6-10
+src/test/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeEventTypeTest.java
+  h_4840abb1b8d9a8 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5d32a6d3de22a26a36947ac6a36081b21baa38c8",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
