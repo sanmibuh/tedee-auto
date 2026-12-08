@@ -1,0 +1,22 @@
+src/main/java/org/sanmibuh/tedee/ClockConfiguration.java
+  h_4840abb1b8d9a8 4,9
+src/main/java/org/sanmibuh/tedee/TimezoneProperties.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/scheduler/SpringLockScheduler.java
+  h_4840abb1b8d9a8 10
+src/test/java/org/sanmibuh/tedee/TimezonePropertiesTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/tedee/lock/adapter/primary/scheduler/SpringLockSchedulerTest.java
+  h_4840abb1b8d9a8 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "017ea920efed0cb063fc99f76f0ace5fda721158",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
