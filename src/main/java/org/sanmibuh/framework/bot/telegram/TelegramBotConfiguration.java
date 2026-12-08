@@ -1,5 +1,6 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import java.time.Clock;
 import java.util.List;
 import org.sanmibuh.ddd.adapter.DddAutoConfiguration;
 import org.sanmibuh.ddd.port.CommandBus;
@@ -16,9 +17,21 @@ import org.springframework.web.client.RestClient;
 
 @AutoConfiguration(after = {DddAutoConfiguration.class, I18nAutoConfiguration.class})
 @EnableResilientMethods
-@EnableConfigurationProperties({TelegramProperties.class, TelegramBotProperties.class})
+@EnableConfigurationProperties({
+  TelegramProperties.class,
+  TelegramBotProperties.class,
+  TelegramLoggingProperties.class
+})
 @ImportRuntimeHints({TelegramBotRuntimeHints.class, ResilienceRuntimeHints.class})
 public class TelegramBotConfiguration {
+
+  @Bean
+  TelegramLogAppender telegramLogAppender(
+      final TelegramBotGateway gateway,
+      final TelegramLoggingProperties properties,
+      final Clock clock) {
+    throw new UnsupportedOperationException();
+  }
 
   @Bean
   TelegramBotGateway telegramBotGateway(

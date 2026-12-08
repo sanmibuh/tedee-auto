@@ -4,11 +4,14 @@ import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.Mockito.mock;
 import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
+import org.springframework.boot.logging.LogLevel;
 import org.springframework.web.client.RestClient;
 
 class TelegramBotConfigurationTest {
@@ -57,5 +60,16 @@ class TelegramBotConfigurationTest {
     final var poller = sut.telegramBotPoller(gateway, bot);
 
     then(poller).isNotNull();
+  }
+
+  @Test
+  void should_createTelegramLogAppender_whenConfigured() {
+    final var appender =
+        sut.telegramLogAppender(
+            mock(TelegramBotGateway.class),
+            new TelegramLoggingProperties(LogLevel.WARN, Duration.ofSeconds(60)),
+            Clock.systemUTC());
+
+    then(appender).isNotNull();
   }
 }
