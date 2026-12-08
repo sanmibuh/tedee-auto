@@ -30,7 +30,7 @@ public class TelegramBotConfiguration {
       final TelegramBotGateway gateway,
       final TelegramLoggingProperties properties,
       final Clock clock) {
-    throw new UnsupportedOperationException();
+    return new TelegramLogAppender(gateway, properties, clock);
   }
 
   @Bean

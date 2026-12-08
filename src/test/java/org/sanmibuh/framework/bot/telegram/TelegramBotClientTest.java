@@ -13,6 +13,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.List;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
@@ -66,6 +67,8 @@ class TelegramBotClientTest {
   @MockitoBean private CommandBus commandBus;
 
   @MockitoBean private LocalizedMessages localizedMessages;
+
+  @MockitoBean private Clock clock;
 
   @Autowired private TelegramBotGateway sut;
 
