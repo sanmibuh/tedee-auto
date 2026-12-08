@@ -1,6 +1,7 @@
 package org.sanmibuh.framework.bot.telegram;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -10,6 +11,8 @@ import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
@@ -67,5 +70,36 @@ class TelegramLogAppenderTest {
             [ERROR] org.sanmibuh.tedee.SampleLogger - Unexpected failure
             java.lang.IllegalStateException: Bridge unreachable\
             """);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"TRACE", "DEBUG", "INFO"})
+  void should_ignoreEvent_whenLevelIsBelowDefaultWarnThreshold(final String levelName) {
+    sut.doAppend(
+        new LoggingEvent(
+            Logger.class.getName(),
+            LOGGER,
+            Level.toLevel(levelName),
+            "Routine message",
+            null,
+            null));
+
+    verifyNoInteractions(gateway);
+  }
+
+  @Test
+  void should_ignoreWarnEvent_whenMinLevelIsConfiguredToError() {
+    final var errorOnlyAppender =
+        new TelegramLogAppender(
+            gateway,
+            new TelegramLoggingProperties(LogLevel.ERROR, Duration.ofSeconds(60)),
+            Clock.systemUTC());
+    errorOnlyAppender.start();
+
+    errorOnlyAppender.doAppend(
+        new LoggingEvent(
+            Logger.class.getName(), LOGGER, Level.WARN, "Warning message", null, null));
+
+    verifyNoInteractions(gateway);
   }
 }
