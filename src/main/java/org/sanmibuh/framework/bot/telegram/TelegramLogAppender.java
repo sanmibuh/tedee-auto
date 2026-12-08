@@ -14,8 +14,17 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent> {
 
   @Override
   protected void append(final ILoggingEvent event) {
-    gateway.sendMessage(
+    gateway.sendMessage(format(event));
+  }
+
+  private String format(final ILoggingEvent event) {
+    final var header =
         "[%s] %s - %s"
-            .formatted(event.getLevel(), event.getLoggerName(), event.getFormattedMessage()));
+            .formatted(event.getLevel(), event.getLoggerName(), event.getFormattedMessage());
+    final var throwable = event.getThrowableProxy();
+    if (throwable == null) {
+      return header;
+    }
+    return header + "\n" + throwable.getClassName() + ": " + throwable.getMessage();
   }
 }
