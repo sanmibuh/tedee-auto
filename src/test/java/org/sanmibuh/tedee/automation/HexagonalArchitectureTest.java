@@ -17,7 +17,6 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Entity;
-import jakarta.persistence.OptimisticLockException;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,6 +31,7 @@ import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.sanmibuh.ddd.port.Query;
 import org.sanmibuh.ddd.port.QueryHandler;
 import org.sanmibuh.framework.persistence.RepositoryTest;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 @AnalyzeClasses(packages = "org.sanmibuh")
 class HexagonalArchitectureTest {
@@ -259,14 +259,15 @@ class HexagonalArchitectureTest {
   private static ArchCondition<com.tngtech.archunit.core.domain.JavaMethod>
       assertSqlCountOrExpectOptimisticLockFailure() {
     return new ArchCondition<>(
-        "be annotated with @AssertHibernateSQLCount unless expecting OptimisticLockException") {
+        "be annotated with @AssertHibernateSQLCount unless expecting OptimisticLockingFailureException") {
       @Override
       public void check(
           final com.tngtech.archunit.core.domain.JavaMethod method, final ConditionEvents events) {
         final boolean hasSqlCount = method.isAnnotatedWith(AssertHibernateSQLCount.class);
         final boolean expectsOptimisticLock =
             method.getReferencedClassObjects().stream()
-                .anyMatch(ref -> ref.getValue().isEquivalentTo(OptimisticLockException.class));
+                .anyMatch(
+                    ref -> ref.getValue().isEquivalentTo(OptimisticLockingFailureException.class));
         if (!hasSqlCount && !expectsOptimisticLock) {
           events.add(
               SimpleConditionEvent.violated(
