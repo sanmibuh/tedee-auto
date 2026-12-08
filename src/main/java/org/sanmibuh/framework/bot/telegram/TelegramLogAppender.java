@@ -14,6 +14,8 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent> {
 
   @Override
   protected void append(final ILoggingEvent event) {
-    // No-op
+    gateway.sendMessage(
+        "[%s] %s - %s"
+            .formatted(event.getLevel(), event.getLoggerName(), event.getFormattedMessage()));
   }
 }
