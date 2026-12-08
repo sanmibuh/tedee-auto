@@ -14,6 +14,6 @@ public final class GetAllLockSchedulesHandler
 
   @Override
   public List<LockScheduleProjection> handle(final GetAllLockSchedulesQuery query) {
-    return List.of();
+    return repository.findAllSchedules();
   }
 }
