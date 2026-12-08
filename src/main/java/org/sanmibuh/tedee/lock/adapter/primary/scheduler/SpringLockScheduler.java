@@ -26,13 +26,12 @@ public final class SpringLockScheduler implements LockScheduler {
 
   @Override
   public void schedule(final int deviceId, final String cronExpression) {
-    final var future =
-        taskScheduler.schedule(
-            () -> commandBus.dispatch(new CloseLockCommand(deviceId)),
-            new CronTrigger(cronExpression, ZoneId.of(properties.timezone())));
-    Optional.ofNullable(future)
-        .ifPresent(
-            scheduled -> tasks.put(new ScheduledLockTask(deviceId, cronExpression), scheduled));
+    tasks.computeIfAbsent(
+        new ScheduledLockTask(deviceId, cronExpression),
+        _ ->
+            taskScheduler.schedule(
+                () -> commandBus.dispatch(new CloseLockCommand(deviceId)),
+                new CronTrigger(cronExpression, ZoneId.of(properties.timezone()))));
   }
 
   @Override
