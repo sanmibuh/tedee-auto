@@ -1,11 +1,15 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import static org.assertj.core.api.BDDAssertions.then;
+
 import java.time.Duration;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.logging.LogLevel;
@@ -29,6 +33,14 @@ class TelegramLoggingPropertiesTest {
       softly.then(sut.minLevel()).isEqualTo(LogLevel.WARN);
       softly.then(sut.cooldown()).isEqualTo(Duration.ofSeconds(60));
     });
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"0s", "-1s"})
+  void should_failStartup_whenCooldownIsNotPositive(final String cooldown) {
+    runner
+        .withPropertyValues("sanmibuh.logging.telegram.cooldown=" + cooldown)
+        .run(context -> then(context).hasFailed());
   }
 
   @EnableConfigurationProperties(TelegramLoggingProperties.class)
