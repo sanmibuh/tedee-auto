@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.shared.adapter;
+package org.sanmibuh.tedee.rest;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;

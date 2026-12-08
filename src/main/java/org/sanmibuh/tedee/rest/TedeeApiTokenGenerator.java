@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.shared.adapter.secondary.rest;
+package org.sanmibuh.tedee.rest;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

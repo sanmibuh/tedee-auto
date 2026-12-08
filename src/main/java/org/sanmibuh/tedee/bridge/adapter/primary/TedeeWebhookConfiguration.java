@@ -1,6 +1,6 @@
 package org.sanmibuh.tedee.bridge.adapter.primary;
 
-import static org.sanmibuh.tedee.shared.adapter.TedeeInfrastructureConfiguration.EVENTS_PATH;
+import static org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration.EVENTS_PATH;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;

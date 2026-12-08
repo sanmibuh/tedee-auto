@@ -1,9 +1,8 @@
-package org.sanmibuh.tedee.shared.adapter.secondary.rest;
+package org.sanmibuh.tedee.rest;
 
 import java.util.Arrays;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
-import org.sanmibuh.tedee.shared.adapter.TedeeProperties;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;

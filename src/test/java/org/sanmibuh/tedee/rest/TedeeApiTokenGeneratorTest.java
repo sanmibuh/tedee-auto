@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.shared.adapter.secondary.rest;
+package org.sanmibuh.tedee.rest;
 
 import static org.assertj.core.api.BDDAssertions.then;
 

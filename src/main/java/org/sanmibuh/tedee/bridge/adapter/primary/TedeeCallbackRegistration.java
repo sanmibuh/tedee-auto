@@ -1,6 +1,6 @@
 package org.sanmibuh.tedee.bridge.adapter.primary;
 
-import static org.sanmibuh.tedee.shared.adapter.TedeeInfrastructureConfiguration.EVENTS_PATH;
+import static org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration.EVENTS_PATH;
 
 import java.net.URI;
 import lombok.extern.slf4j.Slf4j;

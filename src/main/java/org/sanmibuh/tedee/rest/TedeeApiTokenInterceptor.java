@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.shared.adapter.secondary.rest;
+package org.sanmibuh.tedee.rest;
 
 import java.io.IOException;
 import java.time.Clock;

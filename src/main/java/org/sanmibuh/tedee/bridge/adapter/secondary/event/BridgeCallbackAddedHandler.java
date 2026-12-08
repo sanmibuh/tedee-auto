@@ -1,6 +1,6 @@
 package org.sanmibuh.tedee.bridge.adapter.secondary.event;
 
-import static org.sanmibuh.tedee.shared.adapter.TedeeInfrastructureConfiguration.CALLBACK_SECRET_HEADER;
+import static org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration.CALLBACK_SECRET_HEADER;
 
 import com.tedee.bridge.client.model.CallbackDetailsNoId;
 import java.util.Map;
@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackCommandApi;
 import org.sanmibuh.tedee.bridge.domain.event.BridgeCallbackAdded;
-import org.sanmibuh.tedee.shared.adapter.TedeeProperties;
+import org.sanmibuh.tedee.rest.TedeeProperties;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 

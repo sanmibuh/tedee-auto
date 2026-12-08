@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.shared.adapter;
+package org.sanmibuh.tedee.rest;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;

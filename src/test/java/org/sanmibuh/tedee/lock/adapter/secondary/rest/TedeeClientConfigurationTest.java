@@ -8,7 +8,7 @@ import java.time.Clock;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
-import org.sanmibuh.tedee.shared.adapter.TedeeProperties;
+import org.sanmibuh.tedee.rest.TedeeProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
