@@ -1,0 +1,58 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 7,26,32
+src/main/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeCallbackRegistration.java
+  h_4840abb1b8d9a8 3
+src/main/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeEventController.java
+  h_4840abb1b8d9a8 3
+src/main/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeWebhookAuthenticationInterceptor.java
+  h_4840abb1b8d9a8 4,11
+src/main/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeWebhookConfiguration.java
+  h_4840abb1b8d9a8 3
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/event/BridgeCallbackAddedHandler.java
+  h_4840abb1b8d9a8 3,11
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/BridgeCallbackConfiguration.java
+  h_4840abb1b8d9a8 5-6
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeClientConfiguration.java
+  h_4840abb1b8d9a8 7-10
+src/main/java/org/sanmibuh/tedee/rest/TedeeApiTokenGenerator.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/tedee/rest/TedeeApiTokenInterceptor.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/tedee/rest/TedeeInfrastructureConfiguration.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/tedee/rest/TedeeProperties.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/tedee/rest/TedeeReflectionHints.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeEventControllerTest.java
+  h_4840abb1b8d9a8 26
+src/test/java/org/sanmibuh/tedee/bridge/adapter/secondary/event/BridgeCallbackAddedHandlerTest.java
+  h_4840abb1b8d9a8 20
+src/test/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/BridgeCallbackConfigurationTest.java
+  h_4840abb1b8d9a8 19-21
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeClientConfigurationTest.java
+  h_4840abb1b8d9a8 11
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeLockGatewayTest.java
+  h_4840abb1b8d9a8 32
+src/test/java/org/sanmibuh/tedee/rest/TedeeApiTokenGeneratorTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/tedee/rest/TedeeApiTokenInterceptorTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/tedee/rest/TedeeInfrastructureConfigurationTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/tedee/rest/TedeePropertiesTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/tedee/rest/TedeeReflectionHintsTest.java
+  h_4840abb1b8d9a8 1,45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a9ee631bcce5c49d52c30897ede2b71504eb9b34",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
