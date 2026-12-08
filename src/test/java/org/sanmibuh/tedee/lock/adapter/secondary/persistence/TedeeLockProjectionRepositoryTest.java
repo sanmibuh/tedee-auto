@@ -13,6 +13,7 @@ import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockView;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
 import org.sanmibuh.tedee.lock.projection.LockProjection;
+import org.sanmibuh.tedee.lock.projection.LockScheduleProjection;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -50,6 +51,20 @@ class TedeeLockProjectionRepositoryTest {
           .containsExactly(
               new LockProjection(DEVICE_ID, NAME, List.of(WEEKDAYS_AT_22, NIGHTLY)),
               new LockProjection(7, "Back door", List.of()));
+    }
+  }
+
+  @Nested
+  class FindingAllSchedules {
+
+    @Test
+    @Sql("/sql/lock-with-cron-expressions.sql")
+    @AssertHibernateSQLCount(selects = 2)
+    void should_returnPersistedLockSchedules_whenFindingAllSchedules() {
+      final var actual = sut.findAllSchedules();
+
+      then(actual)
+          .containsExactly(new LockScheduleProjection(DEVICE_ID, List.of(WEEKDAYS_AT_22, NIGHTLY)));
     }
   }
 
