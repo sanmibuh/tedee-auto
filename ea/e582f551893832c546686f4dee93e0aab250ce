@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/LockScheduler.java
+  h_4840abb1b8d9a8 1-6
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/SpringLockScheduler.java
+  h_4840abb1b8d9a8 1-21
+src/test/java/org/sanmibuh/tedee/lock/adapter/primary/SpringLockSchedulerTest.java
+  h_4840abb1b8d9a8 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "eae582f551893832c546686f4dee93e0aab250ce",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
