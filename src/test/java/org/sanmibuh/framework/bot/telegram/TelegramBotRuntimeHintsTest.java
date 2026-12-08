@@ -2,7 +2,6 @@ package org.sanmibuh.framework.bot.telegram;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.AnswerCallbackQueryRequest;
@@ -46,14 +45,15 @@ class TelegramBotRuntimeHintsTest {
         .isTrue();
   }
 
-  @Test
-  void should_registerTelegramBotPropertiesForValidation_whenCalled() {
+  @ParameterizedTest
+  @ValueSource(classes = {TelegramBotProperties.class, TelegramLoggingProperties.class})
+  void should_registerTelegramBotPropertiesForValidation_whenCalled(final Class<?> type) {
     final var hints = new RuntimeHints();
 
     sut.registerHints(hints, getClass().getClassLoader());
 
     then(RuntimeHintsPredicates.reflection()
-            .onType(TelegramBotProperties.class)
+            .onType(type)
             .withMemberCategories(
                 MemberCategory.ACCESS_DECLARED_FIELDS, MemberCategory.INVOKE_DECLARED_METHODS)
             .test(hints))
