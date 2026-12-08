@@ -17,7 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackCommandApi;
 import org.sanmibuh.tedee.bridge.domain.event.BridgeCallbackAdded;
-import org.sanmibuh.tedee.shared.adapter.TedeeProperties;
+import org.sanmibuh.tedee.rest.TedeeProperties;
 
 @ExtendWith({MockitoExtension.class, SoftAssertionsExtension.class})
 class BridgeCallbackAddedHandlerTest {

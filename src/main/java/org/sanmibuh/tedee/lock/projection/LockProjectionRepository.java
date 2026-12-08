@@ -7,4 +7,6 @@ public interface LockProjectionRepository {
   LockProjection get(int deviceId);
 
   List<LockProjection> findAll();
+
+  List<LockScheduleProjection> findAllSchedules();
 }

@@ -165,12 +165,6 @@ sanmibuh:
         initial-interval: 500
         multiplier: 2.0
         max-interval: 5000
-  scheduler:
-    lock:
-      schedules:
-        # Map key is the numeric lock device id; value is a Spring cron expression.
-        # Replace 12345 with your lock id. Example below closes the lock daily at 21:30 and 23:30.
-        12345: "0 30 21,23 * * *"
 ```
 
 ### 3. `docker-compose.yml`

@@ -16,10 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import lombok.SneakyThrows;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.framework.resilience.RetryProperties;
-import org.sanmibuh.tedee.shared.adapter.TedeeProperties;
-import org.sanmibuh.tedee.shared.adapter.secondary.rest.TedeeApiTokenGenerator;
-import org.sanmibuh.tedee.shared.adapter.secondary.rest.TedeeApiTokenInterceptor;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration;
+import org.sanmibuh.tedee.rest.TedeeProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,7 +28,10 @@ class BridgeCallbackConfigurationTest {
 
   private final ApplicationContextRunner runner =
       new ApplicationContextRunner()
-          .withUserConfiguration(BridgeCallbackConfiguration.class, TestConfiguration.class);
+          .withUserConfiguration(
+              TedeeInfrastructureConfiguration.class,
+              BridgeCallbackConfiguration.class,
+              TestConfiguration.class);
 
   private static void respond(final HttpExchange exchange, final int request) throws IOException {
     final var response =
@@ -93,17 +94,11 @@ class BridgeCallbackConfigurationTest {
   }
 
   @Configuration
-  @EnableConfigurationProperties(TedeeProperties.class)
   static class TestConfiguration {
 
     @Bean
     Clock clock() {
       return Clock.systemUTC();
-    }
-
-    @Bean
-    TedeeApiTokenInterceptor tedeeApiTokenInterceptor(final Clock clock) {
-      return new TedeeApiTokenInterceptor(new TedeeApiTokenGenerator("secret-token"), clock);
     }
 
     @Bean

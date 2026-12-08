@@ -36,6 +36,6 @@ public final class TedeeLockRepository implements LockRepository {
     final var entity =
         jpaRepository.findById(snapshot.id()).orElseGet(() -> new LockJpaEntity(snapshot.id()));
     entity.update(snapshot);
-    jpaRepository.save(entity);
+    jpaRepository.saveAndFlush(entity);
   }
 }

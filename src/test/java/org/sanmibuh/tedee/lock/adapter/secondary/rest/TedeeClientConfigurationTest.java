@@ -8,8 +8,7 @@ import java.time.Clock;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
-import org.sanmibuh.tedee.shared.adapter.TedeeProperties;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,7 +23,10 @@ class TedeeClientConfigurationTest {
 
   private final ApplicationContextRunner sut =
       new ApplicationContextRunner()
-          .withUserConfiguration(TedeeClientConfiguration.class, TestConfiguration.class)
+          .withUserConfiguration(
+              TedeeInfrastructureConfiguration.class,
+              TedeeClientConfiguration.class,
+              TestConfiguration.class)
           .withPropertyValues(
               "sanmibuh.rest.tedee.base-url=" + BASE_URL,
               "sanmibuh.rest.tedee.api-key=secret-token",
@@ -67,7 +69,6 @@ class TedeeClientConfigurationTest {
   }
 
   @Configuration
-  @EnableConfigurationProperties(TedeeProperties.class)
   static class TestConfiguration {
 
     @Bean
