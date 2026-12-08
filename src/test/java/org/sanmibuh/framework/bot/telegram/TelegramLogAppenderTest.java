@@ -123,6 +123,7 @@ class TelegramLogAppenderTest {
             Logger.class.getName(), LOGGER, Level.WARN, "Warning message", null, null));
 
     verifyNoInteractions(gateway);
+    errorOnlyAppender.stop();
   }
 
   @Test

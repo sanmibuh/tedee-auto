@@ -1,6 +1,7 @@
 package org.sanmibuh.framework.bot.telegram;
 
 import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
 import java.time.Clock;
@@ -10,6 +11,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 
 @RequiredArgsConstructor
@@ -23,8 +25,23 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
   private final ThreadLocal<Boolean> sending = ThreadLocal.withInitial(() -> false);
 
   @Override
+  public void start() {
+    final var rootLogger = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+    setContext(rootLogger.getLoggerContext());
+    super.start();
+    rootLogger.addAppender(this);
+  }
+
+  @Override
+  public void stop() {
+    final var rootLogger = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+    rootLogger.detachAppender(this);
+    super.stop();
+  }
+
+  @Override
   public boolean isRunning() {
-    return false;
+    return isStarted();
   }
 
   @Override
