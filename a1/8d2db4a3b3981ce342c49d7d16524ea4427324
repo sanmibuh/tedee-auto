@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/TimezoneProperties.java
+  h_4840abb1b8d9a8 1-11
+src/test/java/org/sanmibuh/tedee/lock/adapter/primary/TimezonePropertiesTest.java
+  h_4840abb1b8d9a8 1-24
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/LockSchedulingConfiguration.java
+  h_4840abb1b8d9a8 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a18d2db4a3b3981ce342c49d7d16524ea4427324",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

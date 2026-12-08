@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/SpringLockScheduler.java
+  s_e911ea29ba4ca5::t_8f38a306faf22f 3,7,9,22-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "08008cf7a11fae7b0893263cbff11920c4fcfaec",
+  "prompts": {},
+  "sessions": {
+    "s_e911ea29ba4ca5": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbee86036ffe63AWhS1ofrqmPN",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

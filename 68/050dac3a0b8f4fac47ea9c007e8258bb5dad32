@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/tedee/automation/HexagonalArchitectureTest.java
+  s_e911ea29ba4ca5::t_1dff057321d693 34,262,269-270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "68050dac3a0b8f4fac47ea9c007e8258bb5dad32",
+  "prompts": {},
+  "sessions": {
+    "s_e911ea29ba4ca5": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbee86036ffe63AWhS1ofrqmPN",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

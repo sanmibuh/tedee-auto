@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockProjectionRepositoryTest.java
+  h_4840abb1b8d9a8 16,57-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f4ef497ff0d527c40c70fa7cbfc9ee70a6874c42",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
