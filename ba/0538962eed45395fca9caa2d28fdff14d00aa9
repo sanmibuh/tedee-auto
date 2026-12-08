@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/tedee/lock/application/UpdateLockCronExpressionHandlerTest.java
+  h_4840abb1b8d9a8 9,13-15,25-26,31,43-44,53,55-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ba0538962eed45395fca9caa2d28fdff14d00aa9",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
