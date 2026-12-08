@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/tedee/rest/TedeeInfrastructureConfigurationTest.java
+  s_e911ea29ba4ca5::t_035b64944d517e 5,14,28-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e0c4e8205e5e978c5d198eaa290f5b78065586c0",
+  "prompts": {},
+  "sessions": {
+    "s_e911ea29ba4ca5": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbee86036ffe63AWhS1ofrqmPN",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
