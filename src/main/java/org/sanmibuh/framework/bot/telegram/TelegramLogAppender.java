@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
 import java.time.Clock;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -25,10 +26,9 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent> {
     final var header =
         "[%s] %s - %s"
             .formatted(event.getLevel(), event.getLoggerName(), event.getFormattedMessage());
-    final var throwable = event.getThrowableProxy();
-    if (throwable == null) {
-      return header;
-    }
-    return header + "\n" + throwable.getClassName() + ": " + throwable.getMessage();
+    return Optional.ofNullable(event.getThrowableProxy())
+        .map(throwable ->
+            "%s%n%s: %s".formatted(header, throwable.getClassName(), throwable.getMessage()))
+        .orElse(header);
   }
 }
