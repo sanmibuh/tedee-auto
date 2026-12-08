@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.tedee.lock.adapter.primary.scheduler;
 
 import java.time.ZoneId;
 import java.util.Map;

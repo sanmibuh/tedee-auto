@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.tedee.lock.adapter.primary.scheduler;
 
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.QueryBus;

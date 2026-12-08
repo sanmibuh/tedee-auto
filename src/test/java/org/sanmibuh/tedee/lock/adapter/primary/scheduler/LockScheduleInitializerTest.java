@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.tedee.lock.adapter.primary.scheduler;
 
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;

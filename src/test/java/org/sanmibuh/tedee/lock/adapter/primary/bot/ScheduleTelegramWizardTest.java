@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.adapter.primary;
+package org.sanmibuh.tedee.lock.adapter.primary.bot;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.BDDMockito.given;
@@ -6,7 +6,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.sanmibuh.tedee.NotificationTestSupport.SPANISH;
 import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
-import static org.sanmibuh.tedee.lock.adapter.primary.ScheduleTelegramWizard.cronKey;
+import static org.sanmibuh.tedee.lock.adapter.primary.bot.ScheduleTelegramWizard.cronKey;
 
 import java.util.List;
 import java.util.Locale;
