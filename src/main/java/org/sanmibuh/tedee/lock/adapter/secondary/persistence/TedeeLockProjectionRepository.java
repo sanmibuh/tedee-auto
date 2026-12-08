@@ -9,6 +9,7 @@ import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockView;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.projection.LockProjection;
 import org.sanmibuh.tedee.lock.projection.LockProjectionRepository;
+import org.sanmibuh.tedee.lock.projection.LockScheduleProjection;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -43,5 +44,10 @@ public final class TedeeLockProjectionRepository implements LockProjectionReposi
             new LockProjection(
                 view.id(), view.name(), cronExpressionsByLockId.getOrDefault(view.id(), List.of())))
         .toList();
+  }
+
+  @Override
+  public List<LockScheduleProjection> findAllSchedules() {
+    return List.of();
   }
 }
