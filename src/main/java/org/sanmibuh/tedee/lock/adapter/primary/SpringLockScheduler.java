@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.tedee.lock.adapter.LockScheduler;
 import org.sanmibuh.tedee.lock.application.CloseLockCommand;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.support.CronTrigger;
 import org.springframework.stereotype.Component;
@@ -18,7 +19,7 @@ import org.springframework.stereotype.Component;
 public final class SpringLockScheduler implements LockScheduler {
 
   private final TaskScheduler taskScheduler;
-  private final CommandBus commandBus;
+  private final @Lazy CommandBus commandBus;
   private final TimezoneProperties properties;
   private final Map<ScheduledLockTask, ScheduledFuture<?>> tasks = new ConcurrentHashMap<>();
 
