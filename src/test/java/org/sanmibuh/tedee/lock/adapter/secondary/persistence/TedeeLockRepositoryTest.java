@@ -5,7 +5,6 @@ import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.mockito.BDDMockito.given;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
-import jakarta.persistence.OptimisticLockException;
 import java.util.List;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
@@ -22,6 +21,7 @@ import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
@@ -94,7 +94,7 @@ class TedeeLockRepositoryTest {
 
     thenThrownBy(
             () -> sut.save(new LockSnapshot(DEVICE_ID, NAME, LockState.OPEN, List.of(NIGHTLY))))
-        .hasCauseInstanceOf(OptimisticLockException.class);
+        .isInstanceOf(OptimisticLockingFailureException.class);
   }
 
   @Test
