@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockCronExpressionRemovedHandler.java
+  h_4840abb1b8d9a8 1-15
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockCronExpressionRemoved.java
+  h_4840abb1b8d9a8 1-6
+src/test/java/org/sanmibuh/tedee/lock/application/RemoveLockCronExpressionHandlerTest.java
+  h_4840abb1b8d9a8 6,9-11,21,25,37-38,51,53-56,66,68-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1d414d7d2ac90a2ff0bebeb6498ba7b79318651f",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
