@@ -15,6 +15,10 @@ import ch.qos.logback.classic.spi.LoggingEvent;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import org.assertj.core.api.BDDSoftAssertions;
+import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
+import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,9 +29,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.logging.LogLevel;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, SoftAssertionsExtension.class})
 class TelegramLogAppenderTest {
 
+  private static final Logger ROOT_LOGGER =
+      (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
   private static final Logger LOGGER =
       (Logger) LoggerFactory.getLogger("org.sanmibuh.tedee.SampleLogger");
 
@@ -35,6 +41,8 @@ class TelegramLogAppenderTest {
 
   @Mock(lenient = true)
   private Clock clock;
+
+  @InjectSoftAssertions private BDDSoftAssertions softly;
 
   private TelegramLogAppender sut;
 
@@ -45,6 +53,11 @@ class TelegramLogAppenderTest {
         new TelegramLogAppender(
             gateway, new TelegramLoggingProperties(LogLevel.WARN, Duration.ofSeconds(60)), clock);
     sut.start();
+  }
+
+  @AfterEach
+  void tearDown() {
+    sut.stop();
   }
 
   @Test
@@ -163,5 +176,16 @@ class TelegramLogAppenderTest {
     verify(gateway, times(1))
         .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Second warning");
     verify(gateway, times(2)).sendMessage(anyString());
+  }
+
+  @Test
+  void should_attachToRootLoggerOnStartAndDetachOnStop_whenLifecycleTransitions() {
+    softly.then(sut.isRunning()).isTrue();
+    softly.then(ROOT_LOGGER.isAttached(sut)).isTrue();
+
+    sut.stop();
+
+    softly.then(sut.isRunning()).isFalse();
+    softly.then(ROOT_LOGGER.isAttached(sut)).isFalse();
   }
 }

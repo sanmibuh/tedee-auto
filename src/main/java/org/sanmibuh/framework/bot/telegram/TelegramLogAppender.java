@@ -10,15 +10,22 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.SmartLifecycle;
 
 @RequiredArgsConstructor
-public final class TelegramLogAppender extends AppenderBase<ILoggingEvent> {
+public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
+    implements SmartLifecycle {
 
   private final TelegramBotGateway gateway;
   private final TelegramLoggingProperties properties;
   private final Clock clock;
   private final Map<String, Instant> nextAllowedAt = new ConcurrentHashMap<>();
   private final ThreadLocal<Boolean> sending = ThreadLocal.withInitial(() -> false);
+
+  @Override
+  public boolean isRunning() {
+    return false;
+  }
 
   @Override
   protected void append(final ILoggingEvent event) {
