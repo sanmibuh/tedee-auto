@@ -1,9 +1,12 @@
 package org.sanmibuh.tedee.lock.adapter.primary;
 
+import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.tedee.lock.adapter.LockScheduler;
+import org.sanmibuh.tedee.lock.application.CloseLockCommand;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.support.CronTrigger;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -16,6 +19,9 @@ public final class SpringLockScheduler implements LockScheduler {
 
   @Override
   public void schedule(final int deviceId, final String cronExpression) {
-    // No-op
+    final var _ =
+        taskScheduler.schedule(
+            () -> commandBus.dispatch(new CloseLockCommand(deviceId)),
+            new CronTrigger(cronExpression, ZoneId.of(properties.timezone())));
   }
 }
