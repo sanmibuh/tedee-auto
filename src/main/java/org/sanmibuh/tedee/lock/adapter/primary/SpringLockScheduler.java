@@ -24,4 +24,9 @@ public final class SpringLockScheduler implements LockScheduler {
             () -> commandBus.dispatch(new CloseLockCommand(deviceId)),
             new CronTrigger(cronExpression, ZoneId.of(properties.timezone())));
   }
+
+  @Override
+  public void cancel(final int deviceId, final String cronExpression) {
+    // No-op
+  }
 }
