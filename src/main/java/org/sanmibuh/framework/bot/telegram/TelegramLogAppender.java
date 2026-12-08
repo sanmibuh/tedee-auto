@@ -4,7 +4,11 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -13,13 +17,33 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent> {
   private final TelegramBotGateway gateway;
   private final TelegramLoggingProperties properties;
   private final Clock clock;
+  private final Map<String, Instant> nextAllowedAt = new ConcurrentHashMap<>();
 
   @Override
   protected void append(final ILoggingEvent event) {
     if (!event.getLevel().isGreaterOrEqual(Level.toLevel(properties.minLevel().name()))) {
       return;
     }
-    gateway.sendMessage(format(event));
+    final var message = format(event);
+    if (!tryAcquire(message)) {
+      return;
+    }
+    gateway.sendMessage(message);
+  }
+
+  private boolean tryAcquire(final String message) {
+    final var now = clock.instant();
+    final var acquired = new AtomicBoolean();
+    nextAllowedAt.compute(
+        message,
+        (_, allowedAt) -> {
+          if (allowedAt != null && now.isBefore(allowedAt)) {
+            return allowedAt;
+          }
+          acquired.set(true);
+          return now.plus(properties.cooldown());
+        });
+    return acquired.get();
   }
 
   private String format(final ILoggingEvent event) {

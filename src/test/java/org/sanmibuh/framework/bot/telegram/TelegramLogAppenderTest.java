@@ -28,12 +28,15 @@ class TelegramLogAppenderTest {
       (Logger) LoggerFactory.getLogger("org.sanmibuh.tedee.SampleLogger");
 
   @Mock private TelegramBotGateway gateway;
-  @Mock private Clock clock;
+
+  @Mock(lenient = true)
+  private Clock clock;
 
   private TelegramLogAppender sut;
 
   @BeforeEach
   void setUp() {
+    given(clock.instant()).willReturn(Instant.parse("2026-01-01T00:00:00Z"));
     sut =
         new TelegramLogAppender(
             gateway, new TelegramLoggingProperties(LogLevel.WARN, Duration.ofSeconds(60)), clock);
