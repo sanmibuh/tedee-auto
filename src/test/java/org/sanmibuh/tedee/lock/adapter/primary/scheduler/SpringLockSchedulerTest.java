@@ -3,6 +3,7 @@ package org.sanmibuh.tedee.lock.adapter.primary.scheduler;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import java.time.Clock;
@@ -62,6 +63,18 @@ class SpringLockSchedulerTest {
       verify(commandBus).dispatch(new CloseLockCommand(DEVICE_ID));
       then(triggerCaptor.getValue().nextExecution(new SimpleTriggerContext(schedulerClock)))
           .isEqualTo(ZonedDateTime.of(2026, 1, 15, 21, 30, 0, 0, tokyo).toInstant());
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void should_notScheduleDuplicateTask_whenLockCronExpressionIsAlreadyScheduled() {
+      given(taskScheduler.schedule(any(Runnable.class), any(Trigger.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+
+      sut.schedule(DEVICE_ID, CRON);
+      sut.schedule(DEVICE_ID, CRON);
+
+      verify(taskScheduler, times(1)).schedule(any(Runnable.class), any(Trigger.class));
     }
   }
 
