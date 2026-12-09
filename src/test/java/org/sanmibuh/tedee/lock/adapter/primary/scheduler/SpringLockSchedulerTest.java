@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.tedee.TimezoneProperties;
 import org.sanmibuh.tedee.lock.application.CloseLockCommand;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.Trigger;
 import org.springframework.scheduling.support.SimpleTriggerContext;
@@ -33,6 +34,7 @@ class SpringLockSchedulerTest {
   private static final String TIMEZONE = "Asia/Tokyo";
 
   @Mock TaskScheduler taskScheduler;
+  @Mock ObjectProvider<CommandBus> commandBusProvider;
   @Mock CommandBus commandBus;
   @Mock ScheduledFuture<?> scheduledFuture;
 
@@ -43,7 +45,9 @@ class SpringLockSchedulerTest {
 
   @BeforeEach
   void setUp() {
-    sut = new SpringLockScheduler(taskScheduler, commandBus, new TimezoneProperties(TIMEZONE));
+    sut =
+        new SpringLockScheduler(
+            taskScheduler, commandBusProvider, new TimezoneProperties(TIMEZONE));
   }
 
   @Nested
@@ -55,6 +59,7 @@ class SpringLockSchedulerTest {
       final var schedulerClock =
           Clock.fixed(
               ZonedDateTime.of(2026, 1, 15, 0, 0, 0, 0, tokyo).toInstant(), ZoneId.of("UTC"));
+      given(commandBusProvider.getObject()).willReturn(commandBus);
 
       sut.schedule(DEVICE_ID, CRON);
 
