@@ -5,6 +5,8 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
+import ch.qos.logback.core.filter.Filter;
+import ch.qos.logback.core.spi.FilterReply;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -43,6 +45,13 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
     super.start();
     asyncAppender.setContext(loggerContext);
     asyncAppender.setNeverBlock(true);
+    asyncAppender.addFilter(
+        new Filter<>() {
+          @Override
+          public FilterReply decide(final ILoggingEvent event) {
+            return sending.get() ? FilterReply.DENY : FilterReply.NEUTRAL;
+          }
+        });
     asyncAppender.addAppender(this);
     asyncAppender.start();
     rootLogger.addAppender(asyncAppender);

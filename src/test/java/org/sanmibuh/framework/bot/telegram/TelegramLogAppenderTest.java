@@ -227,6 +227,14 @@ class TelegramLogAppenderTest {
       willAnswer(
               _ -> {
                 LOGGER.error("Recursive error during HTTP call");
+                sut.append(
+                    new LoggingEvent(
+                        Logger.class.getName(),
+                        LOGGER,
+                        Level.ERROR,
+                        "Direct recursive error",
+                        null,
+                        null));
                 firstProcessed.countDown();
                 return null;
               })
