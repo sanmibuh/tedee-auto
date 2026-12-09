@@ -1,0 +1,22 @@
+.opencode/skills/tdd/SKILL.md
+  h_4840abb1b8d9a8 96-98
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBot.java
+  h_4840abb1b8d9a8 26-27,60-68
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/bot/ScheduleTelegramWizard.java
+  h_4840abb1b8d9a8 33,48,53,69-73
+src/main/resources/messages.properties
+  h_4840abb1b8d9a8 24
+src/main/resources/messages_es.properties
+  h_4840abb1b8d9a8 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e194ae663eb04601fd42294663b5a2c276828e4c",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
