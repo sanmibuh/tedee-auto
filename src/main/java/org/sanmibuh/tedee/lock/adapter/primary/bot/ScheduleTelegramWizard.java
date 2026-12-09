@@ -30,7 +30,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 final class ScheduleTelegramWizard implements TelegramWizard {
 
-  private static final String COMMAND = "/schedule";
+  private static final String COMMAND = "schedule";
   private static final String LOCK_PREFIX = "lock:";
   private static final String CRON_PREFIX = "cron:";
   private static final String ADD_PREFIX = "add:";
@@ -45,25 +45,16 @@ final class ScheduleTelegramWizard implements TelegramWizard {
 
   @Override
   public String command() {
-    return "";
+    return COMMAND;
   }
 
   @Override
   public String description() {
-    return "";
+    return messages.get("schedule.command.description");
   }
 
   @Override
   public CommandOutcome onCommand() {
-    return start();
-  }
-
-  @Override
-  public Optional<CallbackOutcome> onCallback(final String data) {
-    return Step.from(data).map(step -> step.apply(data.substring(step.prefix.length()), this));
-  }
-
-  private CommandOutcome start() {
     final var locks = queryBus.dispatch(new GetAllLocksQuery());
     if (locks.isEmpty()) {
       return new Reply(messages.get("schedule.locks.empty"));
@@ -73,6 +64,11 @@ final class ScheduleTelegramWizard implements TelegramWizard {
             .map(lock -> List.of(new InlineButton(lock.name(), LOCK_PREFIX + lock.id())))
             .toList();
     return new Menu(messages.get("schedule.locks.select"), buttons);
+  }
+
+  @Override
+  public Optional<CallbackOutcome> onCallback(final String data) {
+    return Step.from(data).map(step -> step.apply(data.substring(step.prefix.length()), this));
   }
 
   private String registerCron(final String cron) {

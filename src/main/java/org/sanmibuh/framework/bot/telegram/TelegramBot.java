@@ -23,6 +23,8 @@ import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 @RequiredArgsConstructor
 public final class TelegramBot {
 
+  private static final String COMMAND_PREFIX = "/";
+
   private final TelegramBotGateway gateway;
   private final TelegramProperties properties;
   private final CommandBus commandBus;
@@ -55,7 +57,15 @@ public final class TelegramBot {
   }
 
   private void handleMessage(final String text) {
-    handlePendingInput(text);
+    commands.stream()
+        .filter(command -> (COMMAND_PREFIX + command.command()).equals(text))
+        .findFirst()
+        .ifPresentOrElse(
+            command -> {
+              clearPendingInput();
+              processOutcome(command.onCommand());
+            },
+            () -> handlePendingInput(text));
   }
 
   private void handlePendingInput(final String text) {
