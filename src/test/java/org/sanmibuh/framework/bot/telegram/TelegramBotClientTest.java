@@ -13,13 +13,18 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
@@ -66,6 +71,8 @@ class TelegramBotClientTest {
   @MockitoBean private CommandBus commandBus;
 
   @MockitoBean private LocalizedMessages localizedMessages;
+
+  @MockitoBean private Clock clock;
 
   @Autowired private TelegramBotGateway sut;
 
@@ -197,6 +204,40 @@ class TelegramBotClientTest {
       sut.sendMessage("Schedule updated");
 
       server.verify();
+    }
+
+    @ParameterizedTest
+    @MethodSource("overlongMessages")
+    void should_truncateTextWithoutSplittingSurrogatePair_whenSendingMessageExceedingTelegramLimit(
+        final String input, final String expectedText) {
+      server
+          .expect(requestTo(SEND_MESSAGE_URL))
+          .andExpect(method(HttpMethod.POST))
+          .andExpect(
+              content()
+                  .json(
+                      """
+                      {
+                        "chat_id": "administrator-chat-id",
+                        "text": "%s"
+                      }
+                      """
+                          .formatted(expectedText),
+                      STRICT))
+          .andRespond(withNoContent());
+
+      sut.sendMessage(input);
+
+      server.verify();
+    }
+
+    private static Stream<Arguments> overlongMessages() {
+      return Stream.of(
+          Arguments.of(Named.of("ASCII text", "x".repeat(5000)), "x".repeat(4096)),
+          Arguments.of(
+              Named.of(
+                  "surrogate pair at limit boundary", "x".repeat(4095) + "🚨" + "y".repeat(50)),
+              "x".repeat(4095)));
     }
 
     @Test

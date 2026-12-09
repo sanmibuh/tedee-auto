@@ -18,6 +18,8 @@ import org.springframework.web.client.RestClientResponseException;
 
 final class TelegramBotClient implements TelegramBotGateway {
 
+  private static final int MAX_MESSAGE_LENGTH = 4096;
+
   private final TelegramProperties properties;
   private final RestClient client;
 
@@ -48,7 +50,7 @@ final class TelegramBotClient implements TelegramBotGateway {
 
   @Override
   public void sendMessage(final String text) {
-    post("/sendMessage", new SendMessageRequest(properties.adminChatId(), text, null));
+    post("/sendMessage", new SendMessageRequest(properties.adminChatId(), truncate(text), null));
   }
 
   @Override
@@ -56,7 +58,16 @@ final class TelegramBotClient implements TelegramBotGateway {
     post(
         "/sendMessage",
         new SendMessageRequest(
-            properties.adminChatId(), text, new InlineKeyboardMarkup(inlineKeyboard)));
+            properties.adminChatId(), truncate(text), new InlineKeyboardMarkup(inlineKeyboard)));
+  }
+
+  private String truncate(final String text) {
+    final var limit = Math.min(text.length(), MAX_MESSAGE_LENGTH);
+    final var endIndex =
+        limit == MAX_MESSAGE_LENGTH && Character.isHighSurrogate(text.charAt(limit - 1))
+            ? limit - 1
+            : limit;
+    return text.substring(0, endIndex);
   }
 
   @Override

@@ -154,6 +154,12 @@ sanmibuh:
         initial-interval: 500
         multiplier: 2.0
         max-interval: 5000
+  logging:
+    telegram:
+      # Minimum log level forwarded to the administrator chat (defaults to WARN).
+      min-level: WARN
+      # Cooldown window for deduplicating identical alerts.
+      cooldown: 60s
   rest:
     tedee:
       base-url: http://<tedee-bridge-ip>/v1.0

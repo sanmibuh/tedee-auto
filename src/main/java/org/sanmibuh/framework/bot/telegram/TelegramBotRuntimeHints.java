@@ -28,6 +28,10 @@ final class TelegramBotRuntimeHints implements RuntimeHintsRegistrar {
         .registerType(
             TelegramBotProperties.class,
             MemberCategory.ACCESS_DECLARED_FIELDS,
+            MemberCategory.INVOKE_DECLARED_METHODS)
+        .registerType(
+            TelegramLoggingProperties.class,
+            MemberCategory.ACCESS_DECLARED_FIELDS,
             MemberCategory.INVOKE_DECLARED_METHODS);
   }
 }
