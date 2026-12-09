@@ -27,6 +27,9 @@ final class TransactionalCommandBusRegistrar implements BeanDefinitionRegistryPo
       return;
     }
 
+    beanFactory
+        .getBeanDefinition(DddAutoConfiguration.IN_MEMORY_COMMAND_BUS_BEAN_NAME)
+        .setAutowireCandidate(false);
     var definition = new RootBeanDefinition(InMemoryTransactionalCommandBus.class);
     definition.setPrimary(true);
     definition

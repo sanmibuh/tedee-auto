@@ -76,13 +76,14 @@ jobs:
                 issue_number: issue.number,
                 body,
               });
-              return;
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: ['bug'],
+              });
             }
 
-            await github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title,
-              body,
-              labels: ['bug'],
-            });
+            core.setFailed('Native image smoke test failed');

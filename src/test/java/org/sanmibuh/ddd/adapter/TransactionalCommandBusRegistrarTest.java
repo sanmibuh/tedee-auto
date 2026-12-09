@@ -45,6 +45,12 @@ class TransactionalCommandBusRegistrarTest {
     softly
         .then(beanReference.orElseThrow().getBeanName())
         .isEqualTo(DddAutoConfiguration.IN_MEMORY_COMMAND_BUS_BEAN_NAME);
+    softly
+        .then(
+            beanFactory
+                .getBeanDefinition(DddAutoConfiguration.IN_MEMORY_COMMAND_BUS_BEAN_NAME)
+                .isAutowireCandidate())
+        .isFalse();
   }
 
   @Test
