@@ -1,12 +1,13 @@
 # Local development database directory (git-ignored); the database file is <DB_DIR>/tedee.mv.db.
 DB_DIR ?= data
 
-.PHONY: help build clean format test automation-test pitest image liquibase-image execute-migration create-migration db-drop
+.PHONY: help build run clean format test automation-test pitest image liquibase-image execute-migration create-migration db-drop
 
 help:
 	@echo "Usage: make <target>"
 	@echo ""
 	@echo "  build   Compile source code"
+	@echo "  run     Apply pending migrations and start the application locally"
 	@echo "  clean   Remove build artifacts"
 	@echo "  format  Apply Spotless code formatter"
 	@echo "  test    Run tests and generate JaCoCo coverage report"
@@ -20,6 +21,9 @@ help:
 
 build:
 	./mvnw compile -B
+
+run: execute-migration
+	DB_PATH="$(abspath $(DB_DIR))/tedee" ./mvnw spring-boot:run
 
 clean:
 	./mvnw clean -B
