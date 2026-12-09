@@ -203,6 +203,30 @@ class TelegramBotClientTest {
     }
 
     @Test
+    void should_truncateTextTo4096Characters_whenSendingMessageExceedingTelegramLimit() {
+      final var truncated = "x".repeat(4096);
+      server
+          .expect(requestTo(SEND_MESSAGE_URL))
+          .andExpect(method(HttpMethod.POST))
+          .andExpect(
+              content()
+                  .json(
+                      """
+                      {
+                        "chat_id": "administrator-chat-id",
+                        "text": "%s"
+                      }
+                      """
+                          .formatted(truncated),
+                      STRICT))
+          .andRespond(withNoContent());
+
+      sut.sendMessage("x".repeat(5000));
+
+      server.verify();
+    }
+
+    @Test
     void should_postMessageWithInlineKeyboardToAdminChat_whenSendingMessageWithKeyboard() {
       server
           .expect(requestTo(SEND_MESSAGE_URL))
