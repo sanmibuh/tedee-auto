@@ -37,9 +37,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       "sanmibuh.rest.tedee.base-url=http://bridge.local/v1.0",
       "sanmibuh.rest.tedee.api-key=secret-token",
       "sanmibuh.rest.tedee.callback-secret=callback-secret",
+      "sanmibuh.telegram.base-url=http://localhost:1",
       "sanmibuh.telegram.bot-token=bot-token",
       "sanmibuh.telegram.chat-id=chat-id",
-      "sanmibuh.telegram.admin-chat-id=admin-chat-id"
+      "sanmibuh.telegram.admin-chat-id=admin-chat-id",
+      "sanmibuh.bot.telegram.retry.max-retries=0"
     })
 @ExtendWith(SoftAssertionsExtension.class)
 class TedeeAutomationApplicationTest {

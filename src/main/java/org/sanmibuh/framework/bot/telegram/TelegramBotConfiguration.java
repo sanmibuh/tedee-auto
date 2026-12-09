@@ -56,9 +56,9 @@ public class TelegramBotConfiguration {
     return new TelegramBotPoller(gateway, telegramBot);
   }
 
-  @SuppressWarnings({"NullAway", "UnusedMethod", "UnusedVariable"})
+  @Bean
   TelegramBotCommandRegistrar telegramBotCommandRegistrar(
       final TelegramBotGateway gateway, final List<TelegramCommand> commands) {
-    return null;
+    return new TelegramBotCommandRegistrar(gateway, commands);
   }
 }
