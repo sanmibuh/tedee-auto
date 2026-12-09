@@ -44,11 +44,18 @@ final class ScheduleTelegramWizard implements TelegramWizard {
   private final Map<String, String> knownCrons = new ConcurrentHashMap<>();
 
   @Override
-  public Optional<CommandOutcome> onCommand(final String text) {
-    if (!COMMAND.equals(text)) {
-      return Optional.empty();
-    }
-    return Optional.of(start());
+  public String command() {
+    return "";
+  }
+
+  @Override
+  public String description() {
+    return "";
+  }
+
+  @Override
+  public CommandOutcome onCommand() {
+    return start();
   }
 
   @Override

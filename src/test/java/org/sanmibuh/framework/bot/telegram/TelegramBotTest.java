@@ -95,7 +95,8 @@ class TelegramBotTest {
 
     @Test
     void should_sendReply_whenCommandReturnsReply() {
-      given(wizard.onCommand("/test")).willReturn(Optional.of(new Reply("Empty result")));
+      given(wizard.command()).willReturn("test");
+      given(wizard.onCommand()).willReturn(new Reply("Empty result"));
 
       sut.handle(new TextUpdate(1L, ADMIN_CHAT_ID, "/test"));
 
@@ -105,7 +106,8 @@ class TelegramBotTest {
     @Test
     void should_sendMenu_whenCommandReturnsMenu() {
       final var keyboard = List.of(List.of(new InlineButton("Option 1", "step:1")));
-      given(wizard.onCommand("/test")).willReturn(Optional.of(new Menu("Choose:", keyboard)));
+      given(wizard.command()).willReturn("test");
+      given(wizard.onCommand()).willReturn(new Menu("Choose:", keyboard));
 
       sut.handle(new TextUpdate(1L, ADMIN_CHAT_ID, "/test"));
 
@@ -114,7 +116,7 @@ class TelegramBotTest {
 
     @Test
     void should_ignoreMessage_whenTextIsUnhandledAndNoInputIsPending() {
-      given(wizard.onCommand("hello")).willReturn(Optional.empty());
+      given(wizard.command()).willReturn("test");
 
       sut.handle(new TextUpdate(1L, ADMIN_CHAT_ID, "hello"));
 
@@ -139,8 +141,7 @@ class TelegramBotTest {
 
     @Test
     void should_promptForInputAndBuildCommand_whenWizardReturnsAwaitInput() {
-      given(wizard.onCommand(" my-value ")).willReturn(Optional.empty());
-      given(wizard.onCommand("second-value")).willReturn(Optional.empty());
+      given(wizard.command()).willReturn("test");
       given(wizard.onCallback("add:1"))
           .willReturn(
               Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
@@ -164,7 +165,7 @@ class TelegramBotTest {
 
     @Test
     void should_sendLocalizedDomainErrorMessage_whenCommandFailsDomainValidation() {
-      given(wizard.onCommand("bad")).willReturn(Optional.empty());
+      given(wizard.command()).willReturn("test");
       given(wizard.onCallback("add:1"))
           .willReturn(
               Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
@@ -182,7 +183,7 @@ class TelegramBotTest {
     @Test
     void
         should_acknowledgeCallbackClearPendingInputAndSendLocalizedError_whenCallbackThrowsDomainException() {
-      given(wizard.onCommand("value")).willReturn(Optional.empty());
+      given(wizard.command()).willReturn("test");
       given(wizard.onCallback("add:1"))
           .willReturn(
               Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
@@ -203,8 +204,8 @@ class TelegramBotTest {
 
     @Test
     void should_clearPendingInput_whenCommandIsRestarted() {
-      given(wizard.onCommand("/test")).willReturn(Optional.of(new Reply("Restarted")));
-      given(wizard.onCommand("value")).willReturn(Optional.empty());
+      given(wizard.command()).willReturn("test");
+      given(wizard.onCommand()).willReturn(new Reply("Restarted"));
       given(wizard.onCallback("add:1"))
           .willReturn(
               Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
@@ -219,7 +220,7 @@ class TelegramBotTest {
 
     @Test
     void should_clearPendingInput_whenNavigationCallbackIsHandled() {
-      given(wizard.onCommand("value")).willReturn(Optional.empty());
+      given(wizard.command()).willReturn("test");
       given(wizard.onCallback("add:1"))
           .willReturn(
               Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));

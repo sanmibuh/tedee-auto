@@ -55,15 +55,7 @@ public final class TelegramBot {
   }
 
   private void handleMessage(final String text) {
-    commands.stream()
-        .flatMap(command -> command.onCommand(text).stream())
-        .findFirst()
-        .ifPresentOrElse(
-            outcome -> {
-              clearPendingInput();
-              processOutcome(outcome);
-            },
-            () -> handlePendingInput(text));
+    handlePendingInput(text);
   }
 
   private void handlePendingInput(final String text) {

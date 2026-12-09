@@ -58,11 +58,9 @@ class ScheduleTelegramWizardTest {
   class HandlingCommands {
 
     @Test
-    void should_returnEmpty_whenCommandIsNotSchedule() {
-      final var outcome = sut.onCommand("/other");
-
-      then(outcome).isEmpty();
-      verifyNoInteractions(queryBus);
+    void should_exposeScheduleCommandNameAndLocalizedDescription_whenConfigured() {
+      softly.then(sut.command()).isEqualTo("schedule");
+      softly.then(sut.description()).isEqualTo("Manage lock schedules");
     }
 
     @Test
@@ -73,10 +71,10 @@ class ScheduleTelegramWizardTest {
                   new LockProjection(10, "Front door", List.of()),
                   new LockProjection(20, "Back door", List.of(CRON_22))));
 
-      final var outcome = sut.onCommand("/schedule");
+      final var outcome = sut.onCommand();
 
       then(outcome)
-          .contains(
+          .isEqualTo(
               new Menu(
                   "Select a lock:",
                   List.of(
@@ -88,9 +86,9 @@ class ScheduleTelegramWizardTest {
     void should_returnEmptyLocksReply_whenNoLocksArePaired() {
       given(queryBus.dispatch(new GetAllLocksQuery())).willReturn(List.of());
 
-      final var outcome = sut.onCommand("/schedule");
+      final var outcome = sut.onCommand();
 
-      then(outcome).contains(new Reply("No paired locks found."));
+      then(outcome).isEqualTo(new Reply("No paired locks found."));
     }
   }
 
@@ -221,6 +219,7 @@ class ScheduleTelegramWizardTest {
       final var catalog = localizedMessages(locale);
       final var codes =
           List.of(
+              "schedule.command.description",
               "schedule.locks.select",
               "schedule.locks.empty",
               "schedule.lock.schedules",
