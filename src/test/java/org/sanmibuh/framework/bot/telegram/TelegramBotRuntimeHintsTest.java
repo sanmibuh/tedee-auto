@@ -10,8 +10,10 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotClient.ChatPayload;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.InlineKeyboardMarkup;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.MessagePayload;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SendMessageRequest;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SetMyCommandsRequest;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.UpdatePayload;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.UpdatesResponse;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotCommand;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
@@ -32,7 +34,9 @@ class TelegramBotRuntimeHintsTest {
         SendMessageRequest.class,
         InlineKeyboardMarkup.class,
         InlineButton.class,
-        AnswerCallbackQueryRequest.class
+        AnswerCallbackQueryRequest.class,
+        SetMyCommandsRequest.class,
+        BotCommand.class
       })
   void should_registerTelegramBotPayloadsForBinding_whenCalled(final Class<?> type) {
     final var hints = new RuntimeHints();
