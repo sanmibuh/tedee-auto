@@ -1,0 +1,16 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramLogAppender.java
+  h_4840abb1b8d9a8 3,36,41-42,44-48,54-56
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramLogAppenderTest.java
+  h_4840abb1b8d9a8 190-191,198,200-205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f346e027e195086c658bd5f374735d8e81478371",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
