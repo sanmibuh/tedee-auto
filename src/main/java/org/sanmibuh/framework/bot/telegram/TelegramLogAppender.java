@@ -1,5 +1,6 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import ch.qos.logback.classic.AsyncAppender;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -32,19 +33,27 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
         }
       };
   private final ThreadLocal<Boolean> sending = ThreadLocal.withInitial(() -> false);
+  private final AsyncAppender asyncAppender = new AsyncAppender();
 
   @Override
   public void start() {
     final var rootLogger = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
-    setContext(rootLogger.getLoggerContext());
+    final var loggerContext = rootLogger.getLoggerContext();
+    setContext(loggerContext);
     super.start();
-    rootLogger.addAppender(this);
+    asyncAppender.setContext(loggerContext);
+    asyncAppender.setNeverBlock(true);
+    asyncAppender.addAppender(this);
+    asyncAppender.start();
+    rootLogger.addAppender(asyncAppender);
   }
 
   @Override
   public void stop() {
     final var rootLogger = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
-    rootLogger.detachAppender(this);
+    rootLogger.detachAppender(asyncAppender);
+    asyncAppender.stop();
+    asyncAppender.detachAppender(this);
     super.stop();
   }
 

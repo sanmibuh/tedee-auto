@@ -187,16 +187,22 @@ class TelegramLogAppenderTest {
     }
 
     @Test
-    void should_evictOldestTrackedAlert_whenCacheExceedsCapacity() {
-      for (int i = 0; i < 257; i++) {
+    void should_evictOldestTrackedAlertOnlyWhenCacheExceedsCapacity_whenManyAlertsAreLogged() {
+      for (int i = 0; i < 256; i++) {
         sut.doAppend(
             new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "Alert " + i, null, null));
       }
 
       sut.doAppend(
           new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "Alert 0", null, null));
+      verify(gateway, times(1)).sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Alert 0");
 
-      verify(gateway, times(2)).sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Alert 0");
+      sut.doAppend(
+          new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "Alert 256", null, null));
+      sut.doAppend(
+          new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "Alert 1", null, null));
+
+      verify(gateway, times(2)).sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Alert 1");
     }
 
     @Test
