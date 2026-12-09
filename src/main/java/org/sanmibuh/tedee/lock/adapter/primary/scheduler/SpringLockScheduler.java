@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.tedee.TimezoneProperties;
 import org.sanmibuh.tedee.lock.adapter.LockScheduler;
+import org.sanmibuh.tedee.lock.application.CloseLockCommand;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.support.CronTrigger;
@@ -19,6 +20,10 @@ import org.springframework.stereotype.Component;
 public final class SpringLockScheduler implements LockScheduler {
 
   private final TaskScheduler taskScheduler;
+  // Breaks the synchronous CommandBus -> EventBus -> LockCronExpressionAddedHandler ->
+  // SpringLockScheduler -> CommandBus cycle. ObjectProvider is used instead of @Lazy because
+  // Spring AOT instantiates public constructors directly without registering them for reflection,
+  // so a @Lazy constructor parameter annotation is not visible at runtime in the native image.
   private final ObjectProvider<CommandBus> commandBus;
   private final TimezoneProperties properties;
   private final Map<ScheduledLockTask, ScheduledFuture<?>> tasks = new ConcurrentHashMap<>();
@@ -29,7 +34,8 @@ public final class SpringLockScheduler implements LockScheduler {
         new ScheduledLockTask(deviceId, cronExpression),
         _ ->
             taskScheduler.schedule(
-                () -> {}, new CronTrigger(cronExpression, ZoneId.of(properties.timezone()))));
+                () -> commandBus.getObject().dispatch(new CloseLockCommand(deviceId)),
+                new CronTrigger(cronExpression, ZoneId.of(properties.timezone()))));
   }
 
   @Override
