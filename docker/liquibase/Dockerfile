@@ -4,7 +4,8 @@ FROM liquibase/liquibase:5.0.4
 # Required: the H2 version from pom.xml, recorded as a label (see .github/scripts/build-liquibase-image.sh).
 ARG H2_VERSION
 
-LABEL h2.version=${H2_VERSION}
+LABEL org.opencontainers.image.source=https://github.com/sanmibuh/tedee-auto \
+      h2.version=${H2_VERSION}
 
 # The driver jar is resolved and checksum-verified by Maven in the build script; the image never downloads it.
 COPY --chown=liquibase:liquibase --chmod=644 target/liquibase/h2.jar /liquibase/lib/h2.jar
