@@ -35,7 +35,7 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
         }
       };
   private final ThreadLocal<Boolean> sending = ThreadLocal.withInitial(() -> false);
-  private final AsyncAppender asyncAppender = new AsyncAppender();
+  private AsyncAppender asyncAppender = new AsyncAppender();
 
   @Override
   public void start() {
@@ -43,6 +43,7 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
     final var loggerContext = rootLogger.getLoggerContext();
     setContext(loggerContext);
     super.start();
+    asyncAppender = new AsyncAppender();
     asyncAppender.setContext(loggerContext);
     asyncAppender.setNeverBlock(true);
     asyncAppender.addFilter(

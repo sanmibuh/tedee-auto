@@ -275,6 +275,7 @@ class TelegramLogAppenderTest {
       attached.ifPresent(async -> {
         softly.then(async.isStarted()).isTrue();
         softly.then(async.isNeverBlock()).isTrue();
+        softly.then(async.getContext()).isSameAs(ROOT_LOGGER.getLoggerContext());
       });
 
       sut.stop();
