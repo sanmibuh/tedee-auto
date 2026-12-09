@@ -284,6 +284,12 @@ class TelegramLogAppenderTest {
         softly.then(async.isStarted()).isFalse();
         softly.then(ROOT_LOGGER.isAttached(async)).isFalse();
       });
+
+      sut.start();
+      LOGGER.warn("Warning after restart");
+      sut.stop();
+
+      verify(gateway).sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Warning after restart");
     }
   }
 }
