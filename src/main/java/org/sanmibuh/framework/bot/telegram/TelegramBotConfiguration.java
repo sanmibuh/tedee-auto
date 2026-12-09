@@ -55,4 +55,10 @@ public class TelegramBotConfiguration {
       final TelegramBotGateway gateway, final TelegramBot telegramBot) {
     return new TelegramBotPoller(gateway, telegramBot);
   }
+
+  @SuppressWarnings({"NullAway", "UnusedMethod", "UnusedVariable"})
+  TelegramBotCommandRegistrar telegramBotCommandRegistrar(
+      final TelegramBotGateway gateway, final List<TelegramCommand> commands) {
+    return null;
+  }
 }
