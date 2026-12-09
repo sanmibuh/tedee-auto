@@ -9,6 +9,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import ch.qos.logback.classic.AsyncAppender;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.LoggingEvent;
@@ -245,15 +246,32 @@ class TelegramLogAppenderTest {
   class Lifecycle {
 
     @Test
-    void should_attachToRootLoggerOnStartAndDetachOnStop_whenLifecycleTransitions() {
+    void
+        should_attachNonBlockingAsyncAppenderToRootLoggerOnStartAndDetachOnStop_whenLifecycleTransitions() {
       softly.then(sut.isRunning()).isTrue();
       softly.then(sut.getContext()).isSameAs(ROOT_LOGGER.getLoggerContext());
-      softly.then(ROOT_LOGGER.isAttached(sut)).isTrue();
+      final var attached =
+          java.util.stream.StreamSupport.stream(
+                  java.util.Spliterators.spliteratorUnknownSize(
+                      ROOT_LOGGER.iteratorForAppenders(), 0),
+                  false)
+              .filter(AsyncAppender.class::isInstance)
+              .map(AsyncAppender.class::cast)
+              .filter(async -> async.isAttached(sut))
+              .findFirst();
+      softly.then(attached).isPresent();
+      attached.ifPresent(async -> {
+        softly.then(async.isStarted()).isTrue();
+        softly.then(async.isNeverBlock()).isTrue();
+      });
 
       sut.stop();
 
       softly.then(sut.isRunning()).isFalse();
-      softly.then(ROOT_LOGGER.isAttached(sut)).isFalse();
+      attached.ifPresent(async -> {
+        softly.then(async.isStarted()).isFalse();
+        softly.then(ROOT_LOGGER.isAttached(async)).isFalse();
+      });
     }
   }
 }
