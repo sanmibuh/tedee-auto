@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -117,20 +118,26 @@ class TelegramLogAppenderTest {
       verifyNoInteractions(gateway);
     }
 
-    @Test
-    void should_ignoreWarnEvent_whenMinLevelIsConfiguredToError() {
+    @ParameterizedTest
+    @EnumSource(
+        value = LogLevel.class,
+        names = {"ERROR", "FATAL"})
+    void should_ignoreWarnEventAndForwardErrorEvent_whenMinLevelIsErrorOrFatal(
+        final LogLevel minLevel) {
       final var errorOnlyAppender =
           new TelegramLogAppender(
-              gateway,
-              new TelegramLoggingProperties(LogLevel.ERROR, Duration.ofSeconds(60)),
-              Clock.systemUTC());
+              gateway, new TelegramLoggingProperties(minLevel, Duration.ofSeconds(60)), clock);
       errorOnlyAppender.start();
 
       errorOnlyAppender.doAppend(
           new LoggingEvent(
               Logger.class.getName(), LOGGER, Level.WARN, "Warning message", null, null));
+      errorOnlyAppender.doAppend(
+          new LoggingEvent(
+              Logger.class.getName(), LOGGER, Level.ERROR, "Error message", null, null));
 
-      verifyNoInteractions(gateway);
+      verify(gateway).sendMessage("[ERROR] org.sanmibuh.tedee.SampleLogger - Error message");
+      verify(gateway, times(1)).sendMessage(anyString());
       errorOnlyAppender.stop();
     }
   }
