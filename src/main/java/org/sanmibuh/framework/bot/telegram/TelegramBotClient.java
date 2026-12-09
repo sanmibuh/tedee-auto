@@ -77,7 +77,7 @@ final class TelegramBotClient implements TelegramBotGateway {
 
   @Override
   public void setMyCommands(final List<BotCommand> commands) {
-    // No-op
+    post("/setMyCommands", new SetMyCommandsRequest(commands));
   }
 
   private void post(final String path, final Object body) {
@@ -146,4 +146,6 @@ final class TelegramBotClient implements TelegramBotGateway {
       @JsonProperty("inline_keyboard") List<List<InlineButton>> inlineKeyboard) {}
 
   record AnswerCallbackQueryRequest(@JsonProperty("callback_query_id") String callbackQueryId) {}
+
+  record SetMyCommandsRequest(List<BotCommand> commands) {}
 }
