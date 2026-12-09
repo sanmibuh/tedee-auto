@@ -164,6 +164,41 @@ class TelegramLogAppenderTest {
     }
 
     @Test
+    void should_suppressAlertsFromSameTemplateWithinCooldown_whenArgumentsOrThrowableVary() {
+      sut.doAppend(
+          new LoggingEvent(
+              Logger.class.getName(),
+              LOGGER,
+              Level.WARN,
+              "Failed to handle update {}",
+              new IllegalStateException("Error 1"),
+              new Object[] {10L}));
+      sut.doAppend(
+          new LoggingEvent(
+              Logger.class.getName(),
+              LOGGER,
+              Level.WARN,
+              "Failed to handle update {}",
+              new IllegalStateException("Error 2"),
+              new Object[] {11L}));
+
+      verify(gateway, times(1)).sendMessage(anyString());
+    }
+
+    @Test
+    void should_evictOldestTrackedAlert_whenCacheExceedsCapacity() {
+      for (int i = 0; i < 257; i++) {
+        sut.doAppend(
+            new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "Alert " + i, null, null));
+      }
+
+      sut.doAppend(
+          new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "Alert 0", null, null));
+
+      verify(gateway, times(2)).sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Alert 0");
+    }
+
+    @Test
     void should_swallowException_whenGatewayFailsToSendMessage() {
       willThrow(new RuntimeException("Telegram unreachable"))
           .given(gateway)

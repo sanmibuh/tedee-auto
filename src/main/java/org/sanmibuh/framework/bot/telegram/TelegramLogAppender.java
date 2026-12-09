@@ -6,10 +6,11 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.context.SmartLifecycle;
@@ -18,10 +19,18 @@ import org.springframework.context.SmartLifecycle;
 public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
     implements SmartLifecycle {
 
+  private static final int MAX_TRACKED_ALERTS = 256;
+
   private final TelegramBotGateway gateway;
   private final TelegramLoggingProperties properties;
   private final Clock clock;
-  private final Map<String, Instant> nextAllowedAt = new ConcurrentHashMap<>();
+  private final Map<AlertKey, Instant> nextAllowedAt =
+      new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(final Map.Entry<AlertKey, Instant> eldest) {
+          return size() > MAX_TRACKED_ALERTS;
+        }
+      };
   private final ThreadLocal<Boolean> sending = ThreadLocal.withInitial(() -> false);
 
   @Override
@@ -49,10 +58,10 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
     if (sending.get() || !event.getLevel().isGreaterOrEqual(toLogbackLevel())) {
       return;
     }
-    final var message = format(event);
-    if (!tryAcquire(message)) {
+    if (!tryAcquire(event)) {
       return;
     }
+    final var message = format(event);
     sending.set(true);
     try {
       gateway.sendMessage(message);
@@ -68,13 +77,15 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
     return minLevel == LogLevel.FATAL ? Level.ERROR : Level.toLevel(minLevel.name());
   }
 
-  private boolean tryAcquire(final String message) {
+  private synchronized boolean tryAcquire(final ILoggingEvent event) {
     final var now = clock.instant();
-    final var allowedAt = nextAllowedAt.get(message);
-    if (allowedAt != null && now.isBefore(allowedAt)) {
+    nextAllowedAt.values().removeIf(allowedAt -> !now.isBefore(allowedAt));
+    final var key = new AlertKey(event.getLevel(), event.getLoggerName(), event.getMessage());
+    final var allowedAt = nextAllowedAt.get(key);
+    if (allowedAt != null) {
       return false;
     }
-    nextAllowedAt.put(message, now.plus(properties.cooldown()));
+    nextAllowedAt.put(key, now.plus(properties.cooldown()));
     return true;
   }
 
@@ -87,4 +98,6 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
             "%s%n%s: %s".formatted(header, throwable.getClassName(), throwable.getMessage()))
         .orElse(header);
   }
+
+  private record AlertKey(Level level, @Nullable String loggerName, @Nullable String template) {}
 }
