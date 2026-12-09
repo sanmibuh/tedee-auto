@@ -62,7 +62,12 @@ final class TelegramBotClient implements TelegramBotGateway {
   }
 
   private String truncate(final String text) {
-    return text.substring(0, Math.min(text.length(), MAX_MESSAGE_LENGTH));
+    final var limit = Math.min(text.length(), MAX_MESSAGE_LENGTH);
+    final var endIndex =
+        limit == MAX_MESSAGE_LENGTH && Character.isHighSurrogate(text.charAt(limit - 1))
+            ? limit - 1
+            : limit;
+    return text.substring(0, endIndex);
   }
 
   @Override
