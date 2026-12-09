@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.logging.LogLevel;
 import org.springframework.context.SmartLifecycle;
 
 @RequiredArgsConstructor
@@ -45,8 +46,7 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
 
   @Override
   protected void append(final ILoggingEvent event) {
-    if (sending.get()
-        || !event.getLevel().isGreaterOrEqual(Level.toLevel(properties.minLevel().name()))) {
+    if (sending.get() || !event.getLevel().isGreaterOrEqual(toLogbackLevel())) {
       return;
     }
     final var message = format(event);
@@ -61,6 +61,11 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
     } finally {
       sending.remove();
     }
+  }
+
+  private Level toLogbackLevel() {
+    final var minLevel = properties.minLevel();
+    return minLevel == LogLevel.FATAL ? Level.ERROR : Level.toLevel(minLevel.name());
   }
 
   private boolean tryAcquire(final String message) {
