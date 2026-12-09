@@ -29,6 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
 import org.sanmibuh.ddd.port.CommandBus;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotCommand;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
@@ -66,6 +67,7 @@ class TelegramBotClientTest {
   private static final String BASE_BOT_URL = "http://telegram.local/botbot-token";
   private static final String SEND_MESSAGE_URL = BASE_BOT_URL + "/sendMessage";
   private static final String ANSWER_CALLBACK_URL = BASE_BOT_URL + "/answerCallbackQuery";
+  private static final String SET_MY_COMMANDS_URL = BASE_BOT_URL + "/setMyCommands";
   private static final String GET_UPDATES_URL = BASE_BOT_URL + "/getUpdates?offset=10";
 
   @MockitoBean private CommandBus commandBus;
@@ -300,6 +302,36 @@ class TelegramBotClientTest {
   }
 
   @Nested
+  class SettingMyCommands {
+
+    @Test
+    void should_postCommands_whenSettingMyCommands() {
+      server
+          .expect(requestTo(SET_MY_COMMANDS_URL))
+          .andExpect(method(HttpMethod.POST))
+          .andExpect(
+              content()
+                  .json(
+                      """
+                      {
+                        "commands": [
+                          {
+                            "command": "schedule",
+                            "description": "Manage lock schedules"
+                          }
+                        ]
+                      }
+                      """,
+                      STRICT))
+          .andRespond(withNoContent());
+
+      sut.setMyCommands(List.of(new BotCommand("schedule", "Manage lock schedules")));
+
+      server.verify();
+    }
+  }
+
+  @Nested
   class ErrorHandlingAndRetries {
 
     @ParameterizedTest
@@ -361,7 +393,12 @@ class TelegramBotClientTest {
     ANSWER_CALLBACK(
         HttpMethod.POST,
         TelegramBotClientTest.ANSWER_CALLBACK_URL,
-        gateway -> gateway.answerCallbackQuery("cb-123"));
+        gateway -> gateway.answerCallbackQuery("cb-123")),
+    SET_MY_COMMANDS(
+        HttpMethod.POST,
+        TelegramBotClientTest.SET_MY_COMMANDS_URL,
+        gateway ->
+            gateway.setMyCommands(List.of(new BotCommand("schedule", "Manage lock schedules"))));
 
     private final HttpMethod method;
     private final String url;

@@ -21,6 +21,10 @@ public interface TelegramBotGateway {
 
   void answerCallbackQuery(String callbackQueryId);
 
+  void setMyCommands(List<BotCommand> commands);
+
+  record BotCommand(String command, String description) {}
+
   record InlineButton(String text, @JsonProperty("callback_data") String callbackData) {}
 
   record TelegramUpdates(long nextOffset, List<TelegramUpdate> updates) {}

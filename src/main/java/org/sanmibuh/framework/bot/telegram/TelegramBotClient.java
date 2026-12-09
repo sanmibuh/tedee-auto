@@ -75,6 +75,11 @@ final class TelegramBotClient implements TelegramBotGateway {
     post("/answerCallbackQuery", new AnswerCallbackQueryRequest(callbackQueryId));
   }
 
+  @Override
+  public void setMyCommands(final List<BotCommand> commands) {
+    // No-op
+  }
+
   private void post(final String path, final Object body) {
     try {
       client.post().uri(path).body(body).retrieve().toBodilessEntity();
