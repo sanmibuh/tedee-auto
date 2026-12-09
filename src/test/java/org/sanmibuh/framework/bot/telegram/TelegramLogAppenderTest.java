@@ -1,5 +1,6 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenCode;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
@@ -16,6 +17,9 @@ import ch.qos.logback.classic.spi.LoggingEvent;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import lombok.SneakyThrows;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
@@ -217,28 +221,22 @@ class TelegramLogAppenderTest {
     }
 
     @Test
+    @SneakyThrows
     void should_ignoreReentrantLogEventAndSendSubsequentEvent_whenGatewayLogsDuringSend() {
+      final var firstProcessed = new CountDownLatch(1);
       willAnswer(
               _ -> {
-                sut.append(
-                    new LoggingEvent(
-                        Logger.class.getName(),
-                        LOGGER,
-                        Level.ERROR,
-                        "Recursive error during HTTP call",
-                        null,
-                        null));
+                LOGGER.error("Recursive error during HTTP call");
+                firstProcessed.countDown();
                 return null;
               })
           .given(gateway)
           .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - First warning");
 
-      sut.append(
-          new LoggingEvent(
-              Logger.class.getName(), LOGGER, Level.WARN, "First warning", null, null));
-      sut.append(
-          new LoggingEvent(
-              Logger.class.getName(), LOGGER, Level.WARN, "Second warning", null, null));
+      LOGGER.warn("First warning");
+      then(firstProcessed.await(5, TimeUnit.SECONDS)).isTrue();
+      LOGGER.warn("Second warning");
+      sut.stop();
 
       verify(gateway, times(1))
           .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - First warning");
