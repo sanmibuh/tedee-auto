@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotRuntimeHintsTest.java
+  h_4840abb1b8d9a8 13,16,37-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d101e6a2aff06a38717dd678145ca6e163e30189",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
