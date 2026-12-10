@@ -1,0 +1,22 @@
+.github/scripts/liquibase-smoke-test.sh
+  h_4840abb1b8d9a8 5,18
+.github/scripts/native-smoke-test.sh
+  h_4840abb1b8d9a8 44
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 40
+README.md
+  h_4840abb1b8d9a8 186
+docker/liquibase/Dockerfile
+  h_4840abb1b8d9a8 15,17-18,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "165f4a49b9b655ae9f0b9d0194a9135c0b1685be",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
