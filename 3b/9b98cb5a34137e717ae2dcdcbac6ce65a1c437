@@ -1,0 +1,33 @@
+src/test/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeCallbackRegistrationTest.java
+  s_da994dfe10d985::t_dec661f7fe2bd3 17,54,85-91
+src/test/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/BridgeCallbackConfigurationTest.java
+  s_da994dfe10d985::t_afca35f7b6aca1 3,7,18-20,22-23,33,36,41,44-45,83,96-109,112-113
+src/test/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeCallbackCommandApiTest.java
+  s_0be19e0a477bae::t_104db6afc04082 4,10,16-21,40-66
+src/test/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeCallbackQueryApiTest.java
+  s_0be19e0a477bae::t_c1ce440b35a281 4,9,16-21,39-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3b9b98cb5a34137e717ae2dcdcbac6ce65a1c437",
+  "prompts": {},
+  "sessions": {
+    "s_0be19e0a477bae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9df2a716ffeaULws3IHiucw67",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    },
+    "s_da994dfe10d985": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e5cd9c3ffevuqxxB6w6vimL2",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
