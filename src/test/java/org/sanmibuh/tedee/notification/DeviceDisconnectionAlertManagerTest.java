@@ -109,5 +109,25 @@ class DeviceDisconnectionAlertManagerTest {
       verify(gateway).sendMessage(CONNECTED_MESSAGE);
       verify(taskScheduler, times(2)).schedule(any(Runnable.class), any(Instant.class));
     }
+
+    @Test
+    void should_doNothing_whenDeviceConnectsWithoutPriorOutage() {
+      sut.onConnected(DEVICE_KEY, CONNECTED_MESSAGE);
+
+      verifyNoInteractions(taskScheduler, gateway);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void should_notSendAlert_whenThresholdTaskRunsAfterReconnection() {
+      given(taskScheduler.schedule(taskCaptor.capture(), any(Instant.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+      sut.onDisconnected(DEVICE_KEY, DISCONNECTED_MESSAGE);
+      sut.onConnected(DEVICE_KEY, CONNECTED_MESSAGE);
+
+      taskCaptor.getValue().run();
+
+      verifyNoInteractions(gateway);
+    }
   }
 }
