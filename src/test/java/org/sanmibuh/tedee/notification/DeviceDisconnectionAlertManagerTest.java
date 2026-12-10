@@ -1,6 +1,9 @@
 package org.sanmibuh.tedee.notification;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -8,6 +11,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.concurrent.ScheduledFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -29,6 +33,7 @@ class DeviceDisconnectionAlertManagerTest {
 
   @Mock private TaskScheduler taskScheduler;
   @Mock private TelegramBotGateway gateway;
+  @Mock private ScheduledFuture<?> scheduledFuture;
 
   @Captor private ArgumentCaptor<Runnable> taskCaptor;
 
@@ -57,6 +62,18 @@ class DeviceDisconnectionAlertManagerTest {
       taskCaptor.getValue().run();
 
       verify(gateway).sendMessage(DISCONNECTED_MESSAGE);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void should_notScheduleDuplicateAlert_whenSameDeviceDisconnectsAgainDuringOutage() {
+      given(taskScheduler.schedule(any(Runnable.class), any(Instant.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+
+      sut.onDisconnected(DEVICE_KEY, DISCONNECTED_MESSAGE);
+      sut.onDisconnected(DEVICE_KEY, DISCONNECTED_MESSAGE);
+
+      verify(taskScheduler, times(1)).schedule(any(Runnable.class), any(Instant.class));
     }
   }
 }
