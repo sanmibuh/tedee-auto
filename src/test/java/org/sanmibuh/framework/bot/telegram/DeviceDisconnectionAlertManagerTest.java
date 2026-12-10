@@ -1,17 +1,29 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willAnswer;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import lombok.SneakyThrows;
+import org.assertj.core.api.BDDSoftAssertions;
+import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
+import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -23,7 +35,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.springframework.scheduling.TaskScheduler;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, SoftAssertionsExtension.class})
 class DeviceDisconnectionAlertManagerTest {
 
   private static final StubDeviceId DEVICE_ID = new StubDeviceId(42);
@@ -37,6 +49,8 @@ class DeviceDisconnectionAlertManagerTest {
   @Mock private ScheduledFuture<?> scheduledFuture;
 
   @Captor private ArgumentCaptor<Runnable> taskCaptor;
+
+  @InjectSoftAssertions private BDDSoftAssertions softly;
 
   private DeviceDisconnectionAlertManager sut;
 
@@ -128,6 +142,75 @@ class DeviceDisconnectionAlertManagerTest {
       taskCaptor.getValue().run();
 
       verifyNoInteractions(gateway);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void should_ignoreStaleThresholdTask_whenDeviceReconnectedAndDisconnectedAgain() {
+      given(taskScheduler.schedule(taskCaptor.capture(), any(Instant.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+      sut.onConnected(DEVICE_ID, CONNECTED_MESSAGE);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+
+      final var tasks = taskCaptor.getAllValues();
+      tasks.get(0).run();
+      verifyNoInteractions(gateway);
+
+      tasks.get(1).run();
+      verify(gateway, times(1)).sendMessage(DISCONNECTED_MESSAGE);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void should_notSendRecovery_whenAlertDeliveryFailsAndDeviceLaterReconnects() {
+      given(taskScheduler.schedule(taskCaptor.capture(), any(Instant.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+      willThrow(new RuntimeException("Telegram down"))
+          .given(gateway)
+          .sendMessage(DISCONNECTED_MESSAGE);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+
+      thenThrownBy(() -> taskCaptor.getValue().run()).isInstanceOf(RuntimeException.class);
+      sut.onConnected(DEVICE_ID, CONNECTED_MESSAGE);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+
+      verify(gateway, times(1)).sendMessage(DISCONNECTED_MESSAGE);
+      verifyNoMoreInteractions(gateway);
+      verify(taskScheduler, times(2)).schedule(any(Runnable.class), any(Instant.class));
+    }
+
+    @Test
+    @SneakyThrows
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void should_deliverRecoveryAfterEscalation_whenDeviceReconnectsWhileEscalationIsInFlight() {
+      given(taskScheduler.schedule(taskCaptor.capture(), any(Instant.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+      final var sendingStarted = new CountDownLatch(1);
+      final var allowSendToFinish = new CountDownLatch(1);
+      willAnswer(
+              _ -> {
+                sendingStarted.countDown();
+                allowSendToFinish.await(5, TimeUnit.SECONDS);
+                return null;
+              })
+          .given(gateway)
+          .sendMessage(DISCONNECTED_MESSAGE);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+
+      try (final var executor = Executors.newFixedThreadPool(2)) {
+        final var alertFuture = executor.submit(() -> taskCaptor.getValue().run());
+        softly.then(sendingStarted.await(5, TimeUnit.SECONDS)).isTrue();
+        final var reconnectFuture =
+            executor.submit(() -> sut.onConnected(DEVICE_ID, CONNECTED_MESSAGE));
+        allowSendToFinish.countDown();
+        alertFuture.get(5, TimeUnit.SECONDS);
+        reconnectFuture.get(5, TimeUnit.SECONDS);
+      }
+
+      final var order = inOrder(gateway);
+      order.verify(gateway).sendMessage(DISCONNECTED_MESSAGE);
+      order.verify(gateway).sendMessage(CONNECTED_MESSAGE);
     }
   }
 
