@@ -1,6 +1,5 @@
 package org.sanmibuh.framework.health;
 
-import org.jspecify.annotations.Nullable;
 import org.sanmibuh.framework.bot.telegram.TelegramBotConfiguration;
 import org.sanmibuh.framework.i18n.I18nAutoConfiguration;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
@@ -17,8 +16,8 @@ public class HealthAutoConfiguration {
 
   @Bean
   @ConditionalOnBean({HealthEndpoint.class, LocalizedMessages.class})
-  @Nullable HealthTelegramCommand healthTelegramCommand(
+  HealthTelegramCommand healthTelegramCommand(
       final HealthEndpoint healthEndpoint, final LocalizedMessages messages) {
-    return null;
+    return new HealthTelegramCommand(healthEndpoint, messages);
   }
 }

@@ -32,6 +32,7 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotGateway;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotProfile;
 import org.sanmibuh.framework.bot.telegram.TelegramBotPoller;
 import org.sanmibuh.framework.bot.telegram.TelegramLogAppender;
+import org.sanmibuh.framework.health.HealthTelegramCommand;
 import org.sanmibuh.framework.notifier.Notifier;
 import org.sanmibuh.framework.notifier.telegram.TelegramNotificationFailedException;
 import org.sanmibuh.framework.notifier.telegram.TelegramTemporarilyUnavailableException;
@@ -74,6 +75,8 @@ class TedeeAutomationApplicationTest {
 
   @Autowired private TelegramLogAppender telegramLogAppender;
 
+  @Autowired private HealthTelegramCommand healthTelegramCommand;
+
   @Autowired private TaskScheduler taskScheduler;
 
   @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
@@ -112,6 +115,11 @@ class TedeeAutomationApplicationTest {
   @Test
   void should_wireTelegramLogAppender_whenApplicationStarts() {
     then(telegramLogAppender).isNotNull();
+  }
+
+  @Test
+  void should_wireHealthTelegramCommand_whenApplicationStarts() {
+    then(healthTelegramCommand).isNotNull();
   }
 
   @Test
