@@ -1,0 +1,62 @@
+package org.sanmibuh.tedee.notification;
+
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway;
+import org.springframework.scheduling.TaskScheduler;
+
+@ExtendWith(MockitoExtension.class)
+class DeviceDisconnectionAlertManagerTest {
+
+  private static final String DEVICE_KEY = "lock:42";
+  private static final String DISCONNECTED_MESSAGE = "Lock Front door is disconnected";
+  private static final Instant NOW = Instant.parse("2026-01-15T10:00:00Z");
+  private static final Duration THRESHOLD = Duration.ofMinutes(5);
+
+  @Mock private TaskScheduler taskScheduler;
+  @Mock private TelegramBotGateway gateway;
+
+  @Captor private ArgumentCaptor<Runnable> taskCaptor;
+
+  private DeviceDisconnectionAlertManager sut;
+
+  @BeforeEach
+  void setUp() {
+    sut =
+        new DeviceDisconnectionAlertManager(
+            taskScheduler,
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            new DisconnectionProperties(THRESHOLD),
+            gateway);
+  }
+
+  @Nested
+  class DisconnectingDevice {
+
+    @Test
+    void should_scheduleAdminAlertAtThreshold_whenDeviceDisconnects() {
+      sut.onDisconnected(DEVICE_KEY, DISCONNECTED_MESSAGE);
+
+      verify(taskScheduler).schedule(taskCaptor.capture(), eq(NOW.plus(THRESHOLD)));
+      verifyNoInteractions(gateway);
+
+      taskCaptor.getValue().run();
+
+      verify(gateway).sendMessage(DISCONNECTED_MESSAGE);
+    }
+  }
+}
