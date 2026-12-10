@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.springframework.scheduling.TaskScheduler;
@@ -22,15 +23,26 @@ public final class DeviceDisconnectionAlertManager {
   }
 
   public void onConnected(final AggregateRootId<?> deviceId, final String message) {
+    final var failure = new AtomicReference<RuntimeException>();
     outages.computeIfPresent(
         deviceId,
         (_, state) -> {
           switch (state) {
             case OutageState.Pending(_, final var future) -> future.cancel(false);
-            case OutageState.Alerted() -> gateway.sendMessage(message);
+            case OutageState.Alerted() -> {
+              try {
+                gateway.sendMessage(message);
+              } catch (final RuntimeException exception) {
+                failure.set(exception);
+              }
+            }
           }
           return null;
         });
+    final var exception = failure.get();
+    if (exception != null) {
+      throw exception;
+    }
   }
 
   private OutageState.Pending scheduleAlert(
@@ -45,6 +57,7 @@ public final class DeviceDisconnectionAlertManager {
 
   private void sendAlert(
       final AggregateRootId<?> deviceId, final Object token, final String message) {
+    final var failure = new AtomicReference<RuntimeException>();
     outages.computeIfPresent(
         deviceId,
         (_, state) -> {
@@ -54,12 +67,16 @@ public final class DeviceDisconnectionAlertManager {
               gateway.sendMessage(message);
               return new OutageState.Alerted();
             } catch (final RuntimeException exception) {
-              outages.remove(deviceId, state);
-              throw exception;
+              failure.set(exception);
+              return null;
             }
           }
           return state;
         });
+    final var exception = failure.get();
+    if (exception != null) {
+      throw exception;
+    }
   }
 
   private sealed interface OutageState {
