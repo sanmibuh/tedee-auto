@@ -1,0 +1,20 @@
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/event/BridgeConnectedNotificationHandler.java
+  h_4840abb1b8d9a8 18
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/event/BridgeDisconnectedNotificationHandler.java
+  h_4840abb1b8d9a8 18
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockConnectedNotificationHandler.java
+  h_4840abb1b8d9a8 17-18
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockDisconnectedNotificationHandler.java
+  h_4840abb1b8d9a8 18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4eec87ddec7a175b5808b22abf2ec91fc59356df",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
