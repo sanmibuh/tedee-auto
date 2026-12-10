@@ -26,4 +26,8 @@ public final class DeviceDisconnectionAlertManager {
             taskScheduler.schedule(
                 () -> gateway.sendMessage(message), clock.instant().plus(properties.threshold())));
   }
+
+  public void onConnected(final String deviceKey, final String message) {
+    // No-op
+  }
 }

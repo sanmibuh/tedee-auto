@@ -28,6 +28,7 @@ class DeviceDisconnectionAlertManagerTest {
 
   private static final String DEVICE_KEY = "lock:42";
   private static final String DISCONNECTED_MESSAGE = "Lock Front door is disconnected";
+  private static final String CONNECTED_MESSAGE = "Lock Front door is connected";
   private static final Instant NOW = Instant.parse("2026-01-15T10:00:00Z");
   private static final Duration THRESHOLD = Duration.ofMinutes(5);
 
@@ -74,6 +75,23 @@ class DeviceDisconnectionAlertManagerTest {
       sut.onDisconnected(DEVICE_KEY, DISCONNECTED_MESSAGE);
 
       verify(taskScheduler, times(1)).schedule(any(Runnable.class), any(Instant.class));
+    }
+  }
+
+  @Nested
+  class ConnectingDevice {
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void should_cancelPendingAlertWithoutNotifying_whenDeviceReconnectsBeforeThreshold() {
+      given(taskScheduler.schedule(any(Runnable.class), any(Instant.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+      sut.onDisconnected(DEVICE_KEY, DISCONNECTED_MESSAGE);
+
+      sut.onConnected(DEVICE_KEY, CONNECTED_MESSAGE);
+
+      verify(scheduledFuture).cancel(false);
+      verifyNoInteractions(gateway);
     }
   }
 }
