@@ -1,0 +1,21 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/DeviceDisconnectionAlertManager.java
+  s_00cdee250ed50c::t_14bcb811e60c22 25-33,38-39,41-43,46-62,67
+src/main/resources/application.yml
+  s_00cdee250ed50c::t_96e127ba4ae915 26-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2d76e2617dd945242e588d92e3fb78c65dcf8e45",
+  "prompts": {},
+  "sessions": {
+    "s_00cdee250ed50c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_da0d28b13ffelRE3geqH5o07Rx",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
