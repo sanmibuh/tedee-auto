@@ -1,0 +1,16 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeLockStatusProjectionRepository.java
+  h_4840abb1b8d9a8 4-5,7,9,21-36
+src/main/java/org/sanmibuh/tedee/lock/application/GetAllLockStatusesHandler.java
+  h_4840abb1b8d9a8 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "84f53b63e54d2fca438f328287e73b0b52ba1d0e",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
