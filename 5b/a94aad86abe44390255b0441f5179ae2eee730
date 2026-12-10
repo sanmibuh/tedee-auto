@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/framework/notifier/telegram/TelegramGateway.java
+  s_0be19e0a477bae::t_d1f053b08d9230 5,8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5ba94aad86abe44390255b0441f5179ae2eee730",
+  "prompts": {},
+  "sessions": {
+    "s_0be19e0a477bae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9df2a716ffeaULws3IHiucw67",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
