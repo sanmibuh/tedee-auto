@@ -56,6 +56,12 @@ public final class HealthTelegramCommand implements TelegramCommand {
   }
 
   private static String statusKey(final Status status) {
-    return Status.UP.equals(status) ? "up" : "out_of_service";
+    if (Status.UP.equals(status)) {
+      return "up";
+    }
+    if (Status.OUT_OF_SERVICE.equals(status)) {
+      return "out_of_service";
+    }
+    return "down";
   }
 }
