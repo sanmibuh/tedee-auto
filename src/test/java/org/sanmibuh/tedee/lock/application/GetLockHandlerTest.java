@@ -9,21 +9,21 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.tedee.lock.projection.LockProjection;
-import org.sanmibuh.tedee.lock.projection.LockProjectionRepository;
+import org.sanmibuh.tedee.lock.projection.cron.LockCronProjection;
+import org.sanmibuh.tedee.lock.projection.cron.LockCronProjectionRepository;
 
 @ExtendWith(MockitoExtension.class)
 class GetLockHandlerTest {
 
   private static final int DEVICE_ID = 42;
 
-  @Mock LockProjectionRepository repository;
+  @Mock LockCronProjectionRepository repository;
 
   @InjectMocks GetLockHandler sut;
 
   @Test
-  void should_returnLockProjection_whenGettingLock() {
-    final var expected = new LockProjection(DEVICE_ID, "Front door", List.of("0 30 23 * * *"));
+  void should_returnLockCronProjection_whenGettingLock() {
+    final var expected = new LockCronProjection(DEVICE_ID, "Front door", List.of("0 30 23 * * *"));
     given(repository.get(DEVICE_ID)).willReturn(expected);
 
     final var actual = sut.handle(new GetLockQuery(DEVICE_ID));

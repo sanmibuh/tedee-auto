@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.lock.projection;
+package org.sanmibuh.tedee.lock.projection.schedule;
 
 import java.util.List;
 

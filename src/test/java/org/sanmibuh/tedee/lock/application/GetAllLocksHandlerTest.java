@@ -9,22 +9,22 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.tedee.lock.projection.LockProjection;
-import org.sanmibuh.tedee.lock.projection.LockProjectionRepository;
+import org.sanmibuh.tedee.lock.projection.cron.LockCronProjection;
+import org.sanmibuh.tedee.lock.projection.cron.LockCronProjectionRepository;
 
 @ExtendWith(MockitoExtension.class)
 class GetAllLocksHandlerTest {
 
-  @Mock LockProjectionRepository repository;
+  @Mock LockCronProjectionRepository repository;
 
   @InjectMocks GetAllLocksHandler sut;
 
   @Test
-  void should_returnAllLockProjections_whenGettingAllLocks() {
+  void should_returnAllLockCronProjections_whenGettingAllLocks() {
     final var expected =
         List.of(
-            new LockProjection(42, "Front door", List.of("0 30 23 * * *")),
-            new LockProjection(7, "Back door", List.of()));
+            new LockCronProjection(42, "Front door", List.of("0 30 23 * * *")),
+            new LockCronProjection(7, "Back door", List.of()));
     given(repository.findAll()).willReturn(expected);
 
     final var actual = sut.handle(new GetAllLocksQuery());
