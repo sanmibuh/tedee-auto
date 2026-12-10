@@ -14,6 +14,6 @@ public final class GetAllLockStatusesHandler
 
   @Override
   public List<LockStatusProjection> handle(final GetAllLockStatusesQuery query) {
-    return List.of();
+    return repository.findAll();
   }
 }
