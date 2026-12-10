@@ -1,0 +1,16 @@
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeBridgeGateway.java
+  h_4840abb1b8d9a8 19-23
+src/main/java/org/sanmibuh/tedee/bridge/domain/exception/BridgeOperationFailedException.java
+  h_4840abb1b8d9a8 7-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5fc85c662cb507fe103470751424cbed232e70ec",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
