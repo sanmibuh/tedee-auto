@@ -238,6 +238,36 @@ class TedeeAutomationApplicationTest {
             """);
   }
 
+  @Test
+  void should_exposeIntegrationMetricsThroughActuator_whenIntegrationsAreInvoked() {
+    given(bridgeGateway.getDetails())
+        .willReturn(new BridgeDetails().name("Bridge-8C14").isConnected(IsConnectedEnum.NUMBER_1));
+    willReturn(new BotProfile(123456L, "tedee_auto_bot")).given(telegramBotGateway).getMe();
+    get("/actuator/health/readiness");
+
+    final var metricsList = get("/actuator/metrics");
+    final var bridgeAttempts =
+        get(
+            "/actuator/metrics/sanmibuh.integration.attempts?tag=integration:tedee&tag=operation:getDetails");
+
+    softly.then(metricsList.statusCode()).isEqualTo(200);
+    softly
+        .then(metricsList.body())
+        .contains(
+            "sanmibuh.integration.attempts",
+            "sanmibuh.integration.retries",
+            "sanmibuh.integration.success",
+            "sanmibuh.integration.failures.transient",
+            "sanmibuh.integration.failures.permanent");
+    softly.then(bridgeAttempts.statusCode()).isEqualTo(200);
+    softly
+        .then(bridgeAttempts.body())
+        .contains(
+            """
+            "name":"sanmibuh.integration.attempts"\
+            """);
+  }
+
   @SneakyThrows
   private HttpResponse<String> get(final String path) {
     final var request =
