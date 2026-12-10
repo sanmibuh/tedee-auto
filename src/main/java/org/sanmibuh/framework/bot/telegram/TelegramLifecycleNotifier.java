@@ -11,6 +11,7 @@ import org.springframework.context.SmartLifecycle;
 public final class TelegramLifecycleNotifier implements SmartLifecycle {
 
   private static final String APPLICATION_STARTED_CODE = "application.started";
+  private static final String APPLICATION_STOPPING_CODE = "application.stopping";
 
   private final TelegramBotGateway gateway;
   private final LocalizedMessages messages;
@@ -28,7 +29,8 @@ public final class TelegramLifecycleNotifier implements SmartLifecycle {
 
   @Override
   public void stop() {
-    // No-op
+    running = false;
+    gateway.sendMessage(messages.get(APPLICATION_STOPPING_CODE));
   }
 
   @Override
