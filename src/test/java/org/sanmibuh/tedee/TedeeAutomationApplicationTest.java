@@ -2,8 +2,11 @@ package org.sanmibuh.tedee;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
+import com.tedee.bridge.client.model.BridgeDetails;
+import com.tedee.bridge.client.model.BridgeDetails.IsConnectedEnum;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -22,6 +25,7 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotCommandRegistrar;
 import org.sanmibuh.framework.bot.telegram.TelegramBotPoller;
 import org.sanmibuh.framework.bot.telegram.TelegramLogAppender;
 import org.sanmibuh.framework.notifier.Notifier;
+import org.sanmibuh.tedee.bridge.adapter.secondary.rest.BridgeGateway;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackCommandApi;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackQueryApi;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +68,8 @@ class TedeeAutomationApplicationTest {
   @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
   private CallbackCommandApi callbackCommandApi;
 
+  @MockitoBean private BridgeGateway bridgeGateway;
+
   @InjectSoftAssertions private BDDSoftAssertions softly;
 
   @Test
@@ -100,6 +106,8 @@ class TedeeAutomationApplicationTest {
   @Test
   @SneakyThrows
   void should_returnUp_whenApplicationStarts() {
+    given(bridgeGateway.getDetails())
+        .willReturn(new BridgeDetails().name("Bridge").isConnected(IsConnectedEnum.NUMBER_1));
     final var request =
         HttpRequest.newBuilder()
             .uri(URI.create("http://localhost:" + port + "/actuator/health"))

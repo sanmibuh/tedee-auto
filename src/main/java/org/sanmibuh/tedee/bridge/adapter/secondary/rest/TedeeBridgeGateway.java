@@ -11,6 +11,6 @@ final class TedeeBridgeGateway implements BridgeGateway {
 
   @Override
   public BridgeDetails getDetails() {
-    throw new UnsupportedOperationException();
+    return bridgeApi.getBridgeDetails();
   }
 }
