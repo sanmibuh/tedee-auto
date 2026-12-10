@@ -233,6 +233,60 @@ class DeviceDisconnectionAlertManagerTest {
       order.verify(gateway).sendMessage(DISCONNECTED_MESSAGE);
       order.verify(gateway).sendMessage(CONNECTED_MESSAGE);
     }
+
+    @Test
+    @SneakyThrows
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void
+        should_scheduleNewAlertAfterRecoveryFinishes_whenDeviceDisconnectsWhileRecoveryIsInFlight() {
+      given(taskScheduler.schedule(taskCaptor.capture(), any(Instant.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+      taskCaptor.getValue().run();
+      final var recoveryStarted = new CountDownLatch(1);
+      final var disconnectEntered = new CountDownLatch(1);
+      final var allowRecoveryToFinish = new CountDownLatch(1);
+      final var lookupDeviceId =
+          new AggregateRootId<Integer>() {
+            @Override
+            public Integer value() {
+              return DEVICE_ID.value();
+            }
+
+            @Override
+            public int hashCode() {
+              disconnectEntered.countDown();
+              return DEVICE_ID.hashCode();
+            }
+
+            @Override
+            public boolean equals(final Object obj) {
+              return DEVICE_ID.equals(obj);
+            }
+          };
+      willAnswer(
+              _ -> {
+                recoveryStarted.countDown();
+                allowRecoveryToFinish.await(5, TimeUnit.SECONDS);
+                return null;
+              })
+          .given(gateway)
+          .sendMessage(CONNECTED_MESSAGE);
+
+      try (final var executor = Executors.newFixedThreadPool(2)) {
+        final var reconnectFuture =
+            executor.submit(() -> sut.onConnected(DEVICE_ID, CONNECTED_MESSAGE));
+        softly.then(recoveryStarted.await(5, TimeUnit.SECONDS)).isTrue();
+        final var disconnectFuture =
+            executor.submit(() -> sut.onDisconnected(lookupDeviceId, DISCONNECTED_MESSAGE));
+        softly.then(disconnectEntered.await(5, TimeUnit.SECONDS)).isTrue();
+        allowRecoveryToFinish.countDown();
+        reconnectFuture.get(5, TimeUnit.SECONDS);
+        disconnectFuture.get(5, TimeUnit.SECONDS);
+      }
+
+      verify(taskScheduler, times(2)).schedule(any(Runnable.class), any(Instant.class));
+    }
   }
 
   private record StubDeviceId(Integer value) implements AggregateRootId<Integer> {}
