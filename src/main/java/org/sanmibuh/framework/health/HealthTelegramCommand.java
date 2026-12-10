@@ -9,17 +9,19 @@ import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
 @RequiredArgsConstructor
 public final class HealthTelegramCommand implements TelegramCommand {
 
+  private static final String COMMAND = "health";
+
   private final HealthEndpoint healthEndpoint;
   private final LocalizedMessages messages;
 
   @Override
   public String command() {
-    return "";
+    return COMMAND;
   }
 
   @Override
   public String description() {
-    return "";
+    return messages.get("health.command.description");
   }
 
   @Override
