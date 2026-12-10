@@ -1,0 +1,20 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotConfiguration.java
+  h_4840abb1b8d9a8 64-68
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramHealthIndicator.java
+  h_4840abb1b8d9a8 1-16
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotConfigurationTest.java
+  h_4840abb1b8d9a8 83-89
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramHealthIndicatorTest.java
+  h_4840abb1b8d9a8 1-258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "30b6c9eae4033d94ca9bc5dec3274b8238998684",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
