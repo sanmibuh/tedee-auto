@@ -1,0 +1,50 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockCronProjectionRepository.java
+  h_4840abb1b8d9a8 10-11,16,22,29,33,43
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockScheduleProjectionRepository.java
+  h_4840abb1b8d9a8 1-23
+src/main/java/org/sanmibuh/tedee/lock/application/GetAllLockSchedulesHandler.java
+  h_4840abb1b8d9a8 6-7,13,17
+src/main/java/org/sanmibuh/tedee/lock/application/GetAllLockSchedulesQuery.java
+  h_4840abb1b8d9a8 5
+src/main/java/org/sanmibuh/tedee/lock/application/GetAllLocksHandler.java
+  h_4840abb1b8d9a8 6-7,11,13,16
+src/main/java/org/sanmibuh/tedee/lock/application/GetAllLocksQuery.java
+  h_4840abb1b8d9a8 5,7
+src/main/java/org/sanmibuh/tedee/lock/application/GetLockHandler.java
+  h_4840abb1b8d9a8 5-6,9,11,14
+src/main/java/org/sanmibuh/tedee/lock/application/GetLockQuery.java
+  h_4840abb1b8d9a8 4,6
+src/main/java/org/sanmibuh/tedee/lock/projection/cron/LockCronProjection.java
+  h_4840abb1b8d9a8 1,5,7
+src/main/java/org/sanmibuh/tedee/lock/projection/cron/LockCronProjectionRepository.java
+  h_4840abb1b8d9a8 1,5,7,9
+src/main/java/org/sanmibuh/tedee/lock/projection/schedule/LockScheduleProjection.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/tedee/lock/projection/schedule/LockScheduleProjectionRepository.java
+  h_4840abb1b8d9a8 1-8
+src/test/java/org/sanmibuh/tedee/lock/adapter/primary/bot/ScheduleTelegramWizardTest.java
+  h_4840abb1b8d9a8 36,71-72,101,118,136,153,187
+src/test/java/org/sanmibuh/tedee/lock/adapter/primary/scheduler/LockScheduleInitializerTest.java
+  h_4840abb1b8d9a8 16
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockCronProjectionRepositoryTest.java
+  h_4840abb1b8d9a8 15,22-23,32,51-52,68-69,80
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockScheduleProjectionRepositoryTest.java
+  h_4840abb1b8d9a8 1-33
+src/test/java/org/sanmibuh/tedee/lock/application/GetAllLockSchedulesHandlerTest.java
+  h_4840abb1b8d9a8 12-13,18,28
+src/test/java/org/sanmibuh/tedee/lock/application/GetAllLocksHandlerTest.java
+  h_4840abb1b8d9a8 12-13,18,23,26-27
+src/test/java/org/sanmibuh/tedee/lock/application/GetLockHandlerTest.java
+  h_4840abb1b8d9a8 12-13,20,25-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "24d527ce9d81508c23325f1ae8246355801350d7",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
