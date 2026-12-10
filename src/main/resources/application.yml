@@ -23,8 +23,8 @@ spring:
   task:
     scheduling:
       pool:
-        # Keep dedicated threads for Telegram long-polling and disconnection alerts so lock-closing cron tasks are never delayed.
-        size: 3
+        # Keep dedicated threads for Telegram long-polling, disconnection alerts, and status summaries so lock-closing cron tasks are never delayed.
+        size: 4
   http:
     clients:
       connect-timeout: 5s
@@ -46,6 +46,8 @@ sanmibuh:
         multiplier: 2.0
         max-interval: 5000
   notification:
+    summary:
+      cron: ${NOTIFICATION_SUMMARY_CRON:}
     telegram:
       retry:
         # Retry transient Telegram API failures through the JDK-proxied TelegramGateway.

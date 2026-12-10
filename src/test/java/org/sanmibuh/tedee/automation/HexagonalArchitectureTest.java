@@ -6,8 +6,10 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.domain.JavaMember;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.domain.JavaParameterizedType;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -18,6 +20,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Entity;
 import java.util.Set;
+import org.immutables.value.Value;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.sanmibuh.ddd.domain.AggregateRoot;
@@ -221,6 +224,24 @@ class HexagonalArchitectureTest {
           .resideInAPackage("..domain..");
 
   @ArchTest
+  static final ArchRule should_resideInViewSubpackageWithMatchingRepository_whenInProjectionLayer =
+      classes()
+          .that()
+          .resideInAPackage("..projection..")
+          .and()
+          .areTopLevelClasses()
+          .should()
+          .resideInAPackage("..projection.(*)")
+          .andShould(beProjectionOrMatchingProjectionRepository());
+
+  @ArchTest
+  static final ArchRule should_populateAllAttributes_whenBuildingImmutableInProductionCode =
+      methods()
+          .that()
+          .areDeclaredInClassesThat(resideInProductionCode())
+          .should(populateAllImmutableAttributesWhenBuilding());
+
+  @ArchTest
   static final ArchRule should_assertHibernateSqlCount_whenRepositoryTest =
       methods()
           .that()
@@ -245,6 +266,121 @@ class HexagonalArchitectureTest {
           "java.lang.Character",
           "java.net.URI",
           "java.util.UUID");
+
+  private static ArchCondition<JavaClass> beProjectionOrMatchingProjectionRepository() {
+    return new ArchCondition<>(
+        "be a <Name>Projection record/@Value.Immutable interface or its <Name>ProjectionRepository") {
+      @Override
+      public void check(final JavaClass javaClass, final ConditionEvents events) {
+        if (javaClass.getSimpleName().startsWith("Immutable")
+            && javaClass.getSimpleName().endsWith("Projection")) {
+          return;
+        }
+        if (javaClass.getSimpleName().endsWith("Projection")
+            && (javaClass.isRecord()
+                || (javaClass.isInterface() && javaClass.isAnnotatedWith(Value.Immutable.class)))) {
+          final var repositorySimpleName = javaClass.getSimpleName() + "Repository";
+          if (!hasClassInSamePackage(javaClass, repositorySimpleName)) {
+            events.add(
+                SimpleConditionEvent.violated(
+                    javaClass,
+                    "%s is missing its companion %s.%s"
+                        .formatted(
+                            javaClass.getName(),
+                            javaClass.getPackageName(),
+                            repositorySimpleName)));
+          }
+          return;
+        }
+        if (javaClass.getSimpleName().endsWith("ProjectionRepository") && javaClass.isInterface()) {
+          final var projectionSimpleName =
+              javaClass
+                  .getSimpleName()
+                  .substring(0, javaClass.getSimpleName().length() - "Repository".length());
+          if (!hasClassInSamePackage(javaClass, projectionSimpleName)) {
+            events.add(
+                SimpleConditionEvent.violated(
+                    javaClass,
+                    "%s has no matching %s.%s"
+                        .formatted(
+                            javaClass.getName(),
+                            javaClass.getPackageName(),
+                            projectionSimpleName)));
+          }
+          return;
+        }
+        events.add(
+            SimpleConditionEvent.violated(
+                javaClass,
+                "%s in projection package must be a <Name>Projection record/@Value.Immutable interface or <Name>ProjectionRepository interface"
+                    .formatted(javaClass.getName())));
+      }
+    };
+  }
+
+  private static boolean hasClassInSamePackage(final JavaClass javaClass, final String simpleName) {
+    return javaClass.getPackage().getClasses().stream()
+        .anyMatch(candidate -> candidate.getSimpleName().equals(simpleName));
+  }
+
+  private static DescribedPredicate<JavaClass> resideInProductionCode() {
+    return new DescribedPredicate<>("reside in hand-written production code") {
+      @Override
+      public boolean test(final JavaClass javaClass) {
+        return !javaClass.getSimpleName().startsWith("Immutable")
+            && javaClass
+                .getSource()
+                .map(source -> !source.getUri().toString().contains("/test-classes/"))
+                .orElse(false);
+      }
+    };
+  }
+
+  private static ArchCondition<com.tngtech.archunit.core.domain.JavaMethod>
+      populateAllImmutableAttributesWhenBuilding() {
+    return new ArchCondition<>("populate all attributes when calling Immutable*.Builder.build()") {
+      @Override
+      public void check(
+          final com.tngtech.archunit.core.domain.JavaMethod method, final ConditionEvents events) {
+        final var calledTargetsByOwner =
+            method.getMethodCallsFromSelf().stream()
+                .collect(
+                    java.util.stream.Collectors.groupingBy(
+                        JavaAccess::getTargetOwner,
+                        java.util.stream.Collectors.mapping(
+                            call -> call.getTarget().getName(),
+                            java.util.stream.Collectors.toSet())));
+        calledTargetsByOwner.forEach((owner, calledMethodNames) -> {
+          if (!calledMethodNames.contains("build") || !owner.getSimpleName().equals("Builder")) {
+            return;
+          }
+          owner
+              .getEnclosingClass()
+              .filter(enclosing -> enclosing.getSimpleName().startsWith("Immutable"))
+              .flatMap(enclosing ->
+                  enclosing.getRawInterfaces().stream()
+                      .filter(iface -> iface.isAnnotatedWith(Value.Immutable.class))
+                      .findFirst())
+              .ifPresent(immutableType ->
+                  immutableType.getMethods().stream()
+                      .filter(attr ->
+                          !attr.getModifiers().contains(JavaModifier.STATIC)
+                              && attr.getRawParameterTypes().isEmpty())
+                      .map(JavaMember::getName)
+                      .filter(attrName -> !calledMethodNames.contains(attrName))
+                      .forEach(missingAttr ->
+                          events.add(
+                              SimpleConditionEvent.violated(
+                                  method,
+                                  "%s builds %s without setting attribute '%s'"
+                                      .formatted(
+                                          method.getFullName(),
+                                          immutableType.getSimpleName(),
+                                          missingAttr)))));
+        });
+      }
+    };
+  }
 
   private static DescribedPredicate<JavaClass> belongToRepositoryTest() {
     return new DescribedPredicate<>("belong to a @RepositoryTest class") {

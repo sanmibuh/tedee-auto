@@ -33,7 +33,7 @@ import org.sanmibuh.tedee.lock.application.GetAllLocksQuery;
 import org.sanmibuh.tedee.lock.application.GetLockQuery;
 import org.sanmibuh.tedee.lock.application.RemoveLockCronExpressionCommand;
 import org.sanmibuh.tedee.lock.application.UpdateLockCronExpressionCommand;
-import org.sanmibuh.tedee.lock.projection.LockProjection;
+import org.sanmibuh.tedee.lock.projection.cron.LockCronProjection;
 
 @ExtendWith({MockitoExtension.class, SoftAssertionsExtension.class})
 class ScheduleTelegramWizardTest {
@@ -68,8 +68,8 @@ class ScheduleTelegramWizardTest {
       given(queryBus.dispatch(new GetAllLocksQuery()))
           .willReturn(
               List.of(
-                  new LockProjection(10, "Front door", List.of()),
-                  new LockProjection(20, "Back door", List.of(CRON_22))));
+                  new LockCronProjection(10, "Front door", List.of()),
+                  new LockCronProjection(20, "Back door", List.of(CRON_22))));
 
       final var outcome = sut.onCommand();
 
@@ -98,7 +98,7 @@ class ScheduleTelegramWizardTest {
     @Test
     void should_returnCronMenuWithAddButton_whenLockIsSelected() {
       given(queryBus.dispatch(new GetLockQuery(10)))
-          .willReturn(new LockProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
+          .willReturn(new LockCronProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
 
       final var outcome = sut.onCallback("lock:10");
 
@@ -115,7 +115,7 @@ class ScheduleTelegramWizardTest {
     @Test
     void should_returnEditAndDeleteMenu_whenCronExpressionIsSelected() {
       given(queryBus.dispatch(new GetLockQuery(10)))
-          .willReturn(new LockProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
+          .willReturn(new LockCronProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
       sut.onCallback("lock:10");
 
       final var outcome = sut.onCallback("cron:10:" + CRON_22_KEY);
@@ -133,7 +133,7 @@ class ScheduleTelegramWizardTest {
     @Test
     void should_returnExecuteRemoveCommand_whenDeleteIsSelected() {
       given(queryBus.dispatch(new GetLockQuery(10)))
-          .willReturn(new LockProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
+          .willReturn(new LockCronProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
       sut.onCallback("lock:10");
       clearInvocations(queryBus);
 
@@ -150,7 +150,7 @@ class ScheduleTelegramWizardTest {
     @Test
     void should_resolveCronFromPersistedSchedules_whenCallbackArrivesAfterRestart() {
       given(queryBus.dispatch(new GetLockQuery(10)))
-          .willReturn(new LockProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
+          .willReturn(new LockCronProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
 
       final var outcome = sut.onCallback("del:10:" + CRON_22_KEY);
 
@@ -184,7 +184,7 @@ class ScheduleTelegramWizardTest {
     @Test
     void should_returnAwaitInputWithUpdateCommandBuilder_whenEditIsSelected() {
       given(queryBus.dispatch(new GetLockQuery(10)))
-          .willReturn(new LockProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
+          .willReturn(new LockCronProjection(10, "Front door", List.of(CRON_22, CRON_23_30)));
       sut.onCallback("lock:10");
 
       final var outcome = sut.onCallback("edit:10:" + CRON_22_KEY);

@@ -9,13 +9,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.tedee.lock.projection.LockProjectionRepository;
-import org.sanmibuh.tedee.lock.projection.LockScheduleProjection;
+import org.sanmibuh.tedee.lock.projection.schedule.LockScheduleProjection;
+import org.sanmibuh.tedee.lock.projection.schedule.LockScheduleProjectionRepository;
 
 @ExtendWith(MockitoExtension.class)
 class GetAllLockSchedulesHandlerTest {
 
-  @Mock LockProjectionRepository repository;
+  @Mock LockScheduleProjectionRepository repository;
 
   @InjectMocks GetAllLockSchedulesHandler sut;
 
@@ -25,7 +25,7 @@ class GetAllLockSchedulesHandlerTest {
         List.of(
             new LockScheduleProjection(42, List.of("0 30 23 * * *")),
             new LockScheduleProjection(7, List.of("0 0 22 * * MON-FRI", "0 30 23 * * *")));
-    given(repository.findAllSchedules()).willReturn(expected);
+    given(repository.findAll()).willReturn(expected);
 
     final var actual = sut.handle(new GetAllLockSchedulesQuery());
 

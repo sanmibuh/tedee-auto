@@ -13,7 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.sanmibuh.ddd.port.QueryBus;
 import org.sanmibuh.tedee.lock.adapter.LockScheduler;
 import org.sanmibuh.tedee.lock.application.GetAllLockSchedulesQuery;
-import org.sanmibuh.tedee.lock.projection.LockScheduleProjection;
+import org.sanmibuh.tedee.lock.projection.schedule.LockScheduleProjection;
 
 @ExtendWith(MockitoExtension.class)
 class LockScheduleInitializerTest {
