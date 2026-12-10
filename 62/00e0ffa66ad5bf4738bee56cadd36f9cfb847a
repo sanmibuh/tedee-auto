@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/framework/health/HealthTelegramCommand.java
+  s_a97a06cde0ba2f::t_73afec142d6fe6 3,6,15,32-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6200e0ffa66ad5bf4738bee56cadd36f9cfb847a",
+  "prompts": {},
+  "sessions": {
+    "s_a97a06cde0ba2f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e2104dbffeY8Vpc3PA0GbY7M",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
