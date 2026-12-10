@@ -1,11 +1,14 @@
 package org.sanmibuh.framework.health;
 
 import static org.assertj.core.api.BDDAssertions.then;
+import static org.sanmibuh.tedee.NotificationTestSupport.SPANISH;
 import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
@@ -14,6 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
 import org.springframework.boot.actuate.endpoint.SecurityContext;
 import org.springframework.boot.health.actuate.endpoint.AdditionalHealthEndpointPath;
@@ -153,6 +158,39 @@ class HealthTelegramCommandTest {
                   Tedee Bridge: ❌ Down
                   Telegram: ❌ Down\
                   """));
+    }
+  }
+
+  @Nested
+  class Localization {
+
+    static Stream<Locale> locales() {
+      return Stream.of(Locale.ENGLISH, SPANISH);
+    }
+
+    @ParameterizedTest
+    @MethodSource("locales")
+    void should_defineAllHealthMessages_whenLoadingLocalizedCatalog(final Locale locale) {
+      final var catalog = localizedMessages(locale);
+      final var codes =
+          List.of(
+              "health.command.description",
+              "health.summary.up",
+              "health.summary.out_of_service",
+              "health.summary.down",
+              "health.db.up",
+              "health.db.out_of_service",
+              "health.db.down",
+              "health.bridge.up",
+              "health.bridge.out_of_service",
+              "health.bridge.down",
+              "health.telegram.up",
+              "health.telegram.out_of_service",
+              "health.telegram.down");
+
+      for (final var code : codes) {
+        softly.then(catalog.get(code)).isNotBlank();
+      }
     }
   }
 }
