@@ -21,7 +21,7 @@ public final class DeviceDisconnectionAlertManager {
   private final Map<AggregateRootId<?>, OutageState> outages = new ConcurrentHashMap<>();
 
   public void onDisconnected(final AggregateRootId<?> deviceId, final String message) {
-    outages.computeIfAbsent(deviceId, key -> scheduleAlert(key, message));
+    outages.compute(deviceId, (key, state) -> state != null ? state : scheduleAlert(key, message));
   }
 
   public void onConnected(final AggregateRootId<?> deviceId, final String message) {
