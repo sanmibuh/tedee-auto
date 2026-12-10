@@ -1,0 +1,14 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramLifecycleNotifier.java
+  h_4840abb1b8d9a8 4-5,9,22-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "59e27d49fa20eb0092c1ce4f91115675fcb6b6af",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
