@@ -252,6 +252,41 @@ curl -fsS http://<host-lan-ip>:8080/actuator/health/liveness
 curl -fsS http://<host-lan-ip>:8080/actuator/health/readiness
 ```
 
+### 6. Integration metrics and suggested alerts
+
+Spring Boot Actuator exposes integration reliability counters under `/actuator/metrics`. Every outbound Tedee Bridge and Telegram call is instrumented with five counters:
+
+| Metric | Description |
+|--------|-------------|
+| `sanmibuh.integration.attempts` | Total outbound HTTP execution attempts (initial call plus any retries). |
+| `sanmibuh.integration.retries` | Number of retry executions triggered after a transient failure. |
+| `sanmibuh.integration.success` | Number of attempts that completed successfully. |
+| `sanmibuh.integration.failures.transient` | Number of attempts that failed with a transient error (`TransientIntegrationException`, such as network timeouts, HTTP 429/502/503/504, or Tedee Bridge BLE busy/disconnected states). |
+| `sanmibuh.integration.failures.permanent` | Number of attempts that failed with a non-retryable error (such as invalid credentials, bad requests, or unknown lock IDs). |
+
+All five counters use bounded tags (`integration` and `operation` only; secrets, URLs, device identifiers, and message bodies are never included):
+
+| `integration` tag | `operation` tag values |
+|-------------------|------------------------|
+| `tedee` | `lock`, `get`, `findAll`, `getDetails`, `getCallbacks`, `createCallback` |
+| `telegram` | `notify`, `getUpdates`, `sendMessage`, `answerCallbackQuery`, `setMyCommands`, `getMe` |
+
+Query a metric and filter by tag through the Actuator endpoint:
+
+```bash
+# List all registered metrics
+curl -fsS http://<host-lan-ip>:8080/actuator/metrics
+
+# Inspect Tedee lock attempts
+curl -fsS "http://<host-lan-ip>:8080/actuator/metrics/sanmibuh.integration.attempts?tag=integration:tedee&tag=operation:lock"
+```
+
+Suggested operational alerts:
+
+- **Permanent integration failure (`sanmibuh.integration.failures.permanent` increase > 0):** Alert immediately. Indicates a configuration or authentication problem (e.g. invalid `TEDEE_API_KEY`, invalid `TELEGRAM_BOT_TOKEN`, or an unknown lock ID) that retries will not resolve.
+- **Sustained transient failures (`sanmibuh.integration.failures.transient` increasing without matching `sanmibuh.integration.success`):** Warn when transient failures persist across multiple polling/retry cycles, indicating a prolonged Tedee Bridge, BLE, or Telegram outage.
+- **Elevated retry ratio (`sanmibuh.integration.retries` / `sanmibuh.integration.attempts`):** Warn when a high fraction of attempts require retries, signaling degraded local network or Bridge BLE link quality even if calls eventually succeed.
+
 ## Architecture
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for module design, data flow and key decisions.

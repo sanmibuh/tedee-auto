@@ -81,6 +81,10 @@ logging:
     dateformat: "yyyy-MM-dd HH:mm:ss.SSS,${sanmibuh.timezone}"
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics
   endpoint:
     health:
       probes:
