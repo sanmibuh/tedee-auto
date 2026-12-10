@@ -181,10 +181,9 @@ services:
   tedee-migrations:
     image: ghcr.io/sanmibuh/tedee-auto/tedee-automation-migrations:${TEDEE_VERSION:-latest}
     container_name: tedee-migrations
-    user: "65532:65532"
     restart: "no"
     volumes:
-      - /srv/tedee-auto/data:/data
+      - /srv/tedee-auto/data:/home/nonroot/data
 
   tedee-automation:
     image: ghcr.io/sanmibuh/tedee-auto/tedee-automation:${TEDEE_VERSION:-latest}
