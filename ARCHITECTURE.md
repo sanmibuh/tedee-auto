@@ -45,7 +45,7 @@ The H2 file format changes between major versions, so the application and migrat
 
 Actuator health probes are enabled with `show-details: always`: `/actuator/health/liveness` includes only `livenessState` so the process remains live during dependency outages (and is polled by `.github/scripts/native-smoke-test.sh`), while `/actuator/health/readiness` includes `readinessState`, `db`, `tedeeBridge`, and `telegram`. Dependency health indicators extend `IntegrationHealthIndicator` (`org.sanmibuh.framework.health`), mapping `TransientIntegrationException` to `OUT_OF_SERVICE` and permanent `IntegrationException` to `DOWN` (both HTTP 503).
 
-Runtime hints cover reflection needed by Jackson and configuration binding in the native image. The generated Bridge client remains an adapter collaborator, not a port.
+Virtual threads are enabled (`spring.threads.virtual.enabled: true`), so embedded Tomcat requests and `TaskScheduler` executions (`SimpleAsyncTaskScheduler`) run on lightweight virtual threads without a fixed platform-thread pool. Runtime hints cover reflection needed by Jackson and configuration binding in the native image. The generated Bridge client remains an adapter collaborator, not a port.
 
 Domain and application behavior is tested through use cases with real aggregates and mocked I/O ports. Adapter tests exercise their real collaborator boundary. Error Prone, NullAway, Spotless, ArchUnit, and JaCoCo run during `./mvnw verify`.
 
