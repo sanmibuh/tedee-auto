@@ -1,0 +1,16 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/LockView.java
+  h_4840abb1b8d9a8 3,6-16
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeLockGatewayTest.java
+  h_4840abb1b8d9a8 195-197,206-258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "79d9e8d093d9f21ba01754ef0d366dccebd3ad46",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
