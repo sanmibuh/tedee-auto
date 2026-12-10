@@ -1,7 +1,6 @@
 package org.sanmibuh.framework.bot.telegram;
 
 import static org.assertj.core.api.BDDAssertions.then;
-import static org.assertj.core.api.BDDAssertions.thenCode;
 import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
@@ -54,7 +53,8 @@ class TelegramBotCommandRegistrarTest {
     final var sut = new TelegramBotCommandRegistrar(gateway, List.of(command));
 
     try (final var logCaptor = LogCaptor.forClass(TelegramBotCommandRegistrar.class)) {
-      thenCode(sut::afterSingletonsInstantiated).doesNotThrowAnyException();
+      sut.afterSingletonsInstantiated();
+
       then(logCaptor.getWarnLogs())
           .singleElement(STRING)
           .contains("Failed to register Telegram bot commands");
