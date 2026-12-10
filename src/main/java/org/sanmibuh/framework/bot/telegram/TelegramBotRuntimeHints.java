@@ -2,6 +2,7 @@ package org.sanmibuh.framework.bot.telegram;
 
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.AnswerCallbackQueryRequest;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.GetMeResponse;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SendMessageRequest;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SetMyCommandsRequest;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.UpdatesResponse;
@@ -26,7 +27,8 @@ final class TelegramBotRuntimeHints implements RuntimeHintsRegistrar {
         InlineButton.class,
         AnswerCallbackQueryRequest.class,
         SetMyCommandsRequest.class,
-        BotCommand.class);
+        BotCommand.class,
+        GetMeResponse.class);
     hints
         .reflection()
         .registerType(
