@@ -80,6 +80,11 @@ final class TelegramBotClient implements TelegramBotGateway {
     post("/setMyCommands", new SetMyCommandsRequest(commands));
   }
 
+  @Override
+  public BotProfile getMe() {
+    throw new UnsupportedOperationException();
+  }
+
   private void post(final String path, final Object body) {
     try {
       client.post().uri(path).body(body).retrieve().toBodilessEntity();
@@ -148,4 +153,6 @@ final class TelegramBotClient implements TelegramBotGateway {
   record AnswerCallbackQueryRequest(@JsonProperty("callback_query_id") String callbackQueryId) {}
 
   record SetMyCommandsRequest(List<BotCommand> commands) {}
+
+  record GetMeResponse(boolean ok, @Nullable BotProfile result) {}
 }
