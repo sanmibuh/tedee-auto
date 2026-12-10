@@ -73,6 +73,24 @@ class TelegramLifecycleNotifierTest {
       softly.then(sut.isRunning()).isFalse();
       verify(gateway).sendMessage("🔴 Application shutting down");
     }
+
+    @Test
+    void should_logWarningWithoutFailingShutdown_whenShutdownNotificationFails() {
+      sut.start();
+      willThrow(new StubIntegrationException("Telegram down"))
+          .given(gateway)
+          .sendMessage("🔴 Application shutting down");
+
+      try (final var logCaptor = LogCaptor.forClass(TelegramLifecycleNotifier.class)) {
+        sut.stop();
+
+        softly.then(sut.isRunning()).isFalse();
+        softly
+            .then(logCaptor.getWarnLogs())
+            .singleElement(STRING)
+            .contains("Failed to send Telegram shutdown notification");
+      }
+    }
   }
 
   private static final class StubIntegrationException extends IntegrationException {
