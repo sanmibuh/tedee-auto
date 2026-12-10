@@ -1,0 +1,16 @@
+src/main/java/org/sanmibuh/tedee/notification/DeviceDisconnectionAlertManager.java
+  h_4840abb1b8d9a8 1-21
+src/test/java/org/sanmibuh/tedee/notification/DeviceDisconnectionAlertManagerTest.java
+  h_4840abb1b8d9a8 1-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b9c60d79784e8a103805ec83e6805adf49f7baf3",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
