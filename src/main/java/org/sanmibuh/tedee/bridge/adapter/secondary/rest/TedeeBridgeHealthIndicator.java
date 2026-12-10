@@ -15,7 +15,8 @@ final class TedeeBridgeHealthIndicator implements HealthIndicator {
   public Health health() {
     final var details = bridgeGateway.getDetails();
     final var connected = details.getIsConnected() == IsConnectedEnum.NUMBER_1;
-    final var builder = Health.up().withDetail("connected", connected);
+    final var builder =
+        (connected ? Health.up() : Health.outOfService()).withDetail("connected", connected);
     if (StringUtils.hasText(details.getName())) {
       builder.withDetail("name", details.getName());
     }
