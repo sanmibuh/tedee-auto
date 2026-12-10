@@ -20,11 +20,9 @@ spring:
   aop:
     # Use JDK dynamic proxies so retry advice targets the LockGateway interface and TedeeLockGateway stays final.
     proxy-target-class: false
-  task:
-    scheduling:
-      pool:
-        # Keep dedicated threads for Telegram long-polling, disconnection alerts, and status summaries so lock-closing cron tasks are never delayed.
-        size: 4
+  threads:
+    virtual:
+      enabled: true
   http:
     clients:
       connect-timeout: 5s
