@@ -4,12 +4,12 @@ import static org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration.EVENTS_PA
 
 import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
+import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.tedee.bridge.application.AddBridgeCallbackCommand;
 import org.sanmibuh.tedee.server.ServerProperties;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @Slf4j
@@ -38,7 +38,7 @@ final class TedeeCallbackRegistration implements SmartLifecycle {
   private void registerCallback() {
     try {
       commandBus.dispatch(new AddBridgeCallbackCommand(callbackUrl));
-    } catch (final RestClientException exception) {
+    } catch (final IntegrationException exception) {
       log.warn("Could not register callback {} on the Tedee Bridge", callbackUrl, exception);
     }
   }
