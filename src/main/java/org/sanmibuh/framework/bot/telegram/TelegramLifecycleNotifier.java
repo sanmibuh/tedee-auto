@@ -1,9 +1,12 @@
 package org.sanmibuh.framework.bot.telegram;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.springframework.context.SmartLifecycle;
 
+@Slf4j
 @RequiredArgsConstructor
 public final class TelegramLifecycleNotifier implements SmartLifecycle {
 
@@ -16,7 +19,11 @@ public final class TelegramLifecycleNotifier implements SmartLifecycle {
   @Override
   public void start() {
     running = true;
-    gateway.sendMessage(messages.get(APPLICATION_STARTED_CODE));
+    try {
+      gateway.sendMessage(messages.get(APPLICATION_STARTED_CODE));
+    } catch (final IntegrationException exception) {
+      log.warn("Failed to send Telegram startup notification", exception);
+    }
   }
 
   @Override
