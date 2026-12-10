@@ -30,7 +30,11 @@ public final class TelegramLifecycleNotifier implements SmartLifecycle {
   @Override
   public void stop() {
     running = false;
-    gateway.sendMessage(messages.get(APPLICATION_STOPPING_CODE));
+    try {
+      gateway.sendMessage(messages.get(APPLICATION_STOPPING_CODE));
+    } catch (final IntegrationException exception) {
+      log.warn("Failed to send Telegram shutdown notification", exception);
+    }
   }
 
   @Override
