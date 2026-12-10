@@ -262,6 +262,16 @@ class HexagonalArchitectureTest {
               .areAnnotatedWith(MonitoredIntegration.class)
               .should(haveUniqueMethodNamesPerIntegration());
 
+  @ArchTest
+  static final ArchRule should_forbidTedeeDependencies_whenInDddOrFrameworkPackage =
+      noClasses()
+          .that(resideInProductionCode())
+          .and()
+          .resideInAnyPackage("org.sanmibuh.ddd..", "org.sanmibuh.framework..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("org.sanmibuh.tedee..");
+
   private static final Set<String> ALLOWED_SCALAR_PACKAGES = Set.of("java.time", "java.math");
   private static final Set<String> ALLOWED_SCALAR_TYPES =
       Set.of(

@@ -80,6 +80,24 @@ Steps:
 
 ---
 
+### 🧠 RETROSPECTIVE — Continuous improvement after completion
+
+Trigger this phase once **all** RED → GREEN → REFACTOR steps for the task are committed and `./mvnw verify` + `make pitest` pass:
+
+1. Explicitly announce to the developer that the implementation of the task/issue is complete.
+2. Review all developer feedback, corrections, and design refinements from the session to determine whether any project rules (`AGENTS.md`), skills (`.opencode/skills/**`), or ArchUnit tests should be added or refined so the lesson is preserved permanently.
+3. If no rule updates are needed, state that briefly and finish.
+4. If updates are needed, apply them as a clean, separate change, run `make format` (and `./mvnw test` if tests changed), and **STOP** with a suggested commit message:
+
+   **Suggested commit:**
+   ```text
+   chore(agents): <describe the guideline or skill improvement>
+   ```
+
+   Waiting for your review and commit.
+
+---
+
 ## Pattern detection rule
 
 After each GREEN step, scan for repeated structural patterns (e.g., same boilerplate in multiple tests, same conditional block in multiple classes, same mapping logic). If the **same pattern appears 3+ times**, insert a REFACTOR step before the next RED step.
