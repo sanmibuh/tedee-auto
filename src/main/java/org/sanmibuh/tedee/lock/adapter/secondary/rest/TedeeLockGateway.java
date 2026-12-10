@@ -12,6 +12,7 @@ import org.sanmibuh.tedee.lock.domain.exception.LockOperationFailedException;
 import org.sanmibuh.tedee.lock.domain.exception.LockTemporarilyUnavailableException;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
+import org.sanmibuh.tedee.rest.TedeeRestExceptionTranslator;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClientException;
@@ -64,10 +65,8 @@ final class TedeeLockGateway implements LockGateway {
   }
 
   private RuntimeException translateException(final RestClientException exception) {
-    return switch (exception) {
-      case RestClientResponseException response -> translateResponse(response);
-      default -> new LockTemporarilyUnavailableException(exception);
-    };
+    return TedeeRestExceptionTranslator.translate(
+        exception, LockTemporarilyUnavailableException::new, LockOperationFailedException::new);
   }
 
   private RuntimeException translateException(
@@ -77,18 +76,5 @@ final class TedeeLockGateway implements LockGateway {
       return new AggregateNotFoundException(lockId);
     }
     return translateException(exception);
-  }
-
-  private RuntimeException translateResponse(final RestClientResponseException exception) {
-    return switch (HttpStatus.resolve(exception.getStatusCode().value())) {
-      case METHOD_NOT_ALLOWED,
-          NOT_ACCEPTABLE,
-          CONFLICT,
-          BAD_GATEWAY,
-          SERVICE_UNAVAILABLE,
-          GATEWAY_TIMEOUT ->
-          new LockTemporarilyUnavailableException(exception);
-      case null, default -> new LockOperationFailedException(exception);
-    };
   }
 }
