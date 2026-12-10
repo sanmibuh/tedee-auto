@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/framework/health/HealthTelegramCommand.java
+  h_4840abb1b8d9a8 59-65
+src/main/resources/messages.properties
+  h_4840abb1b8d9a8 51,54,57,60
+src/main/resources/messages_es.properties
+  h_4840abb1b8d9a8 51,54,57,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ca73a9cab3c9fa54d35675ac7fedf1d87c969eca",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
