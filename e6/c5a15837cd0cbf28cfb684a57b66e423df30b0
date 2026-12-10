@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/scheduler/DailyStatusSummaryScheduler.java
+  s_042345555b090b::t_e6a9ee87f73411 6,44,53-72,81,86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e6c5a15837cd0cbf28cfb684a57b66e423df30b0",
+  "prompts": {},
+  "sessions": {
+    "s_042345555b090b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_da05f9fb9ffe7M60Mml1z9kkuz",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
