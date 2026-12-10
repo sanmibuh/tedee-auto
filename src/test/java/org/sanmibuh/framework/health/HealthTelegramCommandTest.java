@@ -135,5 +135,24 @@ class HealthTelegramCommandTest {
                   Telegram: ⚠️ Temporarily unavailable\
                   """));
     }
+
+    @Test
+    void should_returnUnhealthySummary_whenDependenciesAreDown() {
+      registry.registerContributor("db", (HealthIndicator) () -> Health.down().build());
+      registry.registerContributor("tedeeBridge", (HealthIndicator) () -> Health.down().build());
+      registry.registerContributor("telegram", (HealthIndicator) () -> Health.down().build());
+
+      final var outcome = sut.onCommand();
+
+      then(outcome)
+          .isEqualTo(
+              new Reply(
+                  """
+                  🩺 Service health: ❌ Unhealthy
+                  Database: ❌ Down
+                  Tedee Bridge: ❌ Down
+                  Telegram: ❌ Down\
+                  """));
+    }
   }
 }
