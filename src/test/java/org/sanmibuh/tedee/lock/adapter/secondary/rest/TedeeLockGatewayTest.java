@@ -192,7 +192,9 @@ class TedeeLockGatewayTest {
                   {
                     "id": %d,
                     "name": "Front door",
-                    "state": 6
+                    "state": 6,
+                    "isConnected": 1,
+                    "batteryLevel": 90
                   }
                   """
                       .formatted(DEVICE_ID),
@@ -201,7 +203,59 @@ class TedeeLockGatewayTest {
       final var lock = sut.get(new LockId(DEVICE_ID));
 
       server.verify();
-      then(lock).isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED));
+      then(lock).isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED, true, 90));
+    }
+
+    @Test
+    void should_returnDisconnectedLockView_whenBridgeReportsDisconnectedLock() {
+      server
+          .expect(requestTo(LOCK_DETAILS_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(
+              withSuccess(
+                  """
+                  {
+                    "id": %d,
+                    "name": "Front door",
+                    "state": 6,
+                    "isConnected": 0,
+                    "batteryLevel": 0
+                  }
+                  """
+                      .formatted(DEVICE_ID),
+                  MediaType.APPLICATION_JSON));
+
+      final var lock = sut.get(new LockId(DEVICE_ID));
+
+      server.verify();
+      then(lock).isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED, false, 0));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 101, 255})
+    void should_returnNullBatteryLevel_whenBridgeReportsUnknownOrOutOfRangeBatteryLevel(
+        final int batteryLevel) {
+      server
+          .expect(requestTo(LOCK_DETAILS_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(
+              withSuccess(
+                  """
+                  {
+                    "id": %d,
+                    "name": "Front door",
+                    "state": 6,
+                    "isConnected": 1,
+                    "batteryLevel": %d
+                  }
+                  """
+                      .formatted(DEVICE_ID, batteryLevel),
+                  MediaType.APPLICATION_JSON));
+
+      final var lock = sut.get(new LockId(DEVICE_ID));
+
+      server.verify();
+      then(lock).isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED, true, null));
     }
 
     @ParameterizedTest
