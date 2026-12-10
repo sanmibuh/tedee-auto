@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.AnswerCallbackQueryRequest;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.CallbackQueryPayload;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.ChatPayload;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.GetMeResponse;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.InlineKeyboardMarkup;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.MessagePayload;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SendMessageRequest;
@@ -14,6 +15,7 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SetMyCommandsReques
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.UpdatePayload;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.UpdatesResponse;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotCommand;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotProfile;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
@@ -36,7 +38,9 @@ class TelegramBotRuntimeHintsTest {
         InlineButton.class,
         AnswerCallbackQueryRequest.class,
         SetMyCommandsRequest.class,
-        BotCommand.class
+        BotCommand.class,
+        GetMeResponse.class,
+        BotProfile.class
       })
   void should_registerTelegramBotPayloadsForBinding_whenCalled(final Class<?> type) {
     final var hints = new RuntimeHints();
