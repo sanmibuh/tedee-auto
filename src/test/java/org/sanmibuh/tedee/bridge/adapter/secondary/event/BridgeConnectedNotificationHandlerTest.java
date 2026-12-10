@@ -8,21 +8,21 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.framework.notifier.Notifier;
 import org.sanmibuh.tedee.bridge.domain.event.BridgeConnected;
+import org.sanmibuh.tedee.notification.DeviceDisconnectionAlertManager;
 
 @ExtendWith(MockitoExtension.class)
 class BridgeConnectedNotificationHandlerTest {
 
-  @Mock Notifier notifier;
+  @Mock DeviceDisconnectionAlertManager alertManager;
 
   @Test
-  void should_notifyConnectedMessage_whenBridgeConnects() {
+  void should_resolveDisconnectionAlert_whenBridgeConnects() {
     final var sut =
-        new BridgeConnectedNotificationHandler(notifier, localizedMessages(Locale.ENGLISH));
+        new BridgeConnectedNotificationHandler(alertManager, localizedMessages(Locale.ENGLISH));
 
     sut.handle(new BridgeConnected());
 
-    then(notifier).should().notify("Bridge is connected");
+    then(alertManager).should().onConnected("bridge", "Bridge is connected");
   }
 }

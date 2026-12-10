@@ -3,17 +3,17 @@ package org.sanmibuh.tedee.lock.adapter.secondary.event;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
-import org.sanmibuh.framework.notifier.Notifier;
 import org.sanmibuh.tedee.lock.domain.event.LockConnected;
+import org.sanmibuh.tedee.notification.DeviceDisconnectionAlertManager;
 
 @RequiredArgsConstructor
 public final class LockConnectedNotificationHandler implements DomainEventHandler<LockConnected> {
 
-  private final Notifier notifier;
+  private final DeviceDisconnectionAlertManager alertManager;
   private final LocalizedMessages messages;
 
   @Override
   public void handle(final LockConnected event) {
-    notifier.notify(messages.get("lock.connected", event.name()));
+    // No-op
   }
 }
