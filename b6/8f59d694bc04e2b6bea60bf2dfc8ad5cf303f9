@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramHealthIndicator.java
+  h_4840abb1b8d9a8 4,9,14-18,20
+src/main/java/org/sanmibuh/framework/health/IntegrationHealthIndicator.java
+  h_4840abb1b8d9a8 1-22
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeBridgeHealthIndicator.java
+  h_4840abb1b8d9a8 5,10,15-21,23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b68f59d694bc04e2b6bea60bf2dfc8ad5cf303f9",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
