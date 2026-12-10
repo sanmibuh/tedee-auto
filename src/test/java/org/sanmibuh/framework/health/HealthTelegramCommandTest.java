@@ -3,7 +3,6 @@ package org.sanmibuh.framework.health;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
-import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -80,7 +79,7 @@ class HealthTelegramCommandTest {
             registry,
             null,
             HealthEndpointGroups.of(readinessGroup, Map.of("readiness", readinessGroup)),
-            Duration.ZERO);
+            null);
     sut = new HealthTelegramCommand(healthEndpoint, localizedMessages(Locale.ENGLISH));
   }
 
