@@ -1,0 +1,14 @@
+README.md
+  h_4840abb1b8d9a8 164,168,174-175,177,180-181,183,186-187,189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7f996732f1e5575965622da9a10c13874089ac2c",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
