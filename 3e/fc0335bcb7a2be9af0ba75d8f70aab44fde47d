@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/tedee/TedeeAutomationApplicationTest.java
+  s_da994dfe10d985::t_5ae49da13ed079 207-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3efc0335bcb7a2be9af0ba75d8f70aab44fde47d",
+  "prompts": {},
+  "sessions": {
+    "s_da994dfe10d985": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e5cd9c3ffevuqxxB6w6vimL2",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
