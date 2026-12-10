@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/framework/health/HealthAutoConfigurationTest.java
+  s_a97a06cde0ba2f::t_47734796b05819 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2205ef1708969b1ef3f0d14d6ffcee6e50e84140",
+  "prompts": {},
+  "sessions": {
+    "s_a97a06cde0ba2f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e2104dbffeY8Vpc3PA0GbY7M",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
