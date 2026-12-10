@@ -64,6 +64,8 @@ class TelegramHealthIndicatorTest {
 
   @MockitoBean private TaskScheduler taskScheduler;
 
+  @MockitoBean private TelegramLifecycleNotifier telegramLifecycleNotifier;
+
   @Autowired private TelegramHealthIndicator sut;
 
   @Autowired private MockRestServiceServer server;

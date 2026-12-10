@@ -100,4 +100,13 @@ class TelegramBotConfigurationTest {
 
     then(indicator).isNotNull();
   }
+
+  @Test
+  void should_createTelegramLifecycleNotifier_whenConfigured() {
+    final var notifier =
+        sut.telegramLifecycleNotifier(
+            mock(TelegramBotGateway.class), localizedMessages(Locale.ENGLISH));
+
+    then(notifier).isNotNull();
+  }
 }

@@ -77,4 +77,10 @@ public class TelegramBotConfiguration {
   TelegramHealthIndicator telegramHealthIndicator(final TelegramBotGateway gateway) {
     return new TelegramHealthIndicator(gateway);
   }
+
+  @Bean
+  TelegramLifecycleNotifier telegramLifecycleNotifier(
+      final TelegramBotGateway gateway, final LocalizedMessages messages) {
+    return new TelegramLifecycleNotifier(gateway, messages);
+  }
 }

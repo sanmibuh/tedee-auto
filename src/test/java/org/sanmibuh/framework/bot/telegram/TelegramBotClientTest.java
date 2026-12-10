@@ -81,6 +81,8 @@ class TelegramBotClientTest {
 
   @MockitoBean private TaskScheduler taskScheduler;
 
+  @MockitoBean private TelegramLifecycleNotifier telegramLifecycleNotifier;
+
   @Autowired private TelegramBotGateway sut;
 
   @Autowired private MockRestServiceServer server;
