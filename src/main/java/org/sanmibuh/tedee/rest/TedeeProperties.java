@@ -17,6 +17,8 @@ public record TedeeProperties(
     @NotBlank String callbackSecret,
     @Valid @NotNull RetryProperties retry) {
 
+  public static final String INTEGRATION = "tedee";
+
   @AssertTrue(message = "baseUrl must be an absolute URL with a host")
   boolean isBaseUrlValid() {
     return baseUrl.isAbsolute() && baseUrl.getHost() != null;

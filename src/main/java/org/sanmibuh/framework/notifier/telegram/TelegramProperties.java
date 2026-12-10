@@ -12,5 +12,5 @@ public record TelegramProperties(
     @NotBlank String chatId,
     @NotBlank String adminChatId) {
 
-  public static final String TELEGRAM_INTEGRATION = "telegram";
+  public static final String INTEGRATION = "telegram";
 }

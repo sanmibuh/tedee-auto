@@ -4,7 +4,6 @@ import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.sanmibuh.framework.observability.IntegrationMetricsAssert.thenIntegrationMetrics;
-import static org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration.TEDEE_INTEGRATION;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -35,6 +34,7 @@ import org.sanmibuh.tedee.lock.domain.exception.LockTemporarilyUnavailableExcept
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
 import org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration;
+import org.sanmibuh.tedee.rest.TedeeProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
 import org.springframework.context.annotation.Import;
@@ -120,7 +120,7 @@ class TedeeLockGatewayTest {
       sut.lock(new LockId(DEVICE_ID));
 
       server.verify();
-      thenIntegrationMetrics(meterRegistry, TEDEE_INTEGRATION, "lock")
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "lock")
           .hasAttempts(1)
           .hasRetries(0)
           .hasSuccesses(1)
@@ -153,7 +153,7 @@ class TedeeLockGatewayTest {
       thenThrownBy(() -> sut.lock(new LockId(DEVICE_ID))).isInstanceOf(expectedException);
 
       server.verify();
-      thenIntegrationMetrics(meterRegistry, TEDEE_INTEGRATION, "lock")
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "lock")
           .hasAttempts(1)
           .hasRetries(0)
           .hasSuccesses(0)
@@ -174,7 +174,7 @@ class TedeeLockGatewayTest {
           .isInstanceOf(LockTemporarilyUnavailableException.class);
 
       server.verify();
-      thenIntegrationMetrics(meterRegistry, TEDEE_INTEGRATION, "lock")
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "lock")
           .hasAttempts(EXPECTED_ATTEMPTS)
           .hasRetries(MAX_RETRIES)
           .hasSuccesses(0)
@@ -193,7 +193,7 @@ class TedeeLockGatewayTest {
           .isInstanceOf(LockTemporarilyUnavailableException.class);
 
       server.verify();
-      thenIntegrationMetrics(meterRegistry, TEDEE_INTEGRATION, "lock")
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "lock")
           .hasAttempts(EXPECTED_ATTEMPTS)
           .hasRetries(MAX_RETRIES)
           .hasSuccesses(0)
@@ -215,7 +215,7 @@ class TedeeLockGatewayTest {
       sut.lock(new LockId(DEVICE_ID));
 
       server.verify();
-      thenIntegrationMetrics(meterRegistry, TEDEE_INTEGRATION, "lock")
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "lock")
           .hasAttempts(2)
           .hasRetries(1)
           .hasSuccesses(1)
@@ -325,7 +325,7 @@ class TedeeLockGatewayTest {
                   .state(LockState.CLOSED)
                   .connected(true)
                   .build());
-      thenIntegrationMetrics(meterRegistry, TEDEE_INTEGRATION, "get")
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "get")
           .hasAttempts(1)
           .hasRetries(0)
           .hasSuccesses(1)
@@ -379,7 +379,7 @@ class TedeeLockGatewayTest {
           .isInstanceOf(AggregateNotFoundException.class);
 
       server.verify();
-      thenIntegrationMetrics(meterRegistry, TEDEE_INTEGRATION, "get")
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "get")
           .hasAttempts(1)
           .hasRetries(0)
           .hasSuccesses(0)
@@ -472,7 +472,7 @@ class TedeeLockGatewayTest {
                       .name("Back door")
                       .state(LockState.OPEN)
                       .build()));
-      thenIntegrationMetrics(meterRegistry, TEDEE_INTEGRATION, "findAll")
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "findAll")
           .hasAttempts(1)
           .hasRetries(0)
           .hasSuccesses(1)
@@ -496,7 +496,7 @@ class TedeeLockGatewayTest {
           .isInstanceOf(LockTemporarilyUnavailableException.class);
 
       server.verify();
-      thenIntegrationMetrics(meterRegistry, TEDEE_INTEGRATION, operation.metricOperation)
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, operation.metricOperation)
           .hasAttempts(EXPECTED_ATTEMPTS)
           .hasRetries(MAX_RETRIES)
           .hasSuccesses(0)

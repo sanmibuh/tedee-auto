@@ -17,6 +17,8 @@ import org.springframework.resilience.annotation.Retryable;
 
 class IntegrationMetricsConfigurationTest {
 
+  private static final String STUB_INTEGRATION = "stub";
+
   private final ApplicationContextRunner sut =
       new ApplicationContextRunner()
           .withUserConfiguration(IntegrationMetricsConfiguration.class, TestConfiguration.class);
@@ -29,7 +31,7 @@ class IntegrationMetricsConfigurationTest {
           final var registry = context.getBean(MeterRegistry.class);
 
           then(result).isEqualTo("ok");
-          thenIntegrationMetrics(registry, "tedee", "call")
+          thenIntegrationMetrics(registry, STUB_INTEGRATION, "call")
               .hasAttempts(1)
               .hasRetries(0)
               .hasSuccesses(1)
@@ -51,7 +53,7 @@ class IntegrationMetricsConfigurationTest {
           final var registry = context.getBean(MeterRegistry.class);
 
           thenThrownBy(gateway::call).isInstanceOf(StubPermanentIntegrationException.class);
-          thenIntegrationMetrics(registry, "tedee", "call")
+          thenIntegrationMetrics(registry, STUB_INTEGRATION, "call")
               .hasAttempts(1)
               .hasRetries(0)
               .hasSuccesses(0)
@@ -76,7 +78,7 @@ class IntegrationMetricsConfigurationTest {
           final var registry = context.getBean(MeterRegistry.class);
 
           then(result).isEqualTo("recovered");
-          thenIntegrationMetrics(registry, "tedee", "call")
+          thenIntegrationMetrics(registry, STUB_INTEGRATION, "call")
               .hasAttempts(2)
               .hasRetries(1)
               .hasSuccesses(1)
@@ -98,7 +100,7 @@ class IntegrationMetricsConfigurationTest {
           final var registry = context.getBean(MeterRegistry.class);
 
           thenThrownBy(gateway::call).isInstanceOf(StubTransientIntegrationException.class);
-          thenIntegrationMetrics(registry, "tedee", "call")
+          thenIntegrationMetrics(registry, STUB_INTEGRATION, "call")
               .hasAttempts(3)
               .hasRetries(2)
               .hasSuccesses(0)
@@ -112,7 +114,7 @@ class IntegrationMetricsConfigurationTest {
       maxRetries = 2,
       delay = 1,
       maxDelay = 1)
-  @MonitoredIntegration("tedee")
+  @MonitoredIntegration(STUB_INTEGRATION)
   interface StubGateway {
 
     String call();
