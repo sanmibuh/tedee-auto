@@ -5,6 +5,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withNoContent;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -251,6 +252,23 @@ class TedeeBridgeHealthIndicatorTest {
         .expect(ExpectedCount.once(), requestTo(BRIDGE_URL))
         .andExpect(method(HttpMethod.GET))
         .andRespond(withStatus(status));
+
+    final var health = sut.health();
+
+    server.verify();
+    softly.then(health.getStatus()).isEqualTo(Status.DOWN);
+    softly
+        .then(health.getDetails().get("error"))
+        .asString()
+        .contains(BridgeOperationFailedException.class.getName());
+  }
+
+  @Test
+  void should_reportDownWithoutRetrying_whenBridgeReturnsEmptyBody() {
+    server
+        .expect(ExpectedCount.once(), requestTo(BRIDGE_URL))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withNoContent());
 
     final var health = sut.health();
 
