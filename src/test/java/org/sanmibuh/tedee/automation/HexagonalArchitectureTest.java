@@ -6,8 +6,10 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.domain.JavaMember;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.domain.JavaParameterizedType;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -233,6 +235,13 @@ class HexagonalArchitectureTest {
           .andShould(beProjectionOrMatchingProjectionRepository());
 
   @ArchTest
+  static final ArchRule should_populateAllAttributes_whenBuildingImmutableInProductionCode =
+      methods()
+          .that()
+          .areDeclaredInClassesThat(resideInProductionCode())
+          .should(populateAllImmutableAttributesWhenBuilding());
+
+  @ArchTest
   static final ArchRule should_assertHibernateSqlCount_whenRepositoryTest =
       methods()
           .that()
@@ -312,6 +321,65 @@ class HexagonalArchitectureTest {
   private static boolean hasClassInSamePackage(final JavaClass javaClass, final String simpleName) {
     return javaClass.getPackage().getClasses().stream()
         .anyMatch(candidate -> candidate.getSimpleName().equals(simpleName));
+  }
+
+  private static DescribedPredicate<JavaClass> resideInProductionCode() {
+    return new DescribedPredicate<>("reside in hand-written production code") {
+      @Override
+      public boolean test(final JavaClass javaClass) {
+        return !javaClass.getSimpleName().startsWith("Immutable")
+            && javaClass
+                .getSource()
+                .map(source -> !source.getUri().toString().contains("/test-classes/"))
+                .orElse(false);
+      }
+    };
+  }
+
+  private static ArchCondition<com.tngtech.archunit.core.domain.JavaMethod>
+      populateAllImmutableAttributesWhenBuilding() {
+    return new ArchCondition<>("populate all attributes when calling Immutable*.Builder.build()") {
+      @Override
+      public void check(
+          final com.tngtech.archunit.core.domain.JavaMethod method, final ConditionEvents events) {
+        final var calledTargetsByOwner =
+            method.getMethodCallsFromSelf().stream()
+                .collect(
+                    java.util.stream.Collectors.groupingBy(
+                        JavaAccess::getTargetOwner,
+                        java.util.stream.Collectors.mapping(
+                            call -> call.getTarget().getName(),
+                            java.util.stream.Collectors.toSet())));
+        calledTargetsByOwner.forEach((owner, calledMethodNames) -> {
+          if (!calledMethodNames.contains("build") || !owner.getSimpleName().equals("Builder")) {
+            return;
+          }
+          owner
+              .getEnclosingClass()
+              .filter(enclosing -> enclosing.getSimpleName().startsWith("Immutable"))
+              .flatMap(enclosing ->
+                  enclosing.getRawInterfaces().stream()
+                      .filter(iface -> iface.isAnnotatedWith(Value.Immutable.class))
+                      .findFirst())
+              .ifPresent(immutableType ->
+                  immutableType.getMethods().stream()
+                      .filter(attr ->
+                          !attr.getModifiers().contains(JavaModifier.STATIC)
+                              && attr.getRawParameterTypes().isEmpty())
+                      .map(JavaMember::getName)
+                      .filter(attrName -> !calledMethodNames.contains(attrName))
+                      .forEach(missingAttr ->
+                          events.add(
+                              SimpleConditionEvent.violated(
+                                  method,
+                                  "%s builds %s without setting attribute '%s'"
+                                      .formatted(
+                                          method.getFullName(),
+                                          immutableType.getSimpleName(),
+                                          missingAttr)))));
+        });
+      }
+    };
   }
 
   private static DescribedPredicate<JavaClass> belongToRepositoryTest() {
