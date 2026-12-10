@@ -18,6 +18,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Entity;
 import java.util.Set;
+import org.immutables.value.Value;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.sanmibuh.ddd.domain.AggregateRoot;
@@ -258,10 +259,17 @@ class HexagonalArchitectureTest {
           "java.util.UUID");
 
   private static ArchCondition<JavaClass> beProjectionOrMatchingProjectionRepository() {
-    return new ArchCondition<>("be a <Name>Projection record or its <Name>ProjectionRepository") {
+    return new ArchCondition<>(
+        "be a <Name>Projection record/@Value.Immutable interface or its <Name>ProjectionRepository") {
       @Override
       public void check(final JavaClass javaClass, final ConditionEvents events) {
-        if (javaClass.getSimpleName().endsWith("Projection") && javaClass.isRecord()) {
+        if (javaClass.getSimpleName().startsWith("Immutable")
+            && javaClass.getSimpleName().endsWith("Projection")) {
+          return;
+        }
+        if (javaClass.getSimpleName().endsWith("Projection")
+            && (javaClass.isRecord()
+                || (javaClass.isInterface() && javaClass.isAnnotatedWith(Value.Immutable.class)))) {
           final var repositorySimpleName = javaClass.getSimpleName() + "Repository";
           if (!hasClassInSamePackage(javaClass, repositorySimpleName)) {
             events.add(
@@ -295,7 +303,7 @@ class HexagonalArchitectureTest {
         events.add(
             SimpleConditionEvent.violated(
                 javaClass,
-                "%s in projection package must be a <Name>Projection record or <Name>ProjectionRepository interface"
+                "%s in projection package must be a <Name>Projection record/@Value.Immutable interface or <Name>ProjectionRepository interface"
                     .formatted(javaClass.getName())));
       }
     };

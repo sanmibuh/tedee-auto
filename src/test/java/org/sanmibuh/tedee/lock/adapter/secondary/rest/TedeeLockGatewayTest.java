@@ -203,7 +203,15 @@ class TedeeLockGatewayTest {
       final var lock = sut.get(new LockId(DEVICE_ID));
 
       server.verify();
-      then(lock).isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED, true, 90));
+      then(lock)
+          .isEqualTo(
+              ImmutableLockView.builder()
+                  .id(DEVICE_ID)
+                  .name("Front door")
+                  .state(LockState.CLOSED)
+                  .connected(true)
+                  .batteryLevel(90)
+                  .build());
     }
 
     @Test
@@ -228,7 +236,15 @@ class TedeeLockGatewayTest {
       final var lock = sut.get(new LockId(DEVICE_ID));
 
       server.verify();
-      then(lock).isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED, false, 0));
+      then(lock)
+          .isEqualTo(
+              ImmutableLockView.builder()
+                  .id(DEVICE_ID)
+                  .name("Front door")
+                  .state(LockState.CLOSED)
+                  .connected(false)
+                  .batteryLevel(0)
+                  .build());
     }
 
     @ParameterizedTest
@@ -255,7 +271,14 @@ class TedeeLockGatewayTest {
       final var lock = sut.get(new LockId(DEVICE_ID));
 
       server.verify();
-      then(lock).isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED, true, null));
+      then(lock)
+          .isEqualTo(
+              ImmutableLockView.builder()
+                  .id(DEVICE_ID)
+                  .name("Front door")
+                  .state(LockState.CLOSED)
+                  .connected(true)
+                  .build());
     }
 
     @ParameterizedTest
@@ -339,7 +362,13 @@ class TedeeLockGatewayTest {
 
       final var lock = sut.get(new LockId(DEVICE_ID));
 
-      then(lock).isEqualTo(new LockView(DEVICE_ID, String.valueOf(DEVICE_ID), LockState.UNKNOWN));
+      then(lock)
+          .isEqualTo(
+              ImmutableLockView.builder()
+                  .id(DEVICE_ID)
+                  .name(String.valueOf(DEVICE_ID))
+                  .state(LockState.UNKNOWN)
+                  .build());
     }
   }
 
@@ -375,8 +404,16 @@ class TedeeLockGatewayTest {
       then(locks)
           .isEqualTo(
               List.of(
-                  new LockView(42, "Front door", LockState.CLOSED),
-                  new LockView(7, "Back door", LockState.OPEN)));
+                  ImmutableLockView.builder()
+                      .id(42)
+                      .name("Front door")
+                      .state(LockState.CLOSED)
+                      .build(),
+                  ImmutableLockView.builder()
+                      .id(7)
+                      .name("Back door")
+                      .state(LockState.OPEN)
+                      .build()));
     }
   }
 

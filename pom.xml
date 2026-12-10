@@ -22,6 +22,7 @@
     <error-prone.version>2.53.0</error-prone.version>
     <google-java-format.version>2.0.0</google-java-format.version>
     <hibernate-query-asserts.version>2.2.0</hibernate-query-asserts.version>
+    <immutables.version>2.12.1</immutables.version>
     <liquibase.version>5.0.4</liquibase.version>
     <jacoco.version>0.8.16</jacoco.version>
     <logcaptor.version>2.13.0</logcaptor.version>
@@ -70,6 +71,14 @@
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>
       <optional>true</optional>
+    </dependency>
+
+    <!-- Immutables -->
+    <dependency>
+      <groupId>org.immutables</groupId>
+      <artifactId>value-annotations</artifactId>
+      <version>${immutables.version}</version>
+      <scope>provided</scope>
     </dependency>
 
     <!-- Generated Tedee Bridge API client (openapi-generator, java/restclient) -->
@@ -181,6 +190,11 @@
             <path>
               <groupId>org.projectlombok</groupId>
               <artifactId>lombok</artifactId>
+            </path>
+            <path>
+              <groupId>org.immutables</groupId>
+              <artifactId>value</artifactId>
+              <version>${immutables.version}</version>
             </path>
             <path>
               <groupId>com.google.errorprone</groupId>

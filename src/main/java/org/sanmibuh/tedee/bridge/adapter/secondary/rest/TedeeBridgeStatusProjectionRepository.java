@@ -1,9 +1,11 @@
 package org.sanmibuh.tedee.bridge.adapter.secondary.rest;
 
+import com.tedee.bridge.client.model.BridgeDetails.IsConnectedEnum;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.tedee.bridge.projection.status.BridgeStatusProjection;
 import org.sanmibuh.tedee.bridge.projection.status.BridgeStatusProjectionRepository;
+import org.sanmibuh.tedee.bridge.projection.status.ImmutableBridgeStatusProjection;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -15,6 +17,9 @@ public final class TedeeBridgeStatusProjectionRepository
 
   @Override
   public BridgeStatusProjection get() {
-    return new BridgeStatusProjection(Optional.empty());
+    final var isConnected = bridgeGateway.getDetails().getIsConnected();
+    return ImmutableBridgeStatusProjection.builder()
+        .connected(Optional.ofNullable(isConnected).map(IsConnectedEnum.NUMBER_1::equals))
+        .build();
   }
 }

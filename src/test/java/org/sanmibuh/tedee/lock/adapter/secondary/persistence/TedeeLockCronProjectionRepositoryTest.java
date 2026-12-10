@@ -8,8 +8,8 @@ import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.framework.persistence.RepositoryTest;
+import org.sanmibuh.tedee.lock.adapter.secondary.rest.ImmutableLockView;
 import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockGateway;
-import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockView;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
 import org.sanmibuh.tedee.lock.projection.cron.LockCronProjection;
@@ -41,8 +41,16 @@ class TedeeLockCronProjectionRepositoryTest {
       given(lockGateway.findAll())
           .willReturn(
               List.of(
-                  new LockView(DEVICE_ID, NAME, LockState.OPEN),
-                  new LockView(7, "Back door", LockState.CLOSED)));
+                  ImmutableLockView.builder()
+                      .id(DEVICE_ID)
+                      .name(NAME)
+                      .state(LockState.OPEN)
+                      .build(),
+                  ImmutableLockView.builder()
+                      .id(7)
+                      .name("Back door")
+                      .state(LockState.CLOSED)
+                      .build()));
 
       final var actual = sut.findAll();
 
@@ -61,7 +69,8 @@ class TedeeLockCronProjectionRepositoryTest {
     @AssertHibernateSQLCount(selects = 2)
     void should_returnLockWithPersistedCronExpressions_whenGettingLock() {
       given(lockGateway.get(new LockId(DEVICE_ID)))
-          .willReturn(new LockView(DEVICE_ID, NAME, LockState.OPEN));
+          .willReturn(
+              ImmutableLockView.builder().id(DEVICE_ID).name(NAME).state(LockState.OPEN).build());
 
       final var actual = sut.get(DEVICE_ID);
 
@@ -73,7 +82,8 @@ class TedeeLockCronProjectionRepositoryTest {
     @AssertHibernateSQLCount(selects = 1)
     void should_returnLockWithoutCronExpressions_whenLockWasNeverSaved() {
       given(lockGateway.get(new LockId(DEVICE_ID)))
-          .willReturn(new LockView(DEVICE_ID, NAME, LockState.OPEN));
+          .willReturn(
+              ImmutableLockView.builder().id(DEVICE_ID).name(NAME).state(LockState.OPEN).build());
 
       final var actual = sut.get(DEVICE_ID);
 

@@ -1,13 +1,20 @@
 package org.sanmibuh.tedee.lock.projection.status;
 
 import java.util.Optional;
+import org.immutables.value.Value;
 
-public record LockStatusProjection(
-    int id,
-    String name,
-    String state,
-    Optional<Boolean> connected,
-    Optional<BatteryStatus> battery) {
+@Value.Immutable
+public interface LockStatusProjection {
 
-  public record BatteryStatus(int level, String category) {}
+  int id();
+
+  String name();
+
+  String state();
+
+  Optional<Boolean> connected();
+
+  Optional<BatteryStatus> battery();
+
+  record BatteryStatus(int level, String category) {}
 }

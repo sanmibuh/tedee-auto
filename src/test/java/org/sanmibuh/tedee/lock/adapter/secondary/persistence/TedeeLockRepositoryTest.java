@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.sanmibuh.ddd.domain.AggregateNotFoundException;
 import org.sanmibuh.framework.persistence.RepositoryTest;
+import org.sanmibuh.tedee.lock.adapter.secondary.rest.ImmutableLockView;
 import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockGateway;
-import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockView;
 import org.sanmibuh.tedee.lock.domain.LockSnapshot;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
@@ -124,7 +124,8 @@ class TedeeLockRepositoryTest {
   }
 
   private void stubReportedState(final LockState state) {
-    given(lockGateway.get(new LockId(DEVICE_ID))).willReturn(new LockView(DEVICE_ID, NAME, state));
+    given(lockGateway.get(new LockId(DEVICE_ID)))
+        .willReturn(ImmutableLockView.builder().id(DEVICE_ID).name(NAME).state(state).build());
   }
 
   private List<Long> storedVersions() {

@@ -2,9 +2,9 @@ package org.sanmibuh.tedee.lock.adapter.secondary.rest;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.tedee.lock.domain.vo.BatteryIndicator;
+import org.sanmibuh.tedee.lock.projection.status.ImmutableLockStatusProjection;
 import org.sanmibuh.tedee.lock.projection.status.LockStatusProjection;
 import org.sanmibuh.tedee.lock.projection.status.LockStatusProjection.BatteryStatus;
 import org.sanmibuh.tedee.lock.projection.status.LockStatusProjectionRepository;
@@ -22,12 +22,13 @@ public final class TedeeLockStatusProjectionRepository implements LockStatusProj
   }
 
   private LockStatusProjection toProjection(final LockView view) {
-    return new LockStatusProjection(
-        view.id(),
-        view.name(),
-        view.state().name().toLowerCase(Locale.ROOT),
-        Optional.ofNullable(view.connected()),
-        Optional.ofNullable(view.batteryLevel()).map(this::toBatteryStatus));
+    return ImmutableLockStatusProjection.builder()
+        .id(view.id())
+        .name(view.name())
+        .state(view.state().name().toLowerCase(Locale.ROOT))
+        .connected(view.connected())
+        .battery(view.batteryLevel().map(this::toBatteryStatus))
+        .build();
   }
 
   private BatteryStatus toBatteryStatus(final int batteryLevel) {

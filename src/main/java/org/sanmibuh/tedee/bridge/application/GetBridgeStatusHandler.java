@@ -1,6 +1,5 @@
 package org.sanmibuh.tedee.bridge.application;
 
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.QueryHandler;
 import org.sanmibuh.tedee.bridge.projection.status.BridgeStatusProjection;
@@ -14,6 +13,6 @@ public final class GetBridgeStatusHandler
 
   @Override
   public BridgeStatusProjection handle(final GetBridgeStatusQuery query) {
-    return new BridgeStatusProjection(Optional.empty());
+    return repository.get();
   }
 }

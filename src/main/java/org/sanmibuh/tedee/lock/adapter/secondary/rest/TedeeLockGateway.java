@@ -6,6 +6,7 @@ import com.tedee.bridge.client.model.LockDetails.IsConnectedEnum;
 import com.tedee.bridge.client.model.LockDetails.StateEnum;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.ddd.domain.AggregateNotFoundException;
@@ -53,12 +54,13 @@ final class TedeeLockGateway implements LockGateway {
 
   private LockView toView(final LockDetails details) {
     final int deviceId = Objects.requireNonNull(details.getId());
-    return new LockView(
-        deviceId,
-        StringUtils.hasText(details.getName()) ? details.getName() : String.valueOf(deviceId),
-        toState(details.getState()),
-        toConnected(details.getIsConnected()),
-        toBatteryLevel(details.getBatteryLevel()));
+    return ImmutableLockView.builder()
+        .id(deviceId)
+        .name(StringUtils.hasText(details.getName()) ? details.getName() : String.valueOf(deviceId))
+        .state(toState(details.getState()))
+        .connected(toConnected(details.getIsConnected()))
+        .batteryLevel(toBatteryLevel(details.getBatteryLevel()))
+        .build();
   }
 
   private LockState toState(@Nullable final StateEnum bridgeState) {
@@ -67,12 +69,12 @@ final class TedeeLockGateway implements LockGateway {
         : LockState.fromBridgeCode(bridgeState.getValue());
   }
 
-  private @Nullable Boolean toConnected(@Nullable final IsConnectedEnum isConnected) {
-    return isConnected == null ? null : isConnected == IsConnectedEnum.NUMBER_1;
+  private Optional<Boolean> toConnected(@Nullable final IsConnectedEnum isConnected) {
+    return Optional.ofNullable(isConnected).map(IsConnectedEnum.NUMBER_1::equals);
   }
 
-  private @Nullable Integer toBatteryLevel(@Nullable final Integer batteryLevel) {
-    return batteryLevel != null && batteryLevel >= 0 && batteryLevel <= 100 ? batteryLevel : null;
+  private Optional<Integer> toBatteryLevel(@Nullable final Integer batteryLevel) {
+    return Optional.ofNullable(batteryLevel).filter(level -> level >= 0 && level <= 100);
   }
 
   private RuntimeException translateException(final RestClientException exception) {

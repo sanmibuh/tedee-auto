@@ -56,7 +56,12 @@ class TedeeClientConfigurationTest {
                   MediaType.APPLICATION_JSON));
 
       then(context.getBean(LockGateway.class).get(new LockId(DEVICE_ID)))
-          .isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED));
+          .isEqualTo(
+              ImmutableLockView.builder()
+                  .id(DEVICE_ID)
+                  .name("Front door")
+                  .state(LockState.CLOSED)
+                  .build());
     });
   }
 
