@@ -12,6 +12,8 @@ import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.health.contributor.Status;
@@ -76,5 +78,75 @@ class TedeeBridgeHealthIndicatorTest {
     softly.then(health.getStatus()).isEqualTo(Status.UP);
     softly.then(health.getDetails()).containsEntry("name", "Bridge-8C14");
     softly.then(health.getDetails()).containsEntry("connected", true);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        """
+        {
+          "name": "Bridge-8C14",
+          "isConnected": 0
+        }
+        """,
+        """
+        {
+          "name": "Bridge-8C14"
+        }
+        """
+      })
+  void should_reportOutOfService_whenBridgeIsNotConnected(final String body) {
+    server
+        .expect(requestTo(BRIDGE_URL))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+    final var health = sut.health();
+
+    server.verify();
+    softly.then(health.getStatus()).isEqualTo(Status.OUT_OF_SERVICE);
+    softly.then(health.getDetails()).containsEntry("name", "Bridge-8C14");
+    softly.then(health.getDetails()).containsEntry("connected", false);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        """
+        {
+          "isConnected": 1
+        }
+        """,
+        """
+        {
+          "name": null,
+          "isConnected": 1
+        }
+        """,
+        """
+        {
+          "name": "",
+          "isConnected": 1
+        }
+        """,
+        """
+        {
+          "name": "  ",
+          "isConnected": 1
+        }
+        """
+      })
+  void should_omitName_whenBridgeReturnsNoUsableName(final String body) {
+    server
+        .expect(requestTo(BRIDGE_URL))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+    final var health = sut.health();
+
+    server.verify();
+    softly.then(health.getStatus()).isEqualTo(Status.UP);
+    softly.then(health.getDetails()).containsEntry("connected", true);
+    softly.then(health.getDetails()).doesNotContainKey("name");
   }
 }
