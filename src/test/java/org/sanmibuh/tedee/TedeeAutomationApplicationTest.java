@@ -2,8 +2,14 @@ package org.sanmibuh.tedee;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willReturn;
+import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
+import com.tedee.bridge.client.model.BridgeDetails;
+import com.tedee.bridge.client.model.BridgeDetails.IsConnectedEnum;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -19,11 +25,17 @@ import org.mockito.BDDMockito;
 import org.sanmibuh.ddd.adapter.TransactionalCommandBus;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.framework.bot.telegram.TelegramBotCommandRegistrar;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotProfile;
 import org.sanmibuh.framework.bot.telegram.TelegramBotPoller;
 import org.sanmibuh.framework.bot.telegram.TelegramLogAppender;
 import org.sanmibuh.framework.notifier.Notifier;
+import org.sanmibuh.framework.notifier.telegram.TelegramNotificationFailedException;
+import org.sanmibuh.framework.notifier.telegram.TelegramTemporarilyUnavailableException;
+import org.sanmibuh.tedee.bridge.adapter.secondary.rest.BridgeGateway;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackCommandApi;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackQueryApi;
+import org.sanmibuh.tedee.bridge.domain.exception.BridgeTemporarilyUnavailableException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -64,6 +76,11 @@ class TedeeAutomationApplicationTest {
   @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
   private CallbackCommandApi callbackCommandApi;
 
+  @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
+  private TelegramBotGateway telegramBotGateway;
+
+  @MockitoBean private BridgeGateway bridgeGateway;
+
   @InjectSoftAssertions private BDDSoftAssertions softly;
 
   @Test
@@ -98,24 +115,101 @@ class TedeeAutomationApplicationTest {
   }
 
   @Test
+  void should_returnUpForLiveness_whenExternalDependenciesAreUnavailable() {
+    given(bridgeGateway.getDetails())
+        .willThrow(new BridgeTemporarilyUnavailableException(new IOException("down")));
+    willThrow(new TelegramTemporarilyUnavailableException()).given(telegramBotGateway).getMe();
+
+    final var response = get("/actuator/health/liveness");
+
+    softly.then(response.statusCode()).isEqualTo(200);
+    softly
+        .then(response.body())
+        .contains(
+            """
+            "status":"UP"\
+            """,
+            """
+            "livenessState"\
+            """)
+        .doesNotContain("tedeeBridge", "telegram");
+  }
+
+  @Test
+  void should_returnUpForReadiness_whenDependenciesAreHealthy() {
+    given(bridgeGateway.getDetails())
+        .willReturn(new BridgeDetails().name("Bridge-8C14").isConnected(IsConnectedEnum.NUMBER_1));
+    willReturn(new BotProfile(123456L, "tedee_auto_bot")).given(telegramBotGateway).getMe();
+
+    final var response = get("/actuator/health/readiness");
+
+    softly.then(response.statusCode()).isEqualTo(200);
+    softly
+        .then(response.body())
+        .contains(
+            """
+            "status":"UP"\
+            """,
+            """
+            "readinessState"\
+            """,
+            """
+            "db"\
+            """,
+            """
+            "tedeeBridge"\
+            """,
+            """
+            "telegram"\
+            """);
+  }
+
+  @Test
+  void should_return503OutOfServiceForReadiness_whenDependencyHasTransientFailure() {
+    given(bridgeGateway.getDetails())
+        .willThrow(new BridgeTemporarilyUnavailableException(new IOException("down")));
+    willReturn(new BotProfile(123456L, "tedee_auto_bot")).given(telegramBotGateway).getMe();
+
+    final var response = get("/actuator/health/readiness");
+
+    softly.then(response.statusCode()).isEqualTo(503);
+    softly
+        .then(response.body())
+        .contains(
+            """
+            "status":"OUT_OF_SERVICE"\
+            """,
+            """
+            "tedeeBridge"\
+            """);
+  }
+
+  @Test
+  void should_return503DownForReadiness_whenDependencyHasPermanentFailure() {
+    given(bridgeGateway.getDetails())
+        .willReturn(new BridgeDetails().name("Bridge-8C14").isConnected(IsConnectedEnum.NUMBER_1));
+    willThrow(new TelegramNotificationFailedException()).given(telegramBotGateway).getMe();
+
+    final var response = get("/actuator/health/readiness");
+
+    softly.then(response.statusCode()).isEqualTo(503);
+    softly
+        .then(response.body())
+        .contains(
+            """
+            "status":"DOWN"\
+            """,
+            """
+            "telegram"\
+            """);
+  }
+
   @SneakyThrows
-  void should_returnUp_whenApplicationStarts() {
+  private HttpResponse<String> get(final String path) {
     final var request =
-        HttpRequest.newBuilder()
-            .uri(URI.create("http://localhost:" + port + "/actuator/health"))
-            .GET()
-            .build();
-
+        HttpRequest.newBuilder().uri(URI.create("http://localhost:" + port + path)).GET().build();
     try (final var client = HttpClient.newHttpClient()) {
-      final var response = client.send(request, HttpResponse.BodyHandlers.ofString());
-
-      softly.then(response.statusCode()).isEqualTo(200);
-      softly
-          .then(response.body())
-          .contains(
-              """
-              "status":"UP"\
-              """);
+      return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
   }
 }

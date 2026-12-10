@@ -80,4 +80,11 @@ class TelegramBotConfigurationTest {
 
     then(registrar).isNotNull();
   }
+
+  @Test
+  void should_createTelegramHealthIndicator_whenConfigured() {
+    final var indicator = sut.telegramHealthIndicator(mock(TelegramBotGateway.class));
+
+    then(indicator).isNotNull();
+  }
 }

@@ -219,6 +219,26 @@ docker compose logs -f                               # container stdout
 tail -f /srv/tedee-auto/logs/tedee-automation.log    # rolling file log
 ```
 
+### 5. Health checks and monitoring probes
+
+Spring Boot Actuator exposes liveness and readiness health groups on the application port (`8080` inside the container):
+
+| Endpoint | Included indicators | Purpose |
+|----------|---------------------|---------|
+| `GET /actuator/health/liveness` | `livenessState` | Process liveness only, independent of external dependencies. Remains `200 UP` during Tedee Bridge or Telegram outages so orchestrators do not restart a healthy process. |
+| `GET /actuator/health/readiness` | `readinessState`, `db`, `tedeeBridge`, `telegram` | Full dependency readiness. Returns `200 UP` when all dependencies are reachable and healthy (including the Bridge reporting `isConnected: 1`), or `503` with `OUT_OF_SERVICE` for transient failures / disconnected Bridge and `DOWN` for permanent failures (such as invalid credentials). |
+| `GET /actuator/health` | All registered indicators | Aggregate health summary across all Spring Boot indicators (including `diskSpace` and `ping`). |
+
+Because the runtime container uses a minimal distroless image without `curl` or `wget`, configure HTTP probes from the host, a monitoring tool (such as Uptime Kuma or Prometheus Blackbox Exporter), or your orchestrator rather than an in-container shell `HEALTHCHECK`:
+
+```bash
+# Liveness probe (process health; safe for automated restarts)
+curl -fsS http://<host-lan-ip>:8080/actuator/health/liveness
+
+# Readiness probe (dependency health; recommended for alerting/monitoring)
+curl -fsS http://<host-lan-ip>:8080/actuator/health/readiness
+```
+
 ## Architecture
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for module design, data flow and key decisions.

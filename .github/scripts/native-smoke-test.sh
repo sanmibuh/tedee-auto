@@ -18,7 +18,7 @@ set -euo pipefail
 readonly IMAGE="${1:?usage: native-smoke-test.sh <image-ref> <migration-image-ref>}"
 readonly MIGRATION_IMAGE="${2:?usage: native-smoke-test.sh <image-ref> <migration-image-ref>}"
 readonly CONTAINER="tedee-native-smoke"
-readonly HEALTH_URL="http://localhost:8080/actuator/health"
+readonly HEALTH_URL="http://localhost:8080/actuator/health/liveness"
 readonly TIMEOUT_SECONDS=90
 
 DATA_DIR="$(mktemp -d)"

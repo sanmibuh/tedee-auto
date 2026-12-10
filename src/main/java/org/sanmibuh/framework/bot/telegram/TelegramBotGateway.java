@@ -2,6 +2,7 @@ package org.sanmibuh.framework.bot.telegram;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
 import org.springframework.resilience.annotation.Retryable;
 
@@ -22,6 +23,10 @@ public interface TelegramBotGateway {
   void answerCallbackQuery(String callbackQueryId);
 
   void setMyCommands(List<BotCommand> commands);
+
+  BotProfile getMe();
+
+  record BotProfile(long id, @Nullable String username) {}
 
   record BotCommand(String command, String description) {}
 

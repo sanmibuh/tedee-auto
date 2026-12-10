@@ -30,6 +30,7 @@ import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotCommand;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotProfile;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
@@ -69,6 +70,7 @@ class TelegramBotClientTest {
   private static final String ANSWER_CALLBACK_URL = BASE_BOT_URL + "/answerCallbackQuery";
   private static final String SET_MY_COMMANDS_URL = BASE_BOT_URL + "/setMyCommands";
   private static final String GET_UPDATES_URL = BASE_BOT_URL + "/getUpdates?offset=10";
+  private static final String GET_ME_URL = BASE_BOT_URL + "/getMe";
 
   @MockitoBean private CommandBus commandBus;
 
@@ -332,6 +334,72 @@ class TelegramBotClientTest {
   }
 
   @Nested
+  class GettingMe {
+
+    @Test
+    void should_returnBotProfile_whenGettingMe() {
+      server
+          .expect(requestTo(GET_ME_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(
+              withSuccess(
+                  """
+                  {
+                    "ok": true,
+                    "result": {
+                      "id": 123456,
+                      "is_bot": true,
+                      "username": "tedee_auto_bot"
+                    }
+                  }
+                  """,
+                  MediaType.APPLICATION_JSON));
+
+      final var profile = sut.getMe();
+
+      server.verify();
+      then(profile).isEqualTo(new BotProfile(123456L, "tedee_auto_bot"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+          """
+          {
+            "ok": false
+          }
+          """,
+          """
+          {
+            "ok": true
+          }
+          """
+        })
+    void should_throwIntegrationException_whenGetMeReturnsInvalidPayload(final String body) {
+      server
+          .expect(requestTo(GET_ME_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+      thenThrownBy(() -> sut.getMe()).isInstanceOf(IntegrationException.class).hasNoCause();
+
+      server.verify();
+    }
+
+    @Test
+    void should_throwIntegrationException_whenGetMeReturnsEmptyBody() {
+      server
+          .expect(requestTo(GET_ME_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(withNoContent());
+
+      thenThrownBy(() -> sut.getMe()).isInstanceOf(IntegrationException.class).hasNoCause();
+
+      server.verify();
+    }
+  }
+
+  @Nested
   class ErrorHandlingAndRetries {
 
     @ParameterizedTest
@@ -398,7 +466,8 @@ class TelegramBotClientTest {
         HttpMethod.POST,
         TelegramBotClientTest.SET_MY_COMMANDS_URL,
         gateway ->
-            gateway.setMyCommands(List.of(new BotCommand("schedule", "Manage lock schedules"))));
+            gateway.setMyCommands(List.of(new BotCommand("schedule", "Manage lock schedules")))),
+    GET_ME(HttpMethod.GET, TelegramBotClientTest.GET_ME_URL, TelegramBotGateway::getMe);
 
     private final HttpMethod method;
     private final String url;

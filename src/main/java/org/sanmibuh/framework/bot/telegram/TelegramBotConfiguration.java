@@ -61,4 +61,9 @@ public class TelegramBotConfiguration {
       final TelegramBotGateway gateway, final List<TelegramCommand> commands) {
     return new TelegramBotCommandRegistrar(gateway, commands);
   }
+
+  @Bean
+  TelegramHealthIndicator telegramHealthIndicator(final TelegramBotGateway gateway) {
+    return new TelegramHealthIndicator(gateway);
+  }
 }

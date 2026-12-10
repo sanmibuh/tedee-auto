@@ -80,6 +80,19 @@ final class TelegramBotClient implements TelegramBotGateway {
     post("/setMyCommands", new SetMyCommandsRequest(commands));
   }
 
+  @Override
+  public BotProfile getMe() {
+    try {
+      final var response = client.get().uri("/getMe").retrieve().body(GetMeResponse.class);
+      if (response == null || !response.ok() || response.result() == null) {
+        throw new TelegramNotificationFailedException();
+      }
+      return response.result();
+    } catch (final RestClientException exception) {
+      throw translateException(exception);
+    }
+  }
+
   private void post(final String path, final Object body) {
     try {
       client.post().uri(path).body(body).retrieve().toBodilessEntity();
@@ -148,4 +161,6 @@ final class TelegramBotClient implements TelegramBotGateway {
   record AnswerCallbackQueryRequest(@JsonProperty("callback_query_id") String callbackQueryId) {}
 
   record SetMyCommandsRequest(List<BotCommand> commands) {}
+
+  record GetMeResponse(boolean ok, @Nullable BotProfile result) {}
 }

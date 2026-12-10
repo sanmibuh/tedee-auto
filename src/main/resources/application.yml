@@ -79,3 +79,15 @@ logging:
   pattern:
     # Print log timestamps in the configured timezone without changing the JVM default.
     dateformat: "yyyy-MM-dd HH:mm:ss.SSS,${sanmibuh.timezone}"
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState, db, tedeeBridge, telegram
