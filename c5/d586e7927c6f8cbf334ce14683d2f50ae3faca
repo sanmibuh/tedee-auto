@@ -1,0 +1,20 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 32
+src/main/java/org/sanmibuh/framework/health/HealthAutoConfiguration.java
+  h_4840abb1b8d9a8 19,21
+src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports
+  h_4840abb1b8d9a8 4
+src/test/java/org/sanmibuh/tedee/TedeeAutomationApplicationTest.java
+  h_4840abb1b8d9a8 35,78-79,120-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c5d586e7927c6f8cbf334ce14683d2f50ae3faca",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
