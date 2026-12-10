@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/tedee/notification/DeviceDisconnectionAlertManager.java
+  s_00cdee250ed50c::t_3a6e6b7a517b2e 5,32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "52909d3bdccac8c127e71f744dc191ac445105b5",
+  "prompts": {},
+  "sessions": {
+    "s_00cdee250ed50c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_da0d28b13ffelRE3geqH5o07Rx",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
