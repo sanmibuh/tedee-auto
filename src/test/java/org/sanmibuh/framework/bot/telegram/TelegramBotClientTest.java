@@ -361,19 +361,37 @@ class TelegramBotClientTest {
       then(profile).isEqualTo(new BotProfile(123456L, "tedee_auto_bot"));
     }
 
-    @Test
-    void should_throwIntegrationException_whenGetMeReturnsNotOk() {
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+          """
+          {
+            "ok": false
+          }
+          """,
+          """
+          {
+            "ok": true
+          }
+          """
+        })
+    void should_throwIntegrationException_whenGetMeReturnsInvalidPayload(final String body) {
       server
           .expect(requestTo(GET_ME_URL))
           .andExpect(method(HttpMethod.GET))
-          .andRespond(
-              withSuccess(
-                  """
-                  {
-                    "ok": false
-                  }
-                  """,
-                  MediaType.APPLICATION_JSON));
+          .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+      thenThrownBy(() -> sut.getMe()).isInstanceOf(IntegrationException.class).hasNoCause();
+
+      server.verify();
+    }
+
+    @Test
+    void should_throwIntegrationException_whenGetMeReturnsEmptyBody() {
+      server
+          .expect(requestTo(GET_ME_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(withNoContent());
 
       thenThrownBy(() -> sut.getMe()).isInstanceOf(IntegrationException.class).hasNoCause();
 
