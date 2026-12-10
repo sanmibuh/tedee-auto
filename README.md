@@ -110,8 +110,9 @@ Then create `/srv/tedee-auto/config/application.yml` with the content from the n
 
 ```yaml
 spring:
-  application:
-    name: tedee-automation
+  web:
+    # Locale for user-facing messages and notifications (e.g. en, es).
+    locale: en
 
 logging:
   file:
@@ -132,47 +133,60 @@ sanmibuh:
     # Public address at which the Tedee Bridge can reach this service.
     public-url: http://<host-lan-ip>:8080
   telegram:
-    # Optional override for a compatible Telegram Bot API endpoint.
-    base-url: https://api.telegram.org
     bot-token: <telegram-bot-token>
     # Operational notifications are always sent to this chat.
     chat-id: <telegram-chat-id>
-    # Authorized administrator chat for inbound bot commands.
+    # Authorized administrator chat for inbound bot commands and operational alerts.
     admin-chat-id: <telegram-admin-chat-id>
-  bot:
-    telegram:
-      poll-delay: 2000
-      retry:
-        max-retries: 2
-        initial-interval: 500
-        multiplier: 2.0
-        max-interval: 5000
-  notification:
-    telegram:
-      retry:
-        # Two retries after the initial attempt, with exponential backoff.
-        max-retries: 2
-        initial-interval: 500
-        multiplier: 2.0
-        max-interval: 5000
-  logging:
-    telegram:
-      # Minimum log level forwarded to the administrator chat (defaults to WARN).
-      min-level: WARN
-      # Cooldown window for deduplicating identical alerts.
-      cooldown: 60s
   rest:
     tedee:
       base-url: http://<tedee-bridge-ip>/v1.0
       api-key: <your-api-key>
       callback-secret: <tedee-callback-secret>
-      retry:
-        # Exponential backoff for transient Tedee Bridge failures.
-        max-retries: 3
-        initial-interval: 500
-        multiplier: 2.0
-        max-interval: 5000
 ```
+
+#### Configuration reference
+
+All properties can be set in `config/application.yml` or overridden through environment variables (either via the short aliases configured in `src/main/resources/application.yml` or via standard Spring Boot relaxed binding).
+
+**Required properties** (validated at startup; the application refuses to start if any is missing or blank):
+
+| Property | Environment variable | Description |
+|----------|----------------------|-------------|
+| `sanmibuh.server.public-url` | `PUBLIC_URL` | Base URL at which the Tedee Bridge can reach this service to deliver webhook callbacks (e.g. `http://192.168.1.20:8080`). |
+| `sanmibuh.telegram.bot-token` | `TELEGRAM_BOT_TOKEN` | Telegram Bot API authentication token. |
+| `sanmibuh.telegram.chat-id` | `TELEGRAM_CHAT_ID` | Destination chat ID for lock status, settings, battery, and scheduled summary notifications. |
+| `sanmibuh.telegram.admin-chat-id` | `TELEGRAM_ADMIN_CHAT_ID` | Authorized administrator chat ID for inbound bot commands (`/schedule`, etc.), prolonged device-disconnection alerts, and forwarded `WARN`/`ERROR` log alerts. |
+| `sanmibuh.rest.tedee.base-url` | `TEDEE_BASE_URL` (or `TEDEE_HOST`) | Complete Tedee Bridge API base URL (e.g. `http://192.168.1.10/v1.0`), supporting HTTPS and reverse-proxy paths. Alternatively, set `TEDEE_HOST` to target `http://<TEDEE_HOST>/v1.0`. |
+| `sanmibuh.rest.tedee.api-key` | `TEDEE_API_KEY` | Tedee Bridge local API key used to generate encrypted `api_token` headers. |
+| `sanmibuh.rest.tedee.callback-secret` | `TEDEE_CALLBACK_SECRET` | Shared secret verified against incoming Tedee Bridge webhook callbacks. |
+
+**Optional properties** (pre-configured with sensible defaults in `src/main/resources/application.yml` and `@ConfigurationProperties` bindings):
+
+| Property | Environment variable | Default | Description |
+|----------|----------------------|---------|-------------|
+| `spring.application.name` | `SPRING_APPLICATION_NAME` | `tedee-automation` | Application name included in structured logs and Spring Boot metadata. |
+| `spring.web.locale` | `SPRING_WEB_LOCALE` | `en` | IETF language tag for localized notifications, bot prompts, and error messages (`en` and `es` catalogs included). |
+| `sanmibuh.timezone` | `SANMIBUH_TIMEZONE` | `UTC` | Timezone ID used to evaluate lock and summary cron expressions and format log timestamps while keeping the JVM in UTC. |
+| `spring.datasource.url` | `DB_PATH` (or `SPRING_DATASOURCE_URL`) | `jdbc:h2:file:/home/nonroot/data/tedee` | H2 file database JDBC URL. `DB_PATH` overrides the file path without the `.mv.db` suffix (default `/home/nonroot/data/tedee`). |
+| `sanmibuh.telegram.base-url` | `TELEGRAM_BASE_URL` | `https://api.telegram.org` | Telegram Bot API base URL. |
+| `sanmibuh.bot.telegram.poll-delay` | `TELEGRAM_POLL_DELAY` | `2000` | Delay in milliseconds between Telegram `getUpdates` long-polling cycles. |
+| `sanmibuh.bot.telegram.retry.max-retries` | `SANMIBUH_BOT_TELEGRAM_RETRY_MAXRETRIES` | `2` | Maximum retry attempts after an initial transient Telegram Bot API failure. |
+| `sanmibuh.bot.telegram.retry.initial-interval` | `SANMIBUH_BOT_TELEGRAM_RETRY_INITIALINTERVAL` | `500` | Initial backoff interval in milliseconds for Telegram Bot API retries. |
+| `sanmibuh.bot.telegram.retry.multiplier` | `SANMIBUH_BOT_TELEGRAM_RETRY_MULTIPLIER` | `2.0` | Exponential backoff multiplier (`>= 1.0`) for Telegram Bot API retries. |
+| `sanmibuh.bot.telegram.retry.max-interval` | `SANMIBUH_BOT_TELEGRAM_RETRY_MAXINTERVAL` | `5000` | Maximum backoff interval in milliseconds for Telegram Bot API retries. |
+| `sanmibuh.notification.summary.cron` | `NOTIFICATION_SUMMARY_CRON` | `""` *(disabled)* | Spring 6-field cron expression (evaluated in `sanmibuh.timezone`) for sending a combined Bridge and lock status summary to `chat-id`. Disabled when blank. |
+| `sanmibuh.notification.disconnection.threshold` | `SANMIBUH_NOTIFICATION_DISCONNECTION_THRESHOLD` | `5m` | Duration a Bridge or lock must remain disconnected before sending an escalation alert to `admin-chat-id`. |
+| `sanmibuh.notification.telegram.retry.max-retries` | `SANMIBUH_NOTIFICATION_TELEGRAM_RETRY_MAXRETRIES` | `2` | Maximum retry attempts after an initial transient Telegram notification failure. |
+| `sanmibuh.notification.telegram.retry.initial-interval` | `SANMIBUH_NOTIFICATION_TELEGRAM_RETRY_INITIALINTERVAL` | `500` | Initial backoff interval in milliseconds for Telegram notification retries. |
+| `sanmibuh.notification.telegram.retry.multiplier` | `SANMIBUH_NOTIFICATION_TELEGRAM_RETRY_MULTIPLIER` | `2.0` | Exponential backoff multiplier (`>= 1.0`) for Telegram notification retries. |
+| `sanmibuh.notification.telegram.retry.max-interval` | `SANMIBUH_NOTIFICATION_TELEGRAM_RETRY_MAXINTERVAL` | `5000` | Maximum backoff interval in milliseconds for Telegram notification retries. |
+| `sanmibuh.logging.telegram.min-level` | `TELEGRAM_LOG_MIN_LEVEL` | `WARN` | Minimum log level forwarded to `admin-chat-id`. |
+| `sanmibuh.logging.telegram.cooldown` | `TELEGRAM_LOG_COOLDOWN` | `60s` | Cooldown window for deduplicating identical log alerts sent to `admin-chat-id`. |
+| `sanmibuh.rest.tedee.retry.max-retries` | `SANMIBUH_REST_TEDEE_RETRY_MAXRETRIES` | `3` | Maximum retry attempts after an initial transient Tedee Bridge API failure. |
+| `sanmibuh.rest.tedee.retry.initial-interval` | `SANMIBUH_REST_TEDEE_RETRY_INITIALINTERVAL` | `500` | Initial backoff interval in milliseconds for Tedee Bridge API retries. |
+| `sanmibuh.rest.tedee.retry.multiplier` | `SANMIBUH_REST_TEDEE_RETRY_MULTIPLIER` | `2.0` | Exponential backoff multiplier (`>= 1.0`) for Tedee Bridge API retries. |
+| `sanmibuh.rest.tedee.retry.max-interval` | `SANMIBUH_REST_TEDEE_RETRY_MAXINTERVAL` | `5000` | Maximum backoff interval in milliseconds for Tedee Bridge API retries. |
 
 ### 3. `docker-compose.yml`
 
