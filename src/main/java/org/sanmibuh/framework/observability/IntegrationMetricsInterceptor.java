@@ -1,11 +1,16 @@
 package org.sanmibuh.framework.observability;
 
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Tags;
+import java.lang.reflect.Method;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 
 @RequiredArgsConstructor
 final class IntegrationMetricsInterceptor implements MethodInterceptor {
@@ -18,11 +23,38 @@ final class IntegrationMetricsInterceptor implements MethodInterceptor {
   static final String INTEGRATION_TAG = "integration";
   static final String OPERATION_TAG = "operation";
 
-  @SuppressWarnings("UnusedVariable")
   private final ObjectProvider<MeterRegistry> meterRegistry;
 
   @Override
   public @Nullable Object invoke(final MethodInvocation invocation) throws Throwable {
-    return invocation.proceed();
+    final var counters = countersFor(invocation.getMethod());
+    counters.attempts().increment();
+    final var result = invocation.proceed();
+    counters.success().increment();
+    return result;
   }
+
+  private OperationCounters countersFor(final Method method) {
+    final var monitored =
+        Objects.requireNonNull(
+            AnnotatedElementUtils.findMergedAnnotation(method, MonitoredIntegration.class));
+    final var tags =
+        Tags.of(
+            INTEGRATION_TAG, monitored.integration(),
+            OPERATION_TAG, monitored.operation());
+    final var registry = meterRegistry.getObject();
+    return new OperationCounters(
+        registry.counter(ATTEMPTS_METRIC, tags),
+        registry.counter(RETRIES_METRIC, tags),
+        registry.counter(SUCCESS_METRIC, tags),
+        registry.counter(TRANSIENT_FAILURES_METRIC, tags),
+        registry.counter(PERMANENT_FAILURES_METRIC, tags));
+  }
+
+  private record OperationCounters(
+      Counter attempts,
+      Counter retries,
+      Counter success,
+      Counter transientFailures,
+      Counter permanentFailures) {}
 }
