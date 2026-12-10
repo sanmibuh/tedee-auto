@@ -12,7 +12,7 @@ final class IntegrationMetricsBeanPostProcessor
   IntegrationMetricsBeanPostProcessor(final ObjectProvider<MeterRegistry> meterRegistry) {
     advisor =
         new DefaultPointcutAdvisor(
-            new AnnotationMatchingPointcut(null, MonitoredIntegration.class, true),
+            new AnnotationMatchingPointcut(MonitoredIntegration.class, true),
             new IntegrationMetricsInterceptor(meterRegistry));
   }
 }

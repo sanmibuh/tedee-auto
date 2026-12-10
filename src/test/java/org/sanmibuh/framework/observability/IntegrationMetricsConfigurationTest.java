@@ -29,7 +29,7 @@ class IntegrationMetricsConfigurationTest {
           final var registry = context.getBean(MeterRegistry.class);
 
           then(result).isEqualTo("ok");
-          thenIntegrationMetrics(registry, "tedee", "lock")
+          thenIntegrationMetrics(registry, "tedee", "call")
               .hasAttempts(1)
               .hasRetries(0)
               .hasSuccesses(1)
@@ -51,7 +51,7 @@ class IntegrationMetricsConfigurationTest {
           final var registry = context.getBean(MeterRegistry.class);
 
           thenThrownBy(gateway::call).isInstanceOf(StubPermanentIntegrationException.class);
-          thenIntegrationMetrics(registry, "tedee", "lock")
+          thenIntegrationMetrics(registry, "tedee", "call")
               .hasAttempts(1)
               .hasRetries(0)
               .hasSuccesses(0)
@@ -76,7 +76,7 @@ class IntegrationMetricsConfigurationTest {
           final var registry = context.getBean(MeterRegistry.class);
 
           then(result).isEqualTo("recovered");
-          thenIntegrationMetrics(registry, "tedee", "lock")
+          thenIntegrationMetrics(registry, "tedee", "call")
               .hasAttempts(2)
               .hasRetries(1)
               .hasSuccesses(1)
@@ -98,7 +98,7 @@ class IntegrationMetricsConfigurationTest {
           final var registry = context.getBean(MeterRegistry.class);
 
           thenThrownBy(gateway::call).isInstanceOf(StubTransientIntegrationException.class);
-          thenIntegrationMetrics(registry, "tedee", "lock")
+          thenIntegrationMetrics(registry, "tedee", "call")
               .hasAttempts(3)
               .hasRetries(2)
               .hasSuccesses(0)
@@ -112,9 +112,9 @@ class IntegrationMetricsConfigurationTest {
       maxRetries = 2,
       delay = 1,
       maxDelay = 1)
+  @MonitoredIntegration("tedee")
   interface StubGateway {
 
-    @MonitoredIntegration(integration = "tedee", operation = "lock")
     String call();
   }
 

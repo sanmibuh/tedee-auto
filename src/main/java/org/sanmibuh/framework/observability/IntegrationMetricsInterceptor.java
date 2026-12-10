@@ -47,11 +47,12 @@ final class IntegrationMetricsInterceptor implements MethodInterceptor {
   private OperationCounters countersFor(final Method method) {
     final var monitored =
         Objects.requireNonNull(
-            AnnotatedElementUtils.findMergedAnnotation(method, MonitoredIntegration.class));
+            AnnotatedElementUtils.findMergedAnnotation(
+                method.getDeclaringClass(), MonitoredIntegration.class));
     final var tags =
         Tags.of(
-            INTEGRATION_TAG, monitored.integration(),
-            OPERATION_TAG, monitored.operation());
+            INTEGRATION_TAG, monitored.value(),
+            OPERATION_TAG, method.getName());
     final var registry = meterRegistry.getObject();
     return new OperationCounters(
         registry.counter(ATTEMPTS_METRIC, tags),

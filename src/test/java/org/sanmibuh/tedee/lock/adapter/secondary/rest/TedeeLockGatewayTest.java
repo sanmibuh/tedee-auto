@@ -324,7 +324,7 @@ class TedeeLockGatewayTest {
                   .state(LockState.CLOSED)
                   .connected(true)
                   .build());
-      thenIntegrationMetrics(meterRegistry, "tedee", "get_lock")
+      thenIntegrationMetrics(meterRegistry, "tedee", "get")
           .hasAttempts(1)
           .hasRetries(0)
           .hasSuccesses(1)
@@ -378,7 +378,7 @@ class TedeeLockGatewayTest {
           .isInstanceOf(AggregateNotFoundException.class);
 
       server.verify();
-      thenIntegrationMetrics(meterRegistry, "tedee", "get_lock")
+      thenIntegrationMetrics(meterRegistry, "tedee", "get")
           .hasAttempts(1)
           .hasRetries(0)
           .hasSuccesses(0)
@@ -471,7 +471,7 @@ class TedeeLockGatewayTest {
                       .name("Back door")
                       .state(LockState.OPEN)
                       .build()));
-      thenIntegrationMetrics(meterRegistry, "tedee", "find_all_locks")
+      thenIntegrationMetrics(meterRegistry, "tedee", "findAll")
           .hasAttempts(1)
           .hasRetries(0)
           .hasSuccesses(1)
@@ -508,12 +508,11 @@ class TedeeLockGatewayTest {
   enum Operation {
     LOCK("lock", HttpMethod.POST, TedeeLockGatewayTest.LOCK_URL, gateway -> gateway.lock(lockId())),
     GET(
-        "get_lock",
+        "get",
         HttpMethod.GET,
         TedeeLockGatewayTest.LOCK_DETAILS_URL,
         gateway -> gateway.get(lockId())),
-    FIND_ALL(
-        "find_all_locks", HttpMethod.GET, TedeeLockGatewayTest.LOCKS_URL, LockGateway::findAll);
+    FIND_ALL("findAll", HttpMethod.GET, TedeeLockGatewayTest.LOCKS_URL, LockGateway::findAll);
 
     private final String metricOperation;
     private final HttpMethod method;
