@@ -263,6 +263,9 @@
           <includes>
             <include>org/sanmibuh/**</include>
           </includes>
+          <excludes>
+            <exclude>**/Immutable*.class</exclude>
+          </excludes>
         </configuration>
         <executions>
           <execution>
@@ -303,6 +306,9 @@
           <targetTests>
             <param>org.sanmibuh.*</param>
           </targetTests>
+          <excludedClasses>
+            <param>*Immutable*</param>
+          </excludedClasses>
           <excludedMethods>
             <excludedMethod>*PITEquivalent</excludedMethod>
           </excludedMethods>

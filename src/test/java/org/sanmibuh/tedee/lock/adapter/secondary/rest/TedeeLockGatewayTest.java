@@ -194,7 +194,7 @@ class TedeeLockGatewayTest {
                     "name": "Front door",
                     "state": 6,
                     "isConnected": 1,
-                    "batteryLevel": 90
+                    "batteryLevel": 100
                   }
                   """
                       .formatted(DEVICE_ID),
@@ -210,7 +210,7 @@ class TedeeLockGatewayTest {
                   .name("Front door")
                   .state(LockState.CLOSED)
                   .connected(true)
-                  .batteryLevel(90)
+                  .batteryLevel(100)
                   .build());
     }
 

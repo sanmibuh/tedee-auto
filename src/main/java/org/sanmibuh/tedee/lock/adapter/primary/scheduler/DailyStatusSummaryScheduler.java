@@ -3,6 +3,7 @@ package org.sanmibuh.tedee.lock.adapter.primary.scheduler;
 import java.time.ZoneId;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.port.QueryBus;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.framework.notifier.Notifier;
@@ -40,8 +41,7 @@ public final class DailyStatusSummaryScheduler implements SmartInitializingSingl
 
   private void sendSummary() {
     final var bridgeLine = renderBridgeLine();
-    final var lockLines =
-        queryBus.dispatch(new GetAllLockStatusesQuery()).stream().flatMap(this::renderLockLines);
+    final var lockLines = renderLocksSection();
     final var summary =
         Stream.concat(Stream.of(messages.get("summary.header"), bridgeLine), lockLines)
             .reduce((first, second) -> first + "\n" + second)
@@ -50,11 +50,26 @@ public final class DailyStatusSummaryScheduler implements SmartInitializingSingl
   }
 
   private String renderBridgeLine() {
-    return queryBus
-        .dispatch(new GetBridgeStatusQuery())
-        .connected()
-        .map(connected -> messages.get(connected ? "bridge.connected" : "bridge.disconnected"))
-        .orElseThrow();
+    try {
+      return queryBus
+          .dispatch(new GetBridgeStatusQuery())
+          .connected()
+          .map(connected -> messages.get(connected ? "bridge.connected" : "bridge.disconnected"))
+          .orElseGet(() -> messages.get("summary.bridge.unavailable"));
+    } catch (final IntegrationException _) {
+      return messages.get("summary.bridge.unavailable");
+    }
+  }
+
+  private Stream<String> renderLocksSection() {
+    try {
+      final var locks = queryBus.dispatch(new GetAllLockStatusesQuery());
+      return locks.isEmpty()
+          ? Stream.of(messages.get("schedule.locks.empty"))
+          : locks.stream().flatMap(this::renderLockLines);
+    } catch (final IntegrationException _) {
+      return Stream.of(messages.get("summary.locks.unavailable"));
+    }
   }
 
   private Stream<String> renderLockLines(final LockStatusProjection lock) {
@@ -63,12 +78,12 @@ public final class DailyStatusSummaryScheduler implements SmartInitializingSingl
         lock.connected()
             .map(connected ->
                 messages.get(connected ? "lock.connected" : "lock.disconnected", lock.name()))
-            .orElseThrow();
+            .orElseGet(() -> messages.get("summary.lock.connection.unavailable", lock.name()));
     final var batteryLine =
         lock.battery()
             .map(battery ->
                 messages.get("battery.level." + battery.category(), battery.level(), lock.name()))
-            .orElseThrow();
+            .orElseGet(() -> messages.get("summary.lock.battery.unavailable", lock.name()));
     return Stream.of(stateLine, connectionLine, batteryLine);
   }
 }
