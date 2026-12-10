@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeBridgeStatusProjectionRepository.java
+  h_4840abb1b8d9a8 1-20
+src/main/java/org/sanmibuh/tedee/bridge/application/GetBridgeStatusHandler.java
+  h_4840abb1b8d9a8 1-19
+src/main/java/org/sanmibuh/tedee/bridge/application/GetBridgeStatusQuery.java
+  h_4840abb1b8d9a8 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "64b3952fb571bd5643e8571336db4dd938a8bf48",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
