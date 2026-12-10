@@ -181,6 +181,24 @@ class DeviceDisconnectionAlertManagerTest {
     }
 
     @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void should_resetState_whenRecoveryDeliveryFailsAndDeviceDisconnectsAgain() {
+      given(taskScheduler.schedule(taskCaptor.capture(), any(Instant.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+      taskCaptor.getValue().run();
+      willThrow(new RuntimeException("Telegram down"))
+          .given(gateway)
+          .sendMessage(CONNECTED_MESSAGE);
+
+      thenThrownBy(() -> sut.onConnected(DEVICE_ID, CONNECTED_MESSAGE))
+          .isInstanceOf(RuntimeException.class);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+
+      verify(taskScheduler, times(2)).schedule(any(Runnable.class), any(Instant.class));
+    }
+
+    @Test
     @SneakyThrows
     @SuppressWarnings({"unchecked", "rawtypes"})
     void should_deliverRecoveryAfterEscalation_whenDeviceReconnectsWhileEscalationIsInFlight() {
