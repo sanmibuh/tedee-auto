@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/framework/bot/telegram/DeviceDisconnectionAlertManagerTest.java
+  h_4840abb1b8d9a8 3,7-9,13,19-20,22-26,38,53-54,146-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "75d2cc214657d608b9fa4cdefc634924a2527e07",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
