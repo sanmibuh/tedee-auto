@@ -93,5 +93,21 @@ class DeviceDisconnectionAlertManagerTest {
       verify(scheduledFuture).cancel(false);
       verifyNoInteractions(gateway);
     }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void should_notifyAdminAndResetState_whenDeviceReconnectsAfterThresholdAlert() {
+      given(taskScheduler.schedule(taskCaptor.capture(), any(Instant.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+      sut.onDisconnected(DEVICE_KEY, DISCONNECTED_MESSAGE);
+      taskCaptor.getValue().run();
+
+      sut.onConnected(DEVICE_KEY, CONNECTED_MESSAGE);
+      sut.onDisconnected(DEVICE_KEY, DISCONNECTED_MESSAGE);
+
+      verify(gateway).sendMessage(DISCONNECTED_MESSAGE);
+      verify(gateway).sendMessage(CONNECTED_MESSAGE);
+      verify(taskScheduler, times(2)).schedule(any(Runnable.class), any(Instant.class));
+    }
   }
 }
