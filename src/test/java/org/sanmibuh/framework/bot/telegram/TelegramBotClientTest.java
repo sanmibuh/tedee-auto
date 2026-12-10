@@ -2,6 +2,7 @@ package org.sanmibuh.framework.bot.telegram;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
+import static org.sanmibuh.framework.observability.IntegrationMetricsAssert.thenIntegrationMetrics;
 import static org.springframework.test.json.JsonCompareMode.STRICT;
 import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
@@ -12,12 +13,14 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -37,6 +40,8 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.Tex
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdates;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.framework.notifier.telegram.TelegramNotificationConfiguration;
+import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
+import org.sanmibuh.framework.observability.IntegrationMetricsConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
 import org.springframework.context.annotation.Import;
@@ -50,8 +55,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.client.MockRestServiceServer;
 
 @RestClientTest(excludeAutoConfiguration = TelegramNotificationConfiguration.class)
-@Import(TelegramBotConfiguration.class)
-@ContextConfiguration(classes = TelegramBotConfiguration.class)
+@Import({TelegramBotConfiguration.class, IntegrationMetricsConfiguration.class})
+@ContextConfiguration(
+    classes = {TelegramBotConfiguration.class, IntegrationMetricsConfiguration.class})
 @TestPropertySource(
     properties = {
       "sanmibuh.telegram.base-url=http://telegram.local",
@@ -65,7 +71,8 @@ import org.springframework.test.web.client.MockRestServiceServer;
     })
 class TelegramBotClientTest {
 
-  private static final int RETRY_ATTEMPTS = 3;
+  private static final int MAX_RETRIES = 2;
+  private static final int RETRY_ATTEMPTS = MAX_RETRIES + 1;
   private static final String BASE_BOT_URL = "http://telegram.local/botbot-token";
   private static final String SEND_MESSAGE_URL = BASE_BOT_URL + "/sendMessage";
   private static final String ANSWER_CALLBACK_URL = BASE_BOT_URL + "/answerCallbackQuery";
@@ -86,6 +93,13 @@ class TelegramBotClientTest {
   @Autowired private TelegramBotGateway sut;
 
   @Autowired private MockRestServiceServer server;
+
+  @Autowired private MeterRegistry meterRegistry;
+
+  @BeforeEach
+  void clearMetrics() {
+    meterRegistry.clear();
+  }
 
   @Nested
   class GettingUpdates {
@@ -166,6 +180,12 @@ class TelegramBotClientTest {
                   List.of(
                       new TextUpdate(10L, 999L, "/schedule"),
                       new CallbackUpdate(11L, 999L, "cb-1", "lock:42"))));
+      thenIntegrationMetrics(meterRegistry, TelegramProperties.INTEGRATION, "getUpdates")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
 
     @Test
@@ -213,6 +233,12 @@ class TelegramBotClientTest {
       sut.sendMessage("Schedule updated");
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TelegramProperties.INTEGRATION, "sendMessage")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
 
     @ParameterizedTest
@@ -280,6 +306,12 @@ class TelegramBotClientTest {
           "Select a lock:", List.of(List.of(new InlineButton("Front door", "lock:42"))));
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TelegramProperties.INTEGRATION, "sendMessage")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
   }
 
@@ -305,6 +337,12 @@ class TelegramBotClientTest {
       sut.answerCallbackQuery("cb-123");
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TelegramProperties.INTEGRATION, "answerCallbackQuery")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
   }
 
@@ -335,6 +373,12 @@ class TelegramBotClientTest {
       sut.setMyCommands(List.of(new BotCommand("schedule", "Manage lock schedules")));
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TelegramProperties.INTEGRATION, "setMyCommands")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
   }
 
@@ -364,6 +408,12 @@ class TelegramBotClientTest {
 
       server.verify();
       then(profile).isEqualTo(new BotProfile(123456L, "tedee_auto_bot"));
+      thenIntegrationMetrics(meterRegistry, TelegramProperties.INTEGRATION, "getMe")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
 
     @ParameterizedTest
@@ -389,6 +439,12 @@ class TelegramBotClientTest {
       thenThrownBy(() -> sut.getMe()).isInstanceOf(IntegrationException.class).hasNoCause();
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TelegramProperties.INTEGRATION, "getMe")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(0)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(1);
     }
 
     @Test
@@ -401,6 +457,12 @@ class TelegramBotClientTest {
       thenThrownBy(() -> sut.getMe()).isInstanceOf(IntegrationException.class).hasNoCause();
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TelegramProperties.INTEGRATION, "getMe")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(0)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(1);
     }
   }
 
@@ -421,6 +483,13 @@ class TelegramBotClientTest {
           .hasNoCause();
 
       server.verify();
+      thenIntegrationMetrics(
+              meterRegistry, TelegramProperties.INTEGRATION, operation.metricOperation)
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(0)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(1);
     }
 
     @ParameterizedTest
@@ -437,6 +506,12 @@ class TelegramBotClientTest {
           .isInstanceOf(TransientIntegrationException.class);
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TelegramProperties.INTEGRATION, "sendMessage")
+          .hasAttempts(RETRY_ATTEMPTS)
+          .hasRetries(MAX_RETRIES)
+          .hasSuccesses(0)
+          .hasTransientFailures(RETRY_ATTEMPTS)
+          .hasPermanentFailures(0);
     }
 
     @ParameterizedTest
@@ -452,28 +527,42 @@ class TelegramBotClientTest {
           .isInstanceOf(TransientIntegrationException.class);
 
       server.verify();
+      thenIntegrationMetrics(
+              meterRegistry, TelegramProperties.INTEGRATION, operation.metricOperation)
+          .hasAttempts(RETRY_ATTEMPTS)
+          .hasRetries(MAX_RETRIES)
+          .hasSuccesses(0)
+          .hasTransientFailures(RETRY_ATTEMPTS)
+          .hasPermanentFailures(0);
     }
   }
 
   @RequiredArgsConstructor
   enum Operation {
     GET_UPDATES(
-        HttpMethod.GET, TelegramBotClientTest.GET_UPDATES_URL, gateway -> gateway.getUpdates(10L)),
+        "getUpdates",
+        HttpMethod.GET,
+        TelegramBotClientTest.GET_UPDATES_URL,
+        gateway -> gateway.getUpdates(10L)),
     SEND_MESSAGE(
+        "sendMessage",
         HttpMethod.POST,
         TelegramBotClientTest.SEND_MESSAGE_URL,
         gateway -> gateway.sendMessage("Schedule updated")),
     ANSWER_CALLBACK(
+        "answerCallbackQuery",
         HttpMethod.POST,
         TelegramBotClientTest.ANSWER_CALLBACK_URL,
         gateway -> gateway.answerCallbackQuery("cb-123")),
     SET_MY_COMMANDS(
+        "setMyCommands",
         HttpMethod.POST,
         TelegramBotClientTest.SET_MY_COMMANDS_URL,
         gateway ->
             gateway.setMyCommands(List.of(new BotCommand("schedule", "Manage lock schedules")))),
-    GET_ME(HttpMethod.GET, TelegramBotClientTest.GET_ME_URL, TelegramBotGateway::getMe);
+    GET_ME("getMe", HttpMethod.GET, TelegramBotClientTest.GET_ME_URL, TelegramBotGateway::getMe);
 
+    private final String metricOperation;
     private final HttpMethod method;
     private final String url;
     private final Consumer<TelegramBotGateway> call;
