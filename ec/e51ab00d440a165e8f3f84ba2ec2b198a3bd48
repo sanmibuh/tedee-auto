@@ -1,0 +1,14 @@
+src/main/java/org/sanmibuh/framework/health/HealthAutoConfiguration.java
+  h_4840abb1b8d9a8 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ece51ab00d440a165e8f3f84ba2ec2b198a3bd48",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
