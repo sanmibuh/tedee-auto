@@ -83,12 +83,11 @@ final class TelegramBotClient implements TelegramBotGateway {
   @Override
   public BotProfile getMe() {
     try {
-      final var response =
-          Objects.requireNonNull(client.get().uri("/getMe").retrieve().body(GetMeResponse.class));
-      if (!response.ok()) {
+      final var response = client.get().uri("/getMe").retrieve().body(GetMeResponse.class);
+      if (response == null || !response.ok() || response.result() == null) {
         throw new TelegramNotificationFailedException();
       }
-      return Objects.requireNonNull(response.result());
+      return response.result();
     } catch (final RestClientException exception) {
       throw translateException(exception);
     }
