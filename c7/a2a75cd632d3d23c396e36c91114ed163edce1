@@ -1,0 +1,26 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 32
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotConfiguration.java
+  h_4840abb1b8d9a8 80-85
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramLifecycleNotifier.java
+  h_4840abb1b8d9a8 23,29-32,34,36
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotClientTest.java
+  h_4840abb1b8d9a8 84-85
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotConfigurationTest.java
+  h_4840abb1b8d9a8 103-111
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramHealthIndicatorTest.java
+  h_4840abb1b8d9a8 67-68
+src/test/java/org/sanmibuh/tedee/TedeeAutomationApplicationTest.java
+  h_4840abb1b8d9a8 34,78-79,120-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c7a2a75cd632d3d23c396e36c91114ed163edce1",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
