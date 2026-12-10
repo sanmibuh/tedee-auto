@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeBridgeGateway.java
+  h_4840abb1b8d9a8 14
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeBridgeHealthIndicator.java
+  h_4840abb1b8d9a8 3,7,16-22
+src/test/java/org/sanmibuh/tedee/TedeeAutomationApplicationTest.java
+  h_4840abb1b8d9a8 5,8-9,28,71-72,109-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2d4263c02782bceaf341c381d2597c920faeda9e",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

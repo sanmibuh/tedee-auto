@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeBridgeHealthIndicator.java
+  s_a2143cce23274a::t_e6754ecc36e708 18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f4628d3952e9e8c32e4ec0832a7d41188a58452d",
+  "prompts": {},
+  "sessions": {
+    "s_a2143cce23274a": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_da148b259ffeb7I02Rt6tkYTmQ",
+        "model": "gemini-4-neon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

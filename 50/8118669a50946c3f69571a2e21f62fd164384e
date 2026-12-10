@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/tedee/TedeeAutomationApplicationTest.java
+  h_4840abb1b8d9a8 6-7,12,28-29,33-34,38,79-81,118,120-136,138-210,212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "508118669a50946c3f69571a2e21f62fd164384e",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

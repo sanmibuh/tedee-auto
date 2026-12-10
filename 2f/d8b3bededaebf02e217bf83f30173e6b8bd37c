@@ -1,0 +1,16 @@
+.github/scripts/native-smoke-test.sh
+  h_4840abb1b8d9a8 21
+src/main/resources/application.yml
+  h_4840abb1b8d9a8 82-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2fd8b3bededaebf02e217bf83f30173e6b8bd37c",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
