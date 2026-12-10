@@ -1,12 +1,16 @@
 package org.sanmibuh.framework.health;
 
+import java.util.Map;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.CommandOutcome;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
 import org.sanmibuh.framework.bot.telegram.TelegramCommand;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
+import org.springframework.boot.health.actuate.endpoint.CompositeHealthDescriptor;
+import org.springframework.boot.health.actuate.endpoint.HealthDescriptor;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
+import org.springframework.boot.health.contributor.Status;
 
 @RequiredArgsConstructor
 public final class HealthTelegramCommand implements TelegramCommand {
@@ -28,16 +32,30 @@ public final class HealthTelegramCommand implements TelegramCommand {
   }
 
   @Override
+  @SuppressWarnings("NullAway")
   public CommandOutcome onCommand() {
-    healthEndpoint.healthForPath(READINESS_GROUP);
+    final var readiness = (CompositeHealthDescriptor) healthEndpoint.healthForPath(READINESS_GROUP);
+    final var components = readiness.getComponents();
     final var summary =
         Stream.of(
-                messages.get("health.summary.up"),
-                messages.get("health.db.up"),
-                messages.get("health.bridge.up"),
-                messages.get("health.telegram.up"))
+                messages.get("health.summary." + statusKey(readiness.getStatus())),
+                renderComponent(components, "db", "health.db."),
+                renderComponent(components, "tedeeBridge", "health.bridge."),
+                renderComponent(components, "telegram", "health.telegram."))
             .reduce((first, second) -> first + "\n" + second)
             .orElseThrow();
     return new Reply(summary);
+  }
+
+  @SuppressWarnings("NullAway")
+  private String renderComponent(
+      final Map<String, HealthDescriptor> components,
+      final String componentName,
+      final String messagePrefix) {
+    return messages.get(messagePrefix + statusKey(components.get(componentName).getStatus()));
+  }
+
+  private static String statusKey(final Status status) {
+    return Status.UP.equals(status) ? "up" : "out_of_service";
   }
 }
