@@ -1,5 +1,7 @@
 package org.sanmibuh.tedee.lock.adapter.secondary.rest;
 
+import static org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration.TEDEE_INTEGRATION;
+
 import java.util.List;
 import org.sanmibuh.framework.observability.MonitoredIntegration;
 import org.sanmibuh.tedee.lock.domain.exception.LockTemporarilyUnavailableException;
@@ -12,7 +14,7 @@ import org.springframework.resilience.annotation.Retryable;
     delayString = "${sanmibuh.rest.tedee.retry.initial-interval}",
     multiplierString = "${sanmibuh.rest.tedee.retry.multiplier}",
     maxDelayString = "${sanmibuh.rest.tedee.retry.max-interval}")
-@MonitoredIntegration("tedee")
+@MonitoredIntegration(TEDEE_INTEGRATION)
 public interface LockGateway {
 
   void lock(LockId lockId);

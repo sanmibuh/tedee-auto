@@ -11,6 +11,7 @@ import org.springframework.context.annotation.ImportRuntimeHints;
 @ImportRuntimeHints(TedeeReflectionHints.class)
 public class TedeeInfrastructureConfiguration {
 
+  public static final String TEDEE_INTEGRATION = "tedee";
   public static final String EVENTS_PATH = "/tedee/events";
   public static final String CALLBACK_SECRET_HEADER = "X-Tedee-Callback-Secret";
 
