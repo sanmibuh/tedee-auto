@@ -1,0 +1,28 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeLockStatusProjectionRepository.java
+  h_4840abb1b8d9a8 1-19
+src/main/java/org/sanmibuh/tedee/lock/application/GetAllLockStatusesHandler.java
+  h_4840abb1b8d9a8 1-19
+src/main/java/org/sanmibuh/tedee/lock/application/GetAllLockStatusesQuery.java
+  h_4840abb1b8d9a8 1-7
+src/main/java/org/sanmibuh/tedee/lock/projection/status/LockStatusProjection.java
+  h_4840abb1b8d9a8 1-13
+src/main/java/org/sanmibuh/tedee/lock/projection/status/LockStatusProjectionRepository.java
+  h_4840abb1b8d9a8 1-8
+src/test/java/org/sanmibuh/tedee/automation/HexagonalArchitectureTest.java
+  h_4840abb1b8d9a8 228-229
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeLockStatusProjectionRepositoryTest.java
+  h_4840abb1b8d9a8 1-45
+src/test/java/org/sanmibuh/tedee/lock/application/GetAllLockStatusesHandlerTest.java
+  h_4840abb1b8d9a8 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fd2a47d0c482f6ae177901d21cb12f520a3bc73d",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
