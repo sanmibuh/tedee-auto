@@ -18,6 +18,7 @@ import org.mockito.Answers;
 import org.mockito.BDDMockito;
 import org.sanmibuh.ddd.adapter.TransactionalCommandBus;
 import org.sanmibuh.ddd.port.CommandBus;
+import org.sanmibuh.framework.bot.telegram.TelegramBotCommandRegistrar;
 import org.sanmibuh.framework.bot.telegram.TelegramBotPoller;
 import org.sanmibuh.framework.bot.telegram.TelegramLogAppender;
 import org.sanmibuh.framework.notifier.Notifier;
@@ -36,9 +37,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       "sanmibuh.rest.tedee.base-url=http://bridge.local/v1.0",
       "sanmibuh.rest.tedee.api-key=secret-token",
       "sanmibuh.rest.tedee.callback-secret=callback-secret",
+      "sanmibuh.telegram.base-url=http://localhost:1",
       "sanmibuh.telegram.bot-token=bot-token",
       "sanmibuh.telegram.chat-id=chat-id",
-      "sanmibuh.telegram.admin-chat-id=admin-chat-id"
+      "sanmibuh.telegram.admin-chat-id=admin-chat-id",
+      "sanmibuh.bot.telegram.retry.max-retries=0"
     })
 @ExtendWith(SoftAssertionsExtension.class)
 class TedeeAutomationApplicationTest {
@@ -50,6 +53,8 @@ class TedeeAutomationApplicationTest {
   @Autowired private Notifier notifier;
 
   @Autowired private TelegramBotPoller telegramBotPoller;
+
+  @Autowired private TelegramBotCommandRegistrar telegramBotCommandRegistrar;
 
   @Autowired private TelegramLogAppender telegramLogAppender;
 
@@ -74,6 +79,11 @@ class TedeeAutomationApplicationTest {
   @Test
   void should_wireTelegramBotPoller_whenApplicationStarts() {
     then(telegramBotPoller).isNotNull();
+  }
+
+  @Test
+  void should_wireTelegramBotCommandRegistrar_whenApplicationStarts() {
+    then(telegramBotCommandRegistrar).isNotNull();
   }
 
   @Test

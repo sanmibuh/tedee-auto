@@ -3,7 +3,9 @@ package org.sanmibuh.framework.bot.telegram;
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.AnswerCallbackQueryRequest;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SendMessageRequest;
+import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SetMyCommandsRequest;
 import org.sanmibuh.framework.bot.telegram.TelegramBotClient.UpdatesResponse;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotCommand;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
 import org.springframework.aot.hint.BindingReflectionHintsRegistrar;
 import org.springframework.aot.hint.MemberCategory;
@@ -22,7 +24,9 @@ final class TelegramBotRuntimeHints implements RuntimeHintsRegistrar {
         UpdatesResponse.class,
         SendMessageRequest.class,
         InlineButton.class,
-        AnswerCallbackQueryRequest.class);
+        AnswerCallbackQueryRequest.class,
+        SetMyCommandsRequest.class,
+        BotCommand.class);
     hints
         .reflection()
         .registerType(

@@ -55,4 +55,10 @@ public class TelegramBotConfiguration {
       final TelegramBotGateway gateway, final TelegramBot telegramBot) {
     return new TelegramBotPoller(gateway, telegramBot);
   }
+
+  @Bean
+  TelegramBotCommandRegistrar telegramBotCommandRegistrar(
+      final TelegramBotGateway gateway, final List<TelegramCommand> commands) {
+    return new TelegramBotCommandRegistrar(gateway, commands);
+  }
 }

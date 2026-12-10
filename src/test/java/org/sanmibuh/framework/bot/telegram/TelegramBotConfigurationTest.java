@@ -72,4 +72,12 @@ class TelegramBotConfigurationTest {
 
     then(appender).isNotNull();
   }
+
+  @Test
+  void should_createTelegramBotCommandRegistrar_whenConfigured() {
+    final var registrar =
+        sut.telegramBotCommandRegistrar(mock(TelegramBotGateway.class), List.of());
+
+    then(registrar).isNotNull();
+  }
 }
