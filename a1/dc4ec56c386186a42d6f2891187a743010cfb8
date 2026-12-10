@@ -1,0 +1,21 @@
+src/test/java/org/sanmibuh/framework/observability/IntegrationMetricsConfigurationTest.java
+  s_da994dfe10d985::t_8f44e189a4be0d 32,54,79,101,115
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/rest/TedeeLockGatewayTest.java
+  s_da994dfe10d985::t_5a0339b3b3f60e 250,304,383,420,424
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a1dc4ec56c386186a42d6f2891187a743010cfb8",
+  "prompts": {},
+  "sessions": {
+    "s_da994dfe10d985": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e5cd9c3ffevuqxxB6w6vimL2",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
