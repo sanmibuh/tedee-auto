@@ -82,6 +82,7 @@ These standards apply to all code in this project and are the basis for any code
 ### Commits
 - **Never create git commits.** The user reviews changes and commits manually.
 - Prepare each improvement as a clean, self-contained change ready to commit, then stop and wait.
+- Always present suggested commit messages inside a fenced `text` code block (` ```text `) so the UI renders a one-click copy button without surrounding quotes.
 
 ### TDD process
 

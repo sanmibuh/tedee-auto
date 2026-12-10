@@ -33,22 +33,13 @@ final class IntegrationMetricsInterceptor implements MethodInterceptor {
   @Override
   public @Nullable Object invoke(final MethodInvocation invocation) throws Throwable {
     final var counters = countersFor(invocation.getMethod());
-    final var proxyInvocation = (ProxyMethodInvocation) invocation;
-    if (proxyInvocation.getUserAttribute(ATTEMPTED_ATTRIBUTE) != null) {
-      counters.retries().increment();
-    } else {
-      proxyInvocation.setUserAttribute(ATTEMPTED_ATTRIBUTE, true);
-    }
-    counters.attempts().increment();
+    counters.recordAttempt((ProxyMethodInvocation) invocation);
     try {
       final var result = invocation.proceed();
       counters.success().increment();
       return result;
-    } catch (final TransientIntegrationException exception) {
-      counters.transientFailures().increment();
-      throw exception;
     } catch (final Throwable exception) {
-      counters.permanentFailures().increment();
+      counters.recordFailure(exception);
       throw exception;
     }
   }
@@ -75,5 +66,23 @@ final class IntegrationMetricsInterceptor implements MethodInterceptor {
       Counter retries,
       Counter success,
       Counter transientFailures,
-      Counter permanentFailures) {}
+      Counter permanentFailures) {
+
+    void recordAttempt(final ProxyMethodInvocation invocation) {
+      if (invocation.getUserAttribute(ATTEMPTED_ATTRIBUTE) != null) {
+        retries.increment();
+      } else {
+        invocation.setUserAttribute(ATTEMPTED_ATTRIBUTE, true);
+      }
+      attempts.increment();
+    }
+
+    void recordFailure(final Throwable exception) {
+      final var counter =
+          exception instanceof TransientIntegrationException
+              ? transientFailures
+              : permanentFailures;
+      counter.increment();
+    }
+  }
 }
