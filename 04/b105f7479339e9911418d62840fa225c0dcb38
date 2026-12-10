@@ -1,0 +1,18 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 7,28,32,46-47
+README.md
+  h_4840abb1b8d9a8 221-240
+src/test/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeBridgeHealthConfigurationTest.java
+  h_4840abb1b8d9a8 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "04b105f7479339e9911418d62840fa225c0dcb38",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
