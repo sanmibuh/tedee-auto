@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/tedee/ServerConfiguration.java
+  h_4840abb1b8d9a8 3,9
+src/main/java/org/sanmibuh/tedee/ServerRuntimeHints.java
+  h_4840abb1b8d9a8 4,18-21
+src/main/java/org/sanmibuh/tedee/notification/DisconnectionProperties.java
+  h_4840abb1b8d9a8 4,6-7,9,11-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "087e943bfaa5ebbf2094f0847f82e73a2635baea",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
