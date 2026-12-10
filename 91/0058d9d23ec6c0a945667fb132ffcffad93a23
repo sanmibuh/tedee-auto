@@ -1,0 +1,25 @@
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeBridgeHealthConfiguration.java
+  s_a2143cce23274a::t_4439a1ad7f234c 1-33
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/BridgeGateway.java
+  s_a2143cce23274a::t_2cb673f88c6470 1-16
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeBridgeGateway.java
+  s_a2143cce23274a::t_bb42f9a07de74a 1-16
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeBridgeHealthIndicator.java
+  s_a2143cce23274a::t_4ff0f257a414d9 1-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "910058d9d23ec6c0a945667fb132ffcffad93a23",
+  "prompts": {},
+  "sessions": {
+    "s_a2143cce23274a": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_da148b259ffeb7I02Rt6tkYTmQ",
+        "model": "gemini-4-neon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
