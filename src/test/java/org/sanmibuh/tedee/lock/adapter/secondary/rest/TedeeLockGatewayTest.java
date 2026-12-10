@@ -3,6 +3,7 @@ package org.sanmibuh.tedee.lock.adapter.secondary.rest;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.mockito.BDDMockito.given;
+import static org.sanmibuh.framework.observability.IntegrationMetricsAssert.thenIntegrationMetrics;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -11,12 +12,14 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,6 +28,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.ddd.domain.AggregateNotFoundException;
+import org.sanmibuh.framework.observability.IntegrationMetricsConfiguration;
 import org.sanmibuh.tedee.lock.domain.exception.LockOperationFailedException;
 import org.sanmibuh.tedee.lock.domain.exception.LockTemporarilyUnavailableException;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
@@ -42,7 +46,11 @@ import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 
 @RestClientTest
-@Import({TedeeClientConfiguration.class, TedeeInfrastructureConfiguration.class})
+@Import({
+  TedeeClientConfiguration.class,
+  TedeeInfrastructureConfiguration.class,
+  IntegrationMetricsConfiguration.class
+})
 @TestPropertySource(
     properties = {
       "sanmibuh.rest.tedee.base-url=" + TedeeLockGatewayTest.BASE_URL,
@@ -71,7 +79,14 @@ class TedeeLockGatewayTest {
 
   @Autowired private MockRestServiceServer server;
 
+  @Autowired private MeterRegistry meterRegistry;
+
   @MockitoBean private Clock clock;
+
+  @BeforeEach
+  void clearMetrics() {
+    meterRegistry.clear();
+  }
 
   @Nested
   class Locking {
@@ -104,6 +119,12 @@ class TedeeLockGatewayTest {
       sut.lock(new LockId(DEVICE_ID));
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, "tedee", "lock")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
 
     @Test
@@ -131,6 +152,12 @@ class TedeeLockGatewayTest {
       thenThrownBy(() -> sut.lock(new LockId(DEVICE_ID))).isInstanceOf(expectedException);
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, "tedee", "lock")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(0)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(1);
     }
 
     @ParameterizedTest
@@ -146,6 +173,12 @@ class TedeeLockGatewayTest {
           .isInstanceOf(LockTemporarilyUnavailableException.class);
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, "tedee", "lock")
+          .hasAttempts(EXPECTED_ATTEMPTS)
+          .hasRetries(MAX_RETRIES)
+          .hasSuccesses(0)
+          .hasTransientFailures(EXPECTED_ATTEMPTS)
+          .hasPermanentFailures(0);
     }
 
     @Test
@@ -159,6 +192,12 @@ class TedeeLockGatewayTest {
           .isInstanceOf(LockTemporarilyUnavailableException.class);
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, "tedee", "lock")
+          .hasAttempts(EXPECTED_ATTEMPTS)
+          .hasRetries(MAX_RETRIES)
+          .hasSuccesses(0)
+          .hasTransientFailures(EXPECTED_ATTEMPTS)
+          .hasPermanentFailures(0);
     }
 
     @Test
@@ -175,6 +214,12 @@ class TedeeLockGatewayTest {
       sut.lock(new LockId(DEVICE_ID));
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, "tedee", "lock")
+          .hasAttempts(2)
+          .hasRetries(1)
+          .hasSuccesses(1)
+          .hasTransientFailures(1)
+          .hasPermanentFailures(0);
     }
   }
 
@@ -279,6 +324,12 @@ class TedeeLockGatewayTest {
                   .state(LockState.CLOSED)
                   .connected(true)
                   .build());
+      thenIntegrationMetrics(meterRegistry, "tedee", "get_lock")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
 
     @ParameterizedTest
@@ -327,6 +378,12 @@ class TedeeLockGatewayTest {
           .isInstanceOf(AggregateNotFoundException.class);
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, "tedee", "get_lock")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(0)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(1);
     }
 
     @ParameterizedTest
@@ -414,6 +471,12 @@ class TedeeLockGatewayTest {
                       .name("Back door")
                       .state(LockState.OPEN)
                       .build()));
+      thenIntegrationMetrics(meterRegistry, "tedee", "find_all_locks")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
   }
 
@@ -432,15 +495,27 @@ class TedeeLockGatewayTest {
           .isInstanceOf(LockTemporarilyUnavailableException.class);
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, "tedee", operation.metricOperation)
+          .hasAttempts(EXPECTED_ATTEMPTS)
+          .hasRetries(MAX_RETRIES)
+          .hasSuccesses(0)
+          .hasTransientFailures(EXPECTED_ATTEMPTS)
+          .hasPermanentFailures(0);
     }
   }
 
   @RequiredArgsConstructor
-  private enum Operation {
-    LOCK(HttpMethod.POST, TedeeLockGatewayTest.LOCK_URL, gateway -> gateway.lock(lockId())),
-    GET(HttpMethod.GET, TedeeLockGatewayTest.LOCK_DETAILS_URL, gateway -> gateway.get(lockId())),
-    FIND_ALL(HttpMethod.GET, TedeeLockGatewayTest.LOCKS_URL, LockGateway::findAll);
+  enum Operation {
+    LOCK("lock", HttpMethod.POST, TedeeLockGatewayTest.LOCK_URL, gateway -> gateway.lock(lockId())),
+    GET(
+        "get_lock",
+        HttpMethod.GET,
+        TedeeLockGatewayTest.LOCK_DETAILS_URL,
+        gateway -> gateway.get(lockId())),
+    FIND_ALL(
+        "find_all_locks", HttpMethod.GET, TedeeLockGatewayTest.LOCKS_URL, LockGateway::findAll);
 
+    private final String metricOperation;
     private final HttpMethod method;
     private final String url;
     private final Consumer<LockGateway> call;

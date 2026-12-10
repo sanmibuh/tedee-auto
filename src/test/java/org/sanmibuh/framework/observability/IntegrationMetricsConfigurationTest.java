@@ -1,15 +1,13 @@
 package org.sanmibuh.framework.observability;
 
+import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
+import static org.sanmibuh.framework.observability.IntegrationMetricsAssert.thenIntegrationMetrics;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
-import org.assertj.core.api.BDDSoftAssertions;
-import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
-import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -17,14 +15,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.resilience.annotation.EnableResilientMethods;
 import org.springframework.resilience.annotation.Retryable;
 
-@ExtendWith(SoftAssertionsExtension.class)
 class IntegrationMetricsConfigurationTest {
 
   private final ApplicationContextRunner sut =
       new ApplicationContextRunner()
           .withUserConfiguration(IntegrationMetricsConfiguration.class, TestConfiguration.class);
-
-  @InjectSoftAssertions private BDDSoftAssertions softly;
 
   @Test
   void should_recordAttemptAndSuccess_whenMonitoredOperationSucceeds() {
@@ -33,8 +28,13 @@ class IntegrationMetricsConfigurationTest {
           final var result = context.getBean(StubGateway.class).call();
           final var registry = context.getBean(MeterRegistry.class);
 
-          softly.then(result).isEqualTo("ok");
-          assertCounters(registry, 1.0, 0.0, 1.0, 0.0, 0.0);
+          then(result).isEqualTo("ok");
+          thenIntegrationMetrics(registry, "tedee", "lock")
+              .hasAttempts(1)
+              .hasRetries(0)
+              .hasSuccesses(1)
+              .hasTransientFailures(0)
+              .hasPermanentFailures(0);
         });
   }
 
@@ -51,7 +51,12 @@ class IntegrationMetricsConfigurationTest {
           final var registry = context.getBean(MeterRegistry.class);
 
           thenThrownBy(gateway::call).isInstanceOf(StubPermanentIntegrationException.class);
-          assertCounters(registry, 1.0, 0.0, 0.0, 0.0, 1.0);
+          thenIntegrationMetrics(registry, "tedee", "lock")
+              .hasAttempts(1)
+              .hasRetries(0)
+              .hasSuccesses(0)
+              .hasTransientFailures(0)
+              .hasPermanentFailures(1);
         });
   }
 
@@ -70,8 +75,13 @@ class IntegrationMetricsConfigurationTest {
           final var result = context.getBean(StubGateway.class).call();
           final var registry = context.getBean(MeterRegistry.class);
 
-          softly.then(result).isEqualTo("recovered");
-          assertCounters(registry, 2.0, 1.0, 1.0, 1.0, 0.0);
+          then(result).isEqualTo("recovered");
+          thenIntegrationMetrics(registry, "tedee", "lock")
+              .hasAttempts(2)
+              .hasRetries(1)
+              .hasSuccesses(1)
+              .hasTransientFailures(1)
+              .hasPermanentFailures(0);
         });
   }
 
@@ -88,35 +98,13 @@ class IntegrationMetricsConfigurationTest {
           final var registry = context.getBean(MeterRegistry.class);
 
           thenThrownBy(gateway::call).isInstanceOf(StubTransientIntegrationException.class);
-          assertCounters(registry, 3.0, 2.0, 0.0, 3.0, 0.0);
+          thenIntegrationMetrics(registry, "tedee", "lock")
+              .hasAttempts(3)
+              .hasRetries(2)
+              .hasSuccesses(0)
+              .hasTransientFailures(3)
+              .hasPermanentFailures(0);
         });
-  }
-
-  private void assertCounters(
-      final MeterRegistry registry,
-      final double attempts,
-      final double retries,
-      final double success,
-      final double transientFailures,
-      final double permanentFailures) {
-    softly.then(count(registry, IntegrationMetricsInterceptor.ATTEMPTS_METRIC)).isEqualTo(attempts);
-    softly.then(count(registry, IntegrationMetricsInterceptor.RETRIES_METRIC)).isEqualTo(retries);
-    softly.then(count(registry, IntegrationMetricsInterceptor.SUCCESS_METRIC)).isEqualTo(success);
-    softly
-        .then(count(registry, IntegrationMetricsInterceptor.TRANSIENT_FAILURES_METRIC))
-        .isEqualTo(transientFailures);
-    softly
-        .then(count(registry, IntegrationMetricsInterceptor.PERMANENT_FAILURES_METRIC))
-        .isEqualTo(permanentFailures);
-  }
-
-  private double count(final MeterRegistry registry, final String metricName) {
-    return registry
-        .get(metricName)
-        .tag(IntegrationMetricsInterceptor.INTEGRATION_TAG, "tedee")
-        .tag(IntegrationMetricsInterceptor.OPERATION_TAG, "lock")
-        .counter()
-        .count();
   }
 
   @Retryable(
