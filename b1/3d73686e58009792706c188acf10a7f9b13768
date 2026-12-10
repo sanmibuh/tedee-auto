@@ -1,0 +1,16 @@
+src/main/java/org/sanmibuh/framework/observability/IntegrationMetricsBeanPostProcessor.java
+  h_4840abb1b8d9a8 9,12
+src/main/java/org/sanmibuh/framework/observability/IntegrationMetricsInterceptor.java
+  h_4840abb1b8d9a8 3,5-7,13,30-34,36-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b13d73686e58009792706c188acf10a7f9b13768",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
