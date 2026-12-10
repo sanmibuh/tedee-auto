@@ -75,6 +75,11 @@ final class TelegramBotClient implements TelegramBotGateway {
     post("/answerCallbackQuery", new AnswerCallbackQueryRequest(callbackQueryId));
   }
 
+  @Override
+  public void setMyCommands(final List<BotCommand> commands) {
+    post("/setMyCommands", new SetMyCommandsRequest(commands));
+  }
+
   private void post(final String path, final Object body) {
     try {
       client.post().uri(path).body(body).retrieve().toBodilessEntity();
@@ -141,4 +146,6 @@ final class TelegramBotClient implements TelegramBotGateway {
       @JsonProperty("inline_keyboard") List<List<InlineButton>> inlineKeyboard) {}
 
   record AnswerCallbackQueryRequest(@JsonProperty("callback_query_id") String callbackQueryId) {}
+
+  record SetMyCommandsRequest(List<BotCommand> commands) {}
 }

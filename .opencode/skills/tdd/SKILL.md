@@ -93,9 +93,8 @@ After each GREEN step, scan for repeated structural patterns (e.g., same boilerp
 ## Conversation checkpoints
 
 After **every** phase (RED, GREEN, or REFACTOR):
-1. Show the diff of what was written.
-2. Show test output (pass/fail summary).
-3. Suggest a precise commit message.
-4. Explicitly say: **"Waiting for your review and commit. Reply 'continue' when ready."**
+1. Show test output (pass/fail summary).
+2. Suggest a precise commit message.
+3. Explicitly say: **"Waiting for your review and commit. Reply 'continue' when ready."**
 
 Do **not** proceed to the next phase until the developer confirms.
