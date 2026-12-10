@@ -2,6 +2,7 @@ package org.sanmibuh.tedee.lock.adapter.secondary.rest;
 
 import com.tedee.bridge.client.api.LockApi;
 import com.tedee.bridge.client.model.LockDetails;
+import com.tedee.bridge.client.model.LockDetails.IsConnectedEnum;
 import com.tedee.bridge.client.model.LockDetails.StateEnum;
 import java.util.List;
 import java.util.Objects;
@@ -55,13 +56,23 @@ final class TedeeLockGateway implements LockGateway {
     return new LockView(
         deviceId,
         StringUtils.hasText(details.getName()) ? details.getName() : String.valueOf(deviceId),
-        toState(details.getState()));
+        toState(details.getState()),
+        toConnected(details.getIsConnected()),
+        toBatteryLevel(details.getBatteryLevel()));
   }
 
   private LockState toState(@Nullable final StateEnum bridgeState) {
     return bridgeState == null
         ? LockState.UNKNOWN
         : LockState.fromBridgeCode(bridgeState.getValue());
+  }
+
+  private @Nullable Boolean toConnected(@Nullable final IsConnectedEnum isConnected) {
+    return isConnected == null ? null : isConnected == IsConnectedEnum.NUMBER_1;
+  }
+
+  private @Nullable Integer toBatteryLevel(@Nullable final Integer batteryLevel) {
+    return batteryLevel != null && batteryLevel >= 0 && batteryLevel <= 100 ? batteryLevel : null;
   }
 
   private RuntimeException translateException(final RestClientException exception) {
