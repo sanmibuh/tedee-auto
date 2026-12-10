@@ -1,5 +1,56 @@
 # Changelog
 
+## [0.4.0] - 2026-12-09
+
+### Features
+- feat(telegram): send operational alerts to the admin chat ([#350](https://github.com/sanmibuh/tedee-auto/pull/350))
+- feat(scheduler): reconcile lock close tasks from persisted schedules ([#349](https://github.com/sanmibuh/tedee-auto/pull/349))
+- feat(telegram): manage persisted lock schedules from the admin chat ([#346](https://github.com/sanmibuh/tedee-auto/pull/346))
+- feat(lock): load the real lock status from Tedee when rebuilding the aggregate ([#328](https://github.com/sanmibuh/tedee-auto/pull/328))
+- feat(notification): show the lock name in event notifications and reorganize secondary adapters ([#326](https://github.com/sanmibuh/tedee-auto/pull/326))
+- feat(lock): retrieve the Lock aggregate from Tedee and add its name ([#325](https://github.com/sanmibuh/tedee-auto/pull/325))
+- feat(lock): persist daily close times on the Lock aggregate ([#322](https://github.com/sanmibuh/tedee-auto/pull/322))
+- feat(persistence): add JPA SQLite and Liquibase migration infrastructure ([#318](https://github.com/sanmibuh/tedee-auto/pull/318))
+- feat(ddd): dispatch commands transactionally ([#317](https://github.com/sanmibuh/tedee-auto/pull/317))
+- feat(telegram): configure an optional administrator chat ([#311](https://github.com/sanmibuh/tedee-auto/pull/311))
+- feat(ddd): log queries, responses, and dispatched events ([#309](https://github.com/sanmibuh/tedee-auto/pull/309))
+
+### Bug Fixes
+- fix(docker): add org.opencontainers.image.source label to Liquibase Dockerfile ([#356](https://github.com/sanmibuh/tedee-auto/pull/356))
+- fix(bridge): preserve registered callback on service shutdown ([#302](https://github.com/sanmibuh/tedee-auto/pull/302))
+- fix(bridge): send callback headers as name-value pairs ([#301](https://github.com/sanmibuh/tedee-auto/pull/301))
+
+### Code Quality
+- refactor(architecture): rename infrastructure packages to adapter ([#310](https://github.com/sanmibuh/tedee-auto/pull/310))
+- refactor(ddd): persist aggregate state through snapshots ([#308](https://github.com/sanmibuh/tedee-auto/pull/308))
+- refactor(bridge): reconcile callback registration through Bridge commands and queries ([#306](https://github.com/sanmibuh/tedee-auto/pull/306))
+
+### Dependencies
+- build(deps): bump JetBrains/qodana-action from 2026.2 to 2026.3 ([#347](https://github.com/sanmibuh/tedee-auto/pull/347))
+- build(deps-dev): bump org.openapitools:openapi-generator-maven-plugin from 7.27.0 to 7.28.0 ([#348](https://github.com/sanmibuh/tedee-auto/pull/348))
+- build(deps): bump the spring-boot group across 1 directory with 3 updates ([#342](https://github.com/sanmibuh/tedee-auto/pull/342))
+- build(deps): bump org.apache.maven:apache-maven from 3.10.1 to 3.10.2 ([#344](https://github.com/sanmibuh/tedee-auto/pull/344))
+- build(deps-dev): bump com.diffplug.spotless:spotless-maven-plugin from 3.11.0 to 3.12.0 ([#343](https://github.com/sanmibuh/tedee-auto/pull/343))
+- build(deps): bump org.apache.maven:apache-maven from 3.10.0 to 3.10.1 ([#340](https://github.com/sanmibuh/tedee-auto/pull/340))
+- build(deps): bump com.uber.nullaway:nullaway from 0.14.3 to 0.14.4 ([#341](https://github.com/sanmibuh/tedee-auto/pull/341))
+- build(deps): bump com.google.errorprone:error_prone_core from 2.52.0 to 2.53.0 ([#339](https://github.com/sanmibuh/tedee-auto/pull/339))
+- build(deps-dev): bump org.pitest:pitest-maven from 1.30.1 to 1.30.2 ([#338](https://github.com/sanmibuh/tedee-auto/pull/338))
+- build(deps): bump com.google.errorprone:error_prone_core from 2.51.0 to 2.52.0 ([#337](https://github.com/sanmibuh/tedee-auto/pull/337))
+- build(deps-dev): bump org.openapitools:openapi-generator-maven-plugin from 7.26.0 to 7.27.0 ([#336](https://github.com/sanmibuh/tedee-auto/pull/336))
+- build(deps-dev): bump com.diffplug.spotless:spotless-maven-plugin from 3.10.4 to 3.11.0 ([#335](https://github.com/sanmibuh/tedee-auto/pull/335))
+- build(deps): bump the spring-boot group across 1 directory with 3 updates ([#330](https://github.com/sanmibuh/tedee-auto/pull/330))
+- build(deps-dev): bump org.jacoco:jacoco-maven-plugin from 0.8.15 to 0.8.16 ([#334](https://github.com/sanmibuh/tedee-auto/pull/334))
+- build(deps): bump com.uber.nullaway:nullaway from 0.14.2 to 0.14.3 ([#332](https://github.com/sanmibuh/tedee-auto/pull/332))
+- build(deps): bump org.openapitools:jackson-databind-nullable from 0.2.12 to 0.2.13 ([#333](https://github.com/sanmibuh/tedee-auto/pull/333))
+- build(deps): bump com.google.errorprone:error_prone_core from 2.50.0 to 2.51.0 ([#331](https://github.com/sanmibuh/tedee-auto/pull/331))
+- build(deps-dev): bump io.github.hakky54:logcaptor from 2.12.7 to 2.13.0 ([#329](https://github.com/sanmibuh/tedee-auto/pull/329))
+- build(deps-dev): bump com.diffplug.spotless:spotless-maven-plugin from 3.10.3 to 3.10.4 ([#321](https://github.com/sanmibuh/tedee-auto/pull/321))
+- build(deps-dev): bump org.pitest:pitest-maven from 1.30.0 to 1.30.1 ([#320](https://github.com/sanmibuh/tedee-auto/pull/320))
+
+### Other
+- Native image smoke test is failing ([#353](https://github.com/sanmibuh/tedee-auto/pull/353))
+- Native image smoke test is failing ([#351](https://github.com/sanmibuh/tedee-auto/pull/351))
+
 ## [0.3.4] - 2026-10-13
 
 ### Features
