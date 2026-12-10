@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/framework/observability/IntegrationMetricsInterceptor.java
+  s_da994dfe10d985::t_6cbe7b34c5f775 12-13,28-30,36-41,43-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f19b503c9c06b3a39def0db778f479bae7e68ece",
+  "prompts": {},
+  "sessions": {
+    "s_da994dfe10d985": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e5cd9c3ffevuqxxB6w6vimL2",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
