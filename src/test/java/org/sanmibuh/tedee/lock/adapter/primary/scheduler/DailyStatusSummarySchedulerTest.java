@@ -165,5 +165,155 @@ class DailyStatusSummarySchedulerTest {
 
       verify(notifier).notify(expectedMessage);
     }
+
+    static Stream<Arguments> localizedUnavailableFieldSummaries() {
+      return Stream.of(
+          argumentSet(
+              "English",
+              Locale.ENGLISH,
+              """
+              📋 Daily status summary:
+              Bridge is disconnected
+              ❓ Lock Front door has unknown state
+              Lock Front door connection status is unavailable
+              Battery level is unavailable (lock Front door)\
+              """),
+          argumentSet(
+              "Spanish",
+              SPANISH,
+              """
+              📋 Resumen diario de estado:
+              El Bridge está desconectado
+              ❓ La cerradura Front door tiene un estado desconocido
+              El estado de conexión de la cerradura Front door no está disponible
+              Nivel de batería no disponible (cerradura Front door)\
+              """));
+    }
+
+    @ParameterizedTest
+    @MethodSource("localizedUnavailableFieldSummaries")
+    void should_renderUnavailableLockAndBridgeFields_whenOptionalAttributesAreAbsent(
+        final Locale locale, final String expectedMessage) {
+      given(queryBus.dispatch(new GetBridgeStatusQuery()))
+          .willReturn(ImmutableBridgeStatusProjection.builder().connected(false).build());
+      given(queryBus.dispatch(new GetAllLockStatusesQuery()))
+          .willReturn(
+              List.of(
+                  ImmutableLockStatusProjection.builder()
+                      .id(42)
+                      .name("Front door")
+                      .state("unknown")
+                      .build()));
+      final var sut =
+          new DailyStatusSummaryScheduler(
+              taskScheduler,
+              new SummaryProperties(CRON),
+              new TimezoneProperties(TIMEZONE),
+              queryBus,
+              notifier,
+              localizedMessages(locale));
+      sut.afterSingletonsInstantiated();
+      verify(taskScheduler).schedule(taskCaptor.capture(), triggerCaptor.capture());
+
+      taskCaptor.getValue().run();
+
+      verify(notifier).notify(expectedMessage);
+    }
+
+    static Stream<Arguments> localizedEmptyLocksSummaries() {
+      return Stream.of(
+          argumentSet(
+              "English",
+              Locale.ENGLISH,
+              """
+              📋 Daily status summary:
+              Bridge status is unavailable
+              No paired locks found.\
+              """),
+          argumentSet(
+              "Spanish",
+              SPANISH,
+              """
+              📋 Resumen diario de estado:
+              El estado del Bridge no está disponible
+              No se han encontrado cerraduras vinculadas.\
+              """));
+    }
+
+    @ParameterizedTest
+    @MethodSource("localizedEmptyLocksSummaries")
+    void
+        should_renderEmptyLocksAndUnavailableBridge_whenNoLocksArePairedAndBridgeConnectionIsUnknown(
+            final Locale locale, final String expectedMessage) {
+      given(queryBus.dispatch(new GetBridgeStatusQuery()))
+          .willReturn(ImmutableBridgeStatusProjection.builder().build());
+      given(queryBus.dispatch(new GetAllLockStatusesQuery())).willReturn(List.of());
+      final var sut =
+          new DailyStatusSummaryScheduler(
+              taskScheduler,
+              new SummaryProperties(CRON),
+              new TimezoneProperties(TIMEZONE),
+              queryBus,
+              notifier,
+              localizedMessages(locale));
+      sut.afterSingletonsInstantiated();
+      verify(taskScheduler).schedule(taskCaptor.capture(), triggerCaptor.capture());
+
+      taskCaptor.getValue().run();
+
+      verify(notifier).notify(expectedMessage);
+    }
+
+    static Stream<Arguments> localizedQueryFailureSummaries() {
+      return Stream.of(
+          argumentSet(
+              "English",
+              Locale.ENGLISH,
+              """
+              📋 Daily status summary:
+              Bridge status is unavailable
+              Lock status is unavailable\
+              """),
+          argumentSet(
+              "Spanish",
+              SPANISH,
+              """
+              📋 Resumen diario de estado:
+              El estado del Bridge no está disponible
+              El estado de las cerraduras no está disponible\
+              """));
+    }
+
+    @ParameterizedTest
+    @MethodSource("localizedQueryFailureSummaries")
+    void should_renderUnavailableSections_whenBridgeAndLockQueriesFail(
+        final Locale locale, final String expectedMessage) {
+      given(queryBus.dispatch(new GetBridgeStatusQuery()))
+          .willThrow(new StubIntegrationException("Bridge down"));
+      given(queryBus.dispatch(new GetAllLockStatusesQuery()))
+          .willThrow(new StubIntegrationException("Locks down"));
+      final var sut =
+          new DailyStatusSummaryScheduler(
+              taskScheduler,
+              new SummaryProperties(CRON),
+              new TimezoneProperties(TIMEZONE),
+              queryBus,
+              notifier,
+              localizedMessages(locale));
+      sut.afterSingletonsInstantiated();
+      verify(taskScheduler).schedule(taskCaptor.capture(), triggerCaptor.capture());
+
+      taskCaptor.getValue().run();
+
+      verify(notifier).notify(expectedMessage);
+    }
+  }
+
+  private static final class StubIntegrationException
+      extends org.sanmibuh.ddd.domain.IntegrationException {
+
+    private StubIntegrationException(final String message) {
+      super(message);
+    }
   }
 }
