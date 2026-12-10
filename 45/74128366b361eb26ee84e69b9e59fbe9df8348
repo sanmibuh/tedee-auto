@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotClient.java
+  h_4840abb1b8d9a8 83-87,156-157
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotGateway.java
+  h_4840abb1b8d9a8 5,27-30
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotClientTest.java
+  h_4840abb1b8d9a8 33,73,336-383,451-452
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4574128366b361eb26ee84e69b9e59fbe9df8348",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
