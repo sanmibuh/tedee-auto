@@ -2,6 +2,7 @@ package org.sanmibuh.tedee.notification;
 
 import java.time.Clock;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,6 @@ public final class DeviceDisconnectionAlertManager {
   }
 
   public void onConnected(final String deviceKey, final String message) {
-    // No-op
+    Optional.ofNullable(pendingAlerts.remove(deviceKey)).ifPresent(future -> future.cancel(false));
   }
 }
