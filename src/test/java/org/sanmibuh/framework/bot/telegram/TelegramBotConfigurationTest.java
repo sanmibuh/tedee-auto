@@ -12,11 +12,24 @@ import org.junit.jupiter.api.Test;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 import org.springframework.boot.logging.LogLevel;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.web.client.RestClient;
 
 class TelegramBotConfigurationTest {
 
   private final TelegramBotConfiguration sut = new TelegramBotConfiguration();
+
+  @Test
+  void should_createDeviceDisconnectionAlertManager_whenConfigured() {
+    final var alertManager =
+        sut.deviceDisconnectionAlertManager(
+            mock(TaskScheduler.class),
+            Clock.systemUTC(),
+            new DisconnectionProperties(Duration.ofMinutes(5)),
+            mock(TelegramBotGateway.class));
+
+    then(alertManager).isNotNull();
+  }
 
   @Test
   void should_createTelegramBotGateway_whenConfigured() {

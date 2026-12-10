@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee;
+package org.sanmibuh.tedee.scheduling;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;

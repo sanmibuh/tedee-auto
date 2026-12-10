@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee;
+package org.sanmibuh.tedee.scheduling;
 
 import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

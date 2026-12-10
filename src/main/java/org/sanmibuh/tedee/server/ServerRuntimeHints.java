@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee;
+package org.sanmibuh.tedee.server;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.MemberCategory;

@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee;
+package org.sanmibuh.tedee.server;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;

@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee;
+package org.sanmibuh.tedee.server;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
