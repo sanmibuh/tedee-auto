@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotClientTest.java
+  h_4840abb1b8d9a8 5,16,23,43-44,58-60,74-75,95-101,181-186,234-239,307-312,338-343,374-379,409-414,440-445,458-463,484-490,507-512,528-534,541-544,546,551,556,561,563
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d6d7ef09bd018580f4082e9a2661f7cd3907ec4c",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
