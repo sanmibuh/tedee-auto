@@ -14,6 +14,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import lombok.SneakyThrows;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
@@ -39,6 +42,7 @@ import org.sanmibuh.tedee.bridge.domain.exception.BridgeTemporarilyUnavailableEx
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.test.context.bean.override.mockito.MockReset;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -69,6 +73,8 @@ class TedeeAutomationApplicationTest {
   @Autowired private TelegramBotCommandRegistrar telegramBotCommandRegistrar;
 
   @Autowired private TelegramLogAppender telegramLogAppender;
+
+  @Autowired private TaskScheduler taskScheduler;
 
   @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
   private CallbackQueryApi callbackQueryApi;
@@ -106,6 +112,18 @@ class TedeeAutomationApplicationTest {
   @Test
   void should_wireTelegramLogAppender_whenApplicationStarts() {
     then(telegramLogAppender).isNotNull();
+  }
+
+  @Test
+  @SneakyThrows
+  @SuppressWarnings("FutureReturnValueIgnored")
+  void should_executeScheduledTasksOnVirtualThreads_whenApplicationStarts() {
+    final var virtualThread = new CompletableFuture<Boolean>();
+
+    taskScheduler.schedule(
+        () -> virtualThread.complete(Thread.currentThread().isVirtual()), Instant.now());
+
+    then(virtualThread.get(5, TimeUnit.SECONDS)).isTrue();
   }
 
   @Test
