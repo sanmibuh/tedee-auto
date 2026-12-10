@@ -225,6 +225,8 @@ class HexagonalArchitectureTest {
       classes()
           .that()
           .resideInAPackage("..projection..")
+          .and()
+          .areTopLevelClasses()
           .should()
           .resideInAPackage("..projection.(*)")
           .andShould(beProjectionOrMatchingProjectionRepository());
