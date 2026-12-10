@@ -221,6 +221,15 @@ class HexagonalArchitectureTest {
           .resideInAPackage("..domain..");
 
   @ArchTest
+  static final ArchRule should_resideInViewSubpackageWithMatchingRepository_whenInProjectionLayer =
+      classes()
+          .that()
+          .resideInAPackage("..projection..")
+          .should()
+          .resideInAPackage("..projection.(*)")
+          .andShould(beProjectionOrMatchingProjectionRepository());
+
+  @ArchTest
   static final ArchRule should_assertHibernateSqlCount_whenRepositoryTest =
       methods()
           .that()
@@ -245,6 +254,55 @@ class HexagonalArchitectureTest {
           "java.lang.Character",
           "java.net.URI",
           "java.util.UUID");
+
+  private static ArchCondition<JavaClass> beProjectionOrMatchingProjectionRepository() {
+    return new ArchCondition<>("be a <Name>Projection record or its <Name>ProjectionRepository") {
+      @Override
+      public void check(final JavaClass javaClass, final ConditionEvents events) {
+        if (javaClass.getSimpleName().endsWith("Projection") && javaClass.isRecord()) {
+          final var repositorySimpleName = javaClass.getSimpleName() + "Repository";
+          if (!hasClassInSamePackage(javaClass, repositorySimpleName)) {
+            events.add(
+                SimpleConditionEvent.violated(
+                    javaClass,
+                    "%s is missing its companion %s.%s"
+                        .formatted(
+                            javaClass.getName(),
+                            javaClass.getPackageName(),
+                            repositorySimpleName)));
+          }
+          return;
+        }
+        if (javaClass.getSimpleName().endsWith("ProjectionRepository") && javaClass.isInterface()) {
+          final var projectionSimpleName =
+              javaClass
+                  .getSimpleName()
+                  .substring(0, javaClass.getSimpleName().length() - "Repository".length());
+          if (!hasClassInSamePackage(javaClass, projectionSimpleName)) {
+            events.add(
+                SimpleConditionEvent.violated(
+                    javaClass,
+                    "%s has no matching %s.%s"
+                        .formatted(
+                            javaClass.getName(),
+                            javaClass.getPackageName(),
+                            projectionSimpleName)));
+          }
+          return;
+        }
+        events.add(
+            SimpleConditionEvent.violated(
+                javaClass,
+                "%s in projection package must be a <Name>Projection record or <Name>ProjectionRepository interface"
+                    .formatted(javaClass.getName())));
+      }
+    };
+  }
+
+  private static boolean hasClassInSamePackage(final JavaClass javaClass, final String simpleName) {
+    return javaClass.getPackage().getClasses().stream()
+        .anyMatch(candidate -> candidate.getSimpleName().equals(simpleName));
+  }
 
   private static DescribedPredicate<JavaClass> belongToRepositoryTest() {
     return new DescribedPredicate<>("belong to a @RepositoryTest class") {
