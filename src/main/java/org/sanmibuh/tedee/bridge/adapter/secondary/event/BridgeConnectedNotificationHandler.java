@@ -15,6 +15,6 @@ public final class BridgeConnectedNotificationHandler
 
   @Override
   public void handle(final BridgeConnected event) {
-    // No-op
+    alertManager.onConnected("bridge", messages.get("bridge.connected"));
   }
 }

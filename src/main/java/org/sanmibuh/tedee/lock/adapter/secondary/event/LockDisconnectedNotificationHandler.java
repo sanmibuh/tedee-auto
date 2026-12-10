@@ -15,6 +15,7 @@ public final class LockDisconnectedNotificationHandler
 
   @Override
   public void handle(final LockDisconnected event) {
-    // No-op
+    alertManager.onDisconnected(
+        "lock:" + event.deviceId(), messages.get("lock.disconnected", event.name()));
   }
 }

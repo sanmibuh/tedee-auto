@@ -15,6 +15,6 @@ public final class BridgeDisconnectedNotificationHandler
 
   @Override
   public void handle(final BridgeDisconnected event) {
-    // No-op
+    alertManager.onDisconnected("bridge", messages.get("bridge.disconnected"));
   }
 }
