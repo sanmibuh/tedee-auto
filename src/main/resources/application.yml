@@ -46,6 +46,8 @@ sanmibuh:
         multiplier: 2.0
         max-interval: 5000
   notification:
+    summary:
+      cron: ${NOTIFICATION_SUMMARY_CRON:}
     telegram:
       retry:
         # Retry transient Telegram API failures through the JDK-proxied TelegramGateway.
