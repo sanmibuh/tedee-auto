@@ -16,7 +16,11 @@ final class TedeeBridgeGateway implements BridgeGateway {
   @Override
   public BridgeDetails getDetails() {
     try {
-      return bridgeApi.getBridgeDetails();
+      final var details = bridgeApi.getBridgeDetails();
+      if (details == null) {
+        throw new BridgeOperationFailedException();
+      }
+      return details;
     } catch (final RestClientException exception) {
       throw TedeeRestExceptionTranslator.translate(
           exception,
