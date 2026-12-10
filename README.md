@@ -30,6 +30,7 @@ brew install jdtls
 
 ```bash
 make build    # compile
+make run      # apply pending migrations and start the application locally
 make test     # run tests + coverage report
 make pitest   # run mutation tests (incremental)
 make execute-migration  # apply db/changelog to ./data/tedee.mv.db with the Liquibase Maven plugin (DB_DIR=<dir> to change it)
