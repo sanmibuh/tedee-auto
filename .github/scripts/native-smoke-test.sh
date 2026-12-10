@@ -41,7 +41,7 @@ fail() {
 }
 
 echo "Applying migrations from image: ${MIGRATION_IMAGE}"
-docker run --rm --user 65532:65532 -v "${DATA_DIR}:/data" "${MIGRATION_IMAGE}" >/dev/null
+docker run --rm -v "${DATA_DIR}:/home/nonroot/data" "${MIGRATION_IMAGE}" >/dev/null
 
 echo "Starting container from image: ${IMAGE}"
 docker run -d --name "${CONTAINER}" \
