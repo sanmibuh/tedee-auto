@@ -1,0 +1,20 @@
+src/main/java/org/sanmibuh/framework/notifier/telegram/SummaryProperties.java
+  h_4840abb1b8d9a8 3-4,6-7,9,11-17
+src/main/java/org/sanmibuh/framework/notifier/telegram/TelegramNotificationConfiguration.java
+  h_4840abb1b8d9a8 13-17
+src/main/java/org/sanmibuh/framework/notifier/telegram/TelegramRuntimeHints.java
+  h_4840abb1b8d9a8 25-28
+src/main/resources/application.yml
+  h_4840abb1b8d9a8 49-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "773fe678521b75d08922f9b1ad1ab325fa176ede",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
