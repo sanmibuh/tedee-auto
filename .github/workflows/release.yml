@@ -257,14 +257,14 @@ jobs:
           NEXT="${MAJOR}.${MINOR}.$((PATCH + 1))-SNAPSHOT"
 
           git add pom.xml CHANGELOG.md
-          git commit -m "Release v${VERSION}"
+          git commit -m "Release v${VERSION} [skip ci]"
 
           ./mvnw versions:set \
             -DnewVersion="${NEXT}" \
             -DgenerateBackupPoms=false \
             -B
           git add pom.xml
-          git commit -m "Prepare development iteration v${NEXT}"
+          git commit -m "Prepare development iteration v${NEXT} [skip ci]"
 
           # Tag the release commit (HEAD~1, the parent of the snapshot commit).
           git tag "v${VERSION}" HEAD~1
