@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
+import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
+import org.sanmibuh.framework.observability.MonitoredIntegration;
 import org.springframework.resilience.annotation.Retryable;
 
 @Retryable(
@@ -12,6 +14,7 @@ import org.springframework.resilience.annotation.Retryable;
     delayString = "${sanmibuh.bot.telegram.retry.initial-interval}",
     multiplierString = "${sanmibuh.bot.telegram.retry.multiplier}",
     maxDelayString = "${sanmibuh.bot.telegram.retry.max-interval}")
+@MonitoredIntegration(TelegramProperties.INTEGRATION)
 public interface TelegramBotGateway {
 
   TelegramUpdates getUpdates(long offset);
