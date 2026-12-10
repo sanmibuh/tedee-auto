@@ -1,0 +1,14 @@
+.github/workflows/release.yml
+  h_4840abb1b8d9a8 260,267
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9aee059a8777f42536b69001edb735e8a1471725",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
