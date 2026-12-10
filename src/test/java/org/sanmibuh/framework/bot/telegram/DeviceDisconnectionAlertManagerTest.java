@@ -82,13 +82,16 @@ class DeviceDisconnectionAlertManagerTest {
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
     void should_notScheduleDuplicateAlert_whenSameDeviceDisconnectsAgainDuringOutage() {
-      given(taskScheduler.schedule(any(Runnable.class), any(Instant.class)))
+      given(taskScheduler.schedule(taskCaptor.capture(), any(Instant.class)))
           .willReturn((ScheduledFuture) scheduledFuture);
 
       sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
       sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+      taskCaptor.getValue().run();
+      taskCaptor.getValue().run();
 
       verify(taskScheduler, times(1)).schedule(any(Runnable.class), any(Instant.class));
+      verify(gateway, times(1)).sendMessage(DISCONNECTED_MESSAGE);
     }
   }
 
