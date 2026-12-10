@@ -13,6 +13,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.resilience.annotation.EnableResilientMethods;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.web.client.RestClient;
 
 @AutoConfiguration(after = {DddAutoConfiguration.class, I18nAutoConfiguration.class})
@@ -20,10 +21,20 @@ import org.springframework.web.client.RestClient;
 @EnableConfigurationProperties({
   TelegramProperties.class,
   TelegramBotProperties.class,
-  TelegramLoggingProperties.class
+  TelegramLoggingProperties.class,
+  DisconnectionProperties.class
 })
 @ImportRuntimeHints({TelegramBotRuntimeHints.class, ResilienceRuntimeHints.class})
 public class TelegramBotConfiguration {
+
+  @Bean
+  DeviceDisconnectionAlertManager deviceDisconnectionAlertManager(
+      final TaskScheduler taskScheduler,
+      final Clock clock,
+      final DisconnectionProperties properties,
+      final TelegramBotGateway gateway) {
+    return new DeviceDisconnectionAlertManager(taskScheduler, clock, properties, gateway);
+  }
 
   @Bean
   TelegramLogAppender telegramLogAppender(

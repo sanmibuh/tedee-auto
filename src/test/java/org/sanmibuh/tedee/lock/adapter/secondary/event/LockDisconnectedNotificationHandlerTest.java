@@ -8,8 +8,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.framework.bot.telegram.DeviceDisconnectionAlertManager;
 import org.sanmibuh.tedee.lock.domain.event.LockDisconnected;
-import org.sanmibuh.tedee.notification.DeviceDisconnectionAlertManager;
+import org.sanmibuh.tedee.lock.domain.vo.LockId;
 
 @ExtendWith(MockitoExtension.class)
 class LockDisconnectedNotificationHandlerTest {
@@ -23,6 +24,6 @@ class LockDisconnectedNotificationHandlerTest {
 
     sut.handle(new LockDisconnected(42, "Front door"));
 
-    then(alertManager).should().onDisconnected("lock:42", "Lock Front door is disconnected");
+    then(alertManager).should().onDisconnected(new LockId(42), "Lock Front door is disconnected");
   }
 }

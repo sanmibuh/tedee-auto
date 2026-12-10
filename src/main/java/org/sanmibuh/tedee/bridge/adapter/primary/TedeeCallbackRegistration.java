@@ -5,8 +5,8 @@ import static org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration.EVENTS_PA
 import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
 import org.sanmibuh.ddd.port.CommandBus;
-import org.sanmibuh.tedee.ServerProperties;
 import org.sanmibuh.tedee.bridge.application.AddBridgeCallbackCommand;
+import org.sanmibuh.tedee.server.ServerProperties;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;

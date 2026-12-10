@@ -2,9 +2,10 @@ package org.sanmibuh.tedee.bridge.adapter.secondary.event;
 
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.DomainEventHandler;
+import org.sanmibuh.framework.bot.telegram.DeviceDisconnectionAlertManager;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.tedee.bridge.domain.event.BridgeDisconnected;
-import org.sanmibuh.tedee.notification.DeviceDisconnectionAlertManager;
+import org.sanmibuh.tedee.bridge.domain.vo.BridgeId;
 
 @RequiredArgsConstructor
 public final class BridgeDisconnectedNotificationHandler
@@ -15,6 +16,6 @@ public final class BridgeDisconnectedNotificationHandler
 
   @Override
   public void handle(final BridgeDisconnected event) {
-    alertManager.onDisconnected("bridge", messages.get("bridge.disconnected"));
+    alertManager.onDisconnected(BridgeId.SINGLETON, messages.get("bridge.disconnected"));
   }
 }

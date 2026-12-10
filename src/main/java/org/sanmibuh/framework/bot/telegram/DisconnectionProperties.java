@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.notification;
+package org.sanmibuh.framework.bot.telegram;
 
 import java.time.Duration;
 import org.hibernate.validator.constraints.time.DurationMin;

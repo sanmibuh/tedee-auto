@@ -15,8 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.sanmibuh.ddd.port.CommandBus;
-import org.sanmibuh.tedee.ServerProperties;
 import org.sanmibuh.tedee.bridge.application.AddBridgeCallbackCommand;
+import org.sanmibuh.tedee.server.ServerProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.web.client.RestClientException;
 

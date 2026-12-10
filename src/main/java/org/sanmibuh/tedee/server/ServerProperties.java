@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee;
+package org.sanmibuh.tedee.server;
 
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.boot.context.properties.ConfigurationProperties;

@@ -43,6 +43,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -77,6 +78,8 @@ class TelegramBotClientTest {
   @MockitoBean private LocalizedMessages localizedMessages;
 
   @MockitoBean private Clock clock;
+
+  @MockitoBean private TaskScheduler taskScheduler;
 
   @Autowired private TelegramBotGateway sut;
 

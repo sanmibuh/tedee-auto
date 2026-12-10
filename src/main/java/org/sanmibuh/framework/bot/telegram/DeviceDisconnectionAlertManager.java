@@ -1,15 +1,13 @@
-package org.sanmibuh.tedee.notification;
+package org.sanmibuh.framework.bot.telegram;
 
 import java.time.Clock;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import lombok.RequiredArgsConstructor;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway;
+import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.springframework.scheduling.TaskScheduler;
-import org.springframework.stereotype.Component;
 
-@Component
 @RequiredArgsConstructor
 public final class DeviceDisconnectionAlertManager {
 
@@ -17,14 +15,14 @@ public final class DeviceDisconnectionAlertManager {
   private final Clock clock;
   private final DisconnectionProperties properties;
   private final TelegramBotGateway gateway;
-  private final Map<String, OutageState> outages = new ConcurrentHashMap<>();
+  private final Map<AggregateRootId<?>, OutageState> outages = new ConcurrentHashMap<>();
 
-  public void onDisconnected(final String deviceKey, final String message) {
-    outages.computeIfAbsent(deviceKey, key -> scheduleAlert(key, message));
+  public void onDisconnected(final AggregateRootId<?> deviceId, final String message) {
+    outages.computeIfAbsent(deviceId, key -> scheduleAlert(key, message));
   }
 
-  public void onConnected(final String deviceKey, final String message) {
-    switch (outages.remove(deviceKey)) {
+  public void onConnected(final AggregateRootId<?> deviceId, final String message) {
+    switch (outages.remove(deviceId)) {
       case OutageState.Pending(final var future) -> future.cancel(false);
       case OutageState.Alerted() -> gateway.sendMessage(message);
       case null -> {
@@ -33,14 +31,15 @@ public final class DeviceDisconnectionAlertManager {
     }
   }
 
-  private OutageState.Pending scheduleAlert(final String deviceKey, final String message) {
+  private OutageState.Pending scheduleAlert(
+      final AggregateRootId<?> deviceId, final String message) {
     return new OutageState.Pending(
         taskScheduler.schedule(
-            () -> sendAlert(deviceKey, message), clock.instant().plus(properties.threshold())));
+            () -> sendAlert(deviceId, message), clock.instant().plus(properties.threshold())));
   }
 
-  private void sendAlert(final String deviceKey, final String message) {
-    if (outages.computeIfPresent(deviceKey, (_, state) -> state.onThresholdElapsed())
+  private void sendAlert(final AggregateRootId<?> deviceId, final String message) {
+    if (outages.computeIfPresent(deviceId, (_, state) -> state.onThresholdElapsed())
         instanceof OutageState.Alerted) {
       gateway.sendMessage(message);
     }

@@ -1,4 +1,4 @@
-package org.sanmibuh.tedee.notification;
+package org.sanmibuh.framework.bot.telegram;
 
 import static org.assertj.core.api.BDDAssertions.then;
 

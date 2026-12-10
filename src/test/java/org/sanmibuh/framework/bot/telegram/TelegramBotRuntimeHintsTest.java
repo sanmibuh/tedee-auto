@@ -54,7 +54,12 @@ class TelegramBotRuntimeHintsTest {
   }
 
   @ParameterizedTest
-  @ValueSource(classes = {TelegramBotProperties.class, TelegramLoggingProperties.class})
+  @ValueSource(
+      classes = {
+        TelegramBotProperties.class,
+        TelegramLoggingProperties.class,
+        DisconnectionProperties.class
+      })
   void should_registerTelegramBotPropertiesForValidation_whenCalled(final Class<?> type) {
     final var hints = new RuntimeHints();
 

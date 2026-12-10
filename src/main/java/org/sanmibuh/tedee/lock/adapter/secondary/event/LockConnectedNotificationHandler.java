@@ -2,9 +2,10 @@ package org.sanmibuh.tedee.lock.adapter.secondary.event;
 
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.port.DomainEventHandler;
+import org.sanmibuh.framework.bot.telegram.DeviceDisconnectionAlertManager;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.tedee.lock.domain.event.LockConnected;
-import org.sanmibuh.tedee.notification.DeviceDisconnectionAlertManager;
+import org.sanmibuh.tedee.lock.domain.vo.LockId;
 
 @RequiredArgsConstructor
 public final class LockConnectedNotificationHandler implements DomainEventHandler<LockConnected> {
@@ -15,6 +16,6 @@ public final class LockConnectedNotificationHandler implements DomainEventHandle
   @Override
   public void handle(final LockConnected event) {
     alertManager.onConnected(
-        "lock:" + event.deviceId(), messages.get("lock.connected", event.name()));
+        new LockId(event.deviceId()), messages.get("lock.connected", event.name()));
   }
 }
