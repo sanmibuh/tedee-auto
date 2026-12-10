@@ -16,6 +16,7 @@ public final class DeviceDisconnectionAlertManager {
   private final TelegramBotGateway gateway;
 
   public void onDisconnected(final String deviceKey, final String message) {
-    // No-op
+    taskScheduler.schedule(
+        () -> gateway.sendMessage(message), clock.instant().plus(properties.threshold()));
   }
 }
