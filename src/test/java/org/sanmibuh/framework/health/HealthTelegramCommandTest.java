@@ -94,7 +94,7 @@ class HealthTelegramCommandTest {
     @Test
     void should_exposeHealthCommandNameAndLocalizedDescription_whenConfigured() {
       softly.then(sut.command()).isEqualTo("health");
-      softly.then(sut.description()).isEqualTo("Inspect service and dependency health");
+      softly.then(sut.description()).isEqualTo("Check service health");
     }
   }
 
