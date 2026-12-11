@@ -31,6 +31,7 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotCommandRegistrar;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway;
 import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotProfile;
 import org.sanmibuh.framework.bot.telegram.TelegramBotPoller;
+import org.sanmibuh.framework.bot.telegram.TelegramLifecycleNotifier;
 import org.sanmibuh.framework.bot.telegram.TelegramLogAppender;
 import org.sanmibuh.framework.health.HealthTelegramCommand;
 import org.sanmibuh.framework.notifier.Notifier;
@@ -75,6 +76,8 @@ class TedeeAutomationApplicationTest {
 
   @Autowired private TelegramLogAppender telegramLogAppender;
 
+  @Autowired private TelegramLifecycleNotifier telegramLifecycleNotifier;
+
   @Autowired private HealthTelegramCommand healthTelegramCommand;
 
   @Autowired private TaskScheduler taskScheduler;
@@ -115,6 +118,11 @@ class TedeeAutomationApplicationTest {
   @Test
   void should_wireTelegramLogAppender_whenApplicationStarts() {
     then(telegramLogAppender).isNotNull();
+  }
+
+  @Test
+  void should_wireTelegramLifecycleNotifier_whenApplicationStarts() {
+    then(telegramLifecycleNotifier).isNotNull();
   }
 
   @Test
