@@ -1,0 +1,28 @@
+src/main/java/org/sanmibuh/ddd/domain/IdGenerator.java
+  h_4840abb1b8d9a8 1-8
+src/main/java/org/sanmibuh/ddd/domain/ActorProvider.java
+  h_4840abb1b8d9a8 1-6
+src/main/java/org/sanmibuh/ddd/domain/DomainContext.java
+  h_4840abb1b8d9a8 1-5
+src/main/java/org/sanmibuh/ddd/adapter/UuidV7IdGenerator.java
+  h_4840abb1b8d9a8 1-13
+src/main/java/org/sanmibuh/ddd/adapter/SystemActorProvider.java
+  h_4840abb1b8d9a8 1-13
+pom.xml
+  h_4840abb1b8d9a8 26,85-91
+src/main/java/org/sanmibuh/ddd/adapter/DddAutoConfiguration.java
+  h_4840abb1b8d9a8 3,5,42-53
+src/main/java/org/sanmibuh/tedee/scheduling/SchedulingConfiguration.java
+  h_4840abb1b8d9a8 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0f5133840ffd3bb31157fd032135c9b6800eabb3",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
