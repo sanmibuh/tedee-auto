@@ -58,12 +58,14 @@ public class TelegramBotConfiguration {
   @Bean
   TelegramBot telegramBot(
       final TelegramGateway gateway,
+      final TelegramMessageDispatcher dispatcher,
       final TelegramProperties properties,
       final CommandBus commandBus,
       final LocalizedMessages messages,
       final List<TelegramCommand> commands,
       final List<TelegramWizard> wizards) {
-    return new TelegramBot(gateway, properties, commandBus, messages, commands, wizards);
+    return new TelegramBot(
+        gateway, dispatcher, properties, commandBus, messages, commands, wizards);
   }
 
   @Bean

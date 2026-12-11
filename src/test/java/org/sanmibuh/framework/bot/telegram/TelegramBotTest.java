@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import nl.altindag.log.LogCaptor;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,7 @@ class TelegramBotTest {
   @Mock private CommandBus commandBus;
   @Mock private TelegramWizard wizard;
 
+  private TelegramMessageDispatcher dispatcher;
   private TelegramBot sut;
 
   @BeforeEach
@@ -57,14 +59,22 @@ class TelegramBotTest {
             "-100123",
             String.valueOf(ADMIN_CHAT_ID),
             new RetryProperties(2, 500, 2.0, 5000));
+    dispatcher = new TelegramMessageDispatcher(gateway);
+    dispatcher.start();
     sut =
         new TelegramBot(
             gateway,
+            dispatcher,
             properties,
             commandBus,
             new LocalizedMessages(messageSource, new WebProperties()),
             List.of(wizard),
             List.of(wizard));
+  }
+
+  @AfterEach
+  void tearDown() {
+    dispatcher.stop();
   }
 
   @Nested
@@ -74,6 +84,7 @@ class TelegramBotTest {
     void should_ignoreAndWarn_whenMessageComesFromUnauthorizedChat() {
       try (final var logCaptor = LogCaptor.forClass(TelegramBot.class)) {
         sut.handle(new TextUpdate(1L, UNAUTHORIZED_CHAT_ID, "/test"));
+        dispatcher.stop();
 
         verifyNoInteractions(wizard, commandBus, gateway);
         then(logCaptor.getWarnLogs())
@@ -86,6 +97,7 @@ class TelegramBotTest {
     void should_ignoreAndWarn_whenCallbackComesFromUnauthorizedChat() {
       try (final var logCaptor = LogCaptor.forClass(TelegramBot.class)) {
         sut.handle(new CallbackUpdate(1L, UNAUTHORIZED_CHAT_ID, "cb-1", "step:1"));
+        dispatcher.stop();
 
         verifyNoInteractions(wizard, commandBus, gateway);
         then(logCaptor.getWarnLogs())
@@ -104,6 +116,7 @@ class TelegramBotTest {
       given(wizard.onCommand()).willReturn(new Reply("Empty result"));
 
       sut.handle(new TextUpdate(1L, ADMIN_CHAT_ID, "/test"));
+      dispatcher.stop();
 
       verify(gateway).sendMessage("Empty result");
     }
@@ -115,6 +128,7 @@ class TelegramBotTest {
       given(wizard.onCommand()).willReturn(new Menu("Choose:", keyboard));
 
       sut.handle(new TextUpdate(1L, ADMIN_CHAT_ID, "/test"));
+      dispatcher.stop();
 
       verify(gateway).sendMessage("Choose:", keyboard);
     }
@@ -124,6 +138,7 @@ class TelegramBotTest {
       given(wizard.command()).willReturn("test");
 
       sut.handle(new TextUpdate(1L, ADMIN_CHAT_ID, "hello"));
+      dispatcher.stop();
 
       verifyNoInteractions(commandBus, gateway);
     }
@@ -138,6 +153,7 @@ class TelegramBotTest {
       given(wizard.onCallback("del:1")).willReturn(Optional.of(new Execute(command, "Deleted.")));
 
       sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-1", "del:1"));
+      dispatcher.stop();
 
       verify(gateway).answerCallbackQuery("cb-1");
       verify(commandBus).dispatch(command);
@@ -152,18 +168,23 @@ class TelegramBotTest {
               Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
 
       sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-2", "add:1"));
+      dispatcher.stop();
 
       verify(gateway).answerCallbackQuery("cb-2");
       verify(gateway).sendMessage("Enter value:");
       clearInvocations(gateway);
+      dispatcher.start();
 
       sut.handle(new TextUpdate(3L, ADMIN_CHAT_ID, " my-value "));
+      dispatcher.stop();
 
       verify(commandBus).dispatch(new StubCommand("my-value"));
       verify(gateway).sendMessage("Added my-value");
       clearInvocations(commandBus, gateway);
+      dispatcher.start();
 
       sut.handle(new TextUpdate(4L, ADMIN_CHAT_ID, "second-value"));
+      dispatcher.stop();
 
       verifyNoInteractions(commandBus, gateway);
     }
@@ -178,9 +199,12 @@ class TelegramBotTest {
           .given(commandBus)
           .dispatch(new StubCommand("bad"));
       sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-3", "add:1"));
+      dispatcher.stop();
       clearInvocations(gateway);
+      dispatcher.start();
 
       sut.handle(new TextUpdate(3L, ADMIN_CHAT_ID, "bad"));
+      dispatcher.stop();
 
       verify(gateway).sendMessage("Invalid value: bad");
     }
@@ -194,15 +218,20 @@ class TelegramBotTest {
               Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
       given(wizard.onCallback("lock:99")).willThrow(new StubDomainException("error.invalid", "99"));
       sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-3", "add:1"));
+      dispatcher.stop();
       clearInvocations(gateway);
+      dispatcher.start();
 
       sut.handle(new CallbackUpdate(3L, ADMIN_CHAT_ID, "cb-99", "lock:99"));
+      dispatcher.stop();
 
       verify(gateway).answerCallbackQuery("cb-99");
       verify(gateway).sendMessage("Invalid value: 99");
       clearInvocations(commandBus, gateway);
+      dispatcher.start();
 
       sut.handle(new TextUpdate(4L, ADMIN_CHAT_ID, "value"));
+      dispatcher.stop();
 
       verifyNoInteractions(commandBus, gateway);
     }
@@ -216,9 +245,12 @@ class TelegramBotTest {
               Optional.of(new AwaitInput("Enter value:", StubCommand::new, val -> "Added " + val)));
       sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-4", "add:1"));
       sut.handle(new TextUpdate(3L, ADMIN_CHAT_ID, "/test"));
+      dispatcher.stop();
       clearInvocations(commandBus, gateway);
+      dispatcher.start();
 
       sut.handle(new TextUpdate(4L, ADMIN_CHAT_ID, "value"));
+      dispatcher.stop();
 
       verifyNoInteractions(commandBus, gateway);
     }
@@ -234,9 +266,12 @@ class TelegramBotTest {
               Optional.of(new Menu("Lock 2", List.of(List.of(new InlineButton("Add", "add:2"))))));
       sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-4", "add:1"));
       sut.handle(new CallbackUpdate(3L, ADMIN_CHAT_ID, "cb-5", "lock:2"));
+      dispatcher.stop();
       clearInvocations(commandBus, gateway);
+      dispatcher.start();
 
       sut.handle(new TextUpdate(4L, ADMIN_CHAT_ID, "value"));
+      dispatcher.stop();
 
       verifyNoInteractions(commandBus, gateway);
     }
@@ -246,6 +281,7 @@ class TelegramBotTest {
       given(wizard.onCallback("unknown")).willReturn(Optional.empty());
 
       sut.handle(new CallbackUpdate(2L, ADMIN_CHAT_ID, "cb-6", "unknown"));
+      dispatcher.stop();
 
       verifyNoInteractions(commandBus, gateway);
     }

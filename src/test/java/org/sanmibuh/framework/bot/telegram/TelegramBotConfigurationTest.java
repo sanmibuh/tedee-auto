@@ -56,9 +56,11 @@ class TelegramBotConfigurationTest {
 
   @Test
   void should_createTelegramBot_whenConfigured() {
+    final var gateway = mock(TelegramGateway.class);
     final var bot =
         sut.telegramBot(
-            mock(TelegramGateway.class),
+            gateway,
+            new TelegramMessageDispatcher(gateway),
             TELEGRAM_PROPERTIES,
             mock(CommandBus.class),
             localizedMessages(Locale.ENGLISH),
@@ -74,6 +76,7 @@ class TelegramBotConfigurationTest {
     final var bot =
         new TelegramBot(
             gateway,
+            new TelegramMessageDispatcher(gateway),
             TELEGRAM_PROPERTIES,
             mock(CommandBus.class),
             localizedMessages(Locale.ENGLISH),
