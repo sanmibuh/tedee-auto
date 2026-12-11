@@ -1,6 +1,8 @@
 package org.sanmibuh.ddd.adapter;
 
+import java.time.Clock;
 import java.util.List;
+import org.sanmibuh.ddd.domain.DomainContext;
 import org.sanmibuh.ddd.port.EventBus;
 import org.sanmibuh.ddd.port.QueryBus;
 import org.sanmibuh.ddd.port.QueryHandler;
@@ -35,6 +37,18 @@ public class DddAutoConfiguration {
   @Bean
   static BeanDefinitionRegistryPostProcessor transactionalCommandBusRegistrar() {
     return new TransactionalCommandBusRegistrar();
+  }
+
+  @Bean
+  @ConditionalOnMissingBean
+  Clock clock() {
+    return Clock.systemUTC();
+  }
+
+  @Bean
+  @ConditionalOnMissingBean
+  public DomainContext domainContext(final Clock clock) {
+    return new DomainContext(new UuidV7IdGenerator(), clock, new SystemActorProvider());
   }
 
   @Bean
