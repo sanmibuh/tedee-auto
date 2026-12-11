@@ -1,27 +1,33 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import lombok.RequiredArgsConstructor;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.springframework.context.SmartLifecycle;
 
+@RequiredArgsConstructor
 public final class TelegramLifecycleNotifier implements SmartLifecycle {
 
-  public TelegramLifecycleNotifier(
-      final TelegramMessageDispatcher dispatcher, final LocalizedMessages messages) {
-    // No-op
-  }
+  private static final String APPLICATION_STARTED_CODE = "application.started";
+  private static final String APPLICATION_STOPPING_CODE = "application.stopping";
+
+  private final TelegramMessageDispatcher dispatcher;
+  private final LocalizedMessages messages;
+  private boolean running;
 
   @Override
   public void start() {
-    // No-op
+    running = true;
+    dispatcher.sendMessage(messages.get(APPLICATION_STARTED_CODE));
   }
 
   @Override
   public void stop() {
-    // No-op
+    running = false;
+    dispatcher.sendMessage(messages.get(APPLICATION_STOPPING_CODE));
   }
 
   @Override
   public boolean isRunning() {
-    return false;
+    return running;
   }
 }

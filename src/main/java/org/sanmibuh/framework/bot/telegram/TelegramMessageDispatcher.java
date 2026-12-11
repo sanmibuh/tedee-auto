@@ -74,6 +74,11 @@ public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle
     return running;
   }
 
+  @Override
+  public int getPhase() {
+    return 0;
+  }
+
   private void processQueue() {
     while (true) {
       final OutboundMessage message;
