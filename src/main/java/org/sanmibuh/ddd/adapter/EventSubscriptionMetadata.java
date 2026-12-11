@@ -12,8 +12,12 @@ final class EventSubscriptionMetadata {
   private final ListableBeanFactory beanFactory;
 
   boolean hasSubscribers(final Class<? extends DomainEvent> eventType) {
+    return subscriberNames(eventType).length > 0;
+  }
+
+  String[] subscriberNames(final Class<? extends DomainEvent> eventType) {
     final var handlerType =
         ResolvableType.forClassWithGenerics(DomainEventHandler.class, eventType);
-    return beanFactory.getBeanNamesForType(handlerType, true, false).length > 0;
+    return beanFactory.getBeanNamesForType(handlerType, true, false);
   }
 }
