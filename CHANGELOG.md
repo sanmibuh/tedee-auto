@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.1] - 2026-12-11
+
+### Features
+- feat(telegram): improve command menu and metrics readability ([#383](https://github.com/sanmibuh/tedee-auto/pull/383))
+
 ## [0.5.0] - 2026-12-11
 
 ### Features
