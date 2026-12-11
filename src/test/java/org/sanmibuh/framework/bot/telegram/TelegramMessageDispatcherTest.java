@@ -276,7 +276,7 @@ class TelegramMessageDispatcherTest {
     final var firstStarted = new CountDownLatch(1);
     final var neverReleased = new CountDownLatch(1);
     final var interrupted = new CountDownLatch(1);
-    final var callbackCalled = new AtomicBoolean();
+    final var callbackCalled = new CountDownLatch(1);
     willAnswer(
             _ -> {
               firstStarted.countDown();
@@ -292,10 +292,10 @@ class TelegramMessageDispatcherTest {
 
     shortTimeoutDispatcher.notify("Blocked message");
     softly.then(firstStarted.await(200, TimeUnit.MILLISECONDS)).isTrue();
-    shortTimeoutDispatcher.stop(() -> callbackCalled.set(true));
+    shortTimeoutDispatcher.stop(callbackCalled::countDown);
 
     softly.then(interrupted.await(200, TimeUnit.MILLISECONDS)).isTrue();
-    softly.then(callbackCalled.get()).isTrue();
+    softly.then(callbackCalled.await(5, TimeUnit.SECONDS)).isTrue();
     softly.then(shortTimeoutDispatcher.isRunning()).isFalse();
   }
 }

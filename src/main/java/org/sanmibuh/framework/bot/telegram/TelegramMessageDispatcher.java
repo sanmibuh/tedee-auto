@@ -119,23 +119,29 @@ public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle
 
   @Override
   public void stop() {
-    final Thread currentWorker;
-    synchronized (this) {
-      if (!running) {
-        return;
-      }
-      accepting = false;
-      running = false;
-      queue.add(POISON_PILL);
-      currentWorker = worker;
-    }
-    awaitWorkerPITEquivalent(currentWorker);
+    awaitWorkerPITEquivalent(beginStop());
   }
 
   @Override
   public void stop(final Runnable callback) {
-    stop();
-    callback.run();
+    final var currentWorker = beginStop();
+    Thread.ofVirtual()
+        .start(() -> {
+          try {
+            awaitWorkerPITEquivalent(currentWorker);
+          } finally {
+            callback.run();
+          }
+        });
+  }
+
+  private synchronized @Nullable Thread beginStop() {
+    if (running) {
+      accepting = false;
+      running = false;
+      queue.add(POISON_PILL);
+    }
+    return worker;
   }
 
   private void awaitWorkerPITEquivalent(final @Nullable Thread currentWorker) {
