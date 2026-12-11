@@ -73,9 +73,12 @@ class MetricsTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  Integration metrics:
-                  telegram / sendMessage
-                  Attempts: 10, retries: 4, successes: 3, transient failures: 2, permanent failures: 5\
+                  📊 Integration metrics:
+
+                  🔹 telegram / sendMessage
+                  📥 Attempts: 10 · ✅ Successes: 3
+                  🔄 Retries: 4
+                  ⚠️ Transient failures: 2 · ❌ Permanent failures: 5\
                   """));
     }
 
@@ -90,9 +93,12 @@ class MetricsTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  Integration metrics:
-                  tedee / get
-                  Attempts: 1, retries: 0, successes: 0, transient failures: 0, permanent failures: 0\
+                  📊 Integration metrics:
+
+                  🔹 tedee / get
+                  📥 Attempts: 1 · ✅ Successes: 0
+                  🔄 Retries: 0
+                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0\
                   """));
     }
 
@@ -105,9 +111,12 @@ class MetricsTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  Integration metrics:
-                  telegram / sendMessage
-                  Attempts: 0, retries: 0, successes: 0, transient failures: 0, permanent failures: 0\
+                  📊 Integration metrics:
+
+                  🔹 telegram / sendMessage
+                  📥 Attempts: 0 · ✅ Successes: 0
+                  🔄 Retries: 0
+                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0\
                   """));
     }
 
@@ -133,13 +142,22 @@ class MetricsTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  Integration metrics:
-                  tedee / get
-                  Attempts: 1, retries: 0, successes: 0, transient failures: 0, permanent failures: 0
-                  tedee / lock
-                  Attempts: 2, retries: 0, successes: 0, transient failures: 0, permanent failures: 0
-                  telegram / answerCallbackQuery
-                  Attempts: 3, retries: 0, successes: 0, transient failures: 0, permanent failures: 0\
+                  📊 Integration metrics:
+
+                  🔹 tedee / get
+                  📥 Attempts: 1 · ✅ Successes: 0
+                  🔄 Retries: 0
+                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0
+
+                  🔹 tedee / lock
+                  📥 Attempts: 2 · ✅ Successes: 0
+                  🔄 Retries: 0
+                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0
+
+                  🔹 telegram / answerCallbackQuery
+                  📥 Attempts: 3 · ✅ Successes: 0
+                  🔄 Retries: 0
+                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0\
                   """));
     }
   }
