@@ -1,0 +1,16 @@
+.opencode/skills/tdd/SKILL.md
+  h_4840abb1b8d9a8 12-14,22-23
+AGENTS.md
+  h_4840abb1b8d9a8 98-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f67fe85314b0cd343931851fdd925c13608d9655",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
