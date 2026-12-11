@@ -1,8 +1,7 @@
 package org.sanmibuh.tedee.lock.adapter.secondary.event;
 
 import static org.mockito.BDDMockito.then;
-import static org.sanmibuh.tedee.NotificationTestSupport.applicationLocale;
-import static org.sanmibuh.tedee.NotificationTestSupport.messages;
+import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -37,8 +36,7 @@ class BatteryLevelReportedNotificationHandlerTest {
   void should_notifyLocalizedBatteryLevel_whenHandlingReportedLevel(
       final int level, final BatteryLevelCategory category, final String message) {
     final var sut =
-        new BatteryLevelReportedNotificationHandler(
-            notifier, messages(), applicationLocale(Locale.ENGLISH));
+        new BatteryLevelReportedNotificationHandler(notifier, localizedMessages(Locale.ENGLISH));
 
     sut.handle(new BatteryLevelReported(42, "Front door", new BatteryStatus(level, category)));
 

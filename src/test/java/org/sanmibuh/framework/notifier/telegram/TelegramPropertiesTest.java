@@ -27,35 +27,6 @@ class TelegramPropertiesTest {
     runner.withPropertyValues(validProperties()).run(context -> then(context).hasNotFailed());
   }
 
-  @Test
-  void should_resolveAdministratorChat_whenAdminChatIdIsConfigured() {
-    runner
-        .withPropertyValues(
-            properties("sanmibuh.notification.telegram.admin-chat-id=administrator-chat-id"))
-        .run(
-            context ->
-                then(context.getBean(TelegramProperties.class).adminChatId())
-                    .isEqualTo("administrator-chat-id"));
-  }
-
-  @Test
-  void should_resolveNotificationChatAsAdministrator_whenAdminChatIdIsNotConfigured() {
-    runner
-        .withPropertyValues(validProperties())
-        .run(
-            context ->
-                then(context.getBean(TelegramProperties.class).adminChatId()).isEqualTo("chat-id"));
-  }
-
-  @Test
-  void should_resolveNotificationChatAsAdministrator_whenAdminChatIdIsBlank() {
-    runner
-        .withPropertyValues(properties("sanmibuh.notification.telegram.admin-chat-id= "))
-        .run(
-            context ->
-                then(context.getBean(TelegramProperties.class).adminChatId()).isEqualTo("chat-id"));
-  }
-
   @ParameterizedTest
   @MethodSource("invalidProperties")
   void should_failStartup_whenPropertyIsMissingOrBlank(final String... properties) {
@@ -68,9 +39,10 @@ class TelegramPropertiesTest {
             Named.of(
                 "retry is missing",
                 new String[] {
-                  "sanmibuh.notification.telegram.base-url=http://telegram.local",
-                  "sanmibuh.notification.telegram.bot-token=bot-token",
-                  "sanmibuh.notification.telegram.chat-id=chat-id"
+                  "sanmibuh.telegram.base-url=http://telegram.local",
+                  "sanmibuh.telegram.bot-token=bot-token",
+                  "sanmibuh.telegram.chat-id=chat-id",
+                  "sanmibuh.telegram.admin-chat-id=admin-chat-id"
                 })),
         Arguments.of(
             Named.of(
@@ -98,47 +70,55 @@ class TelegramPropertiesTest {
             Named.of(
                 "base-url is missing",
                 new String[] {
-                  "sanmibuh.notification.telegram.bot-token=bot-token",
-                  "sanmibuh.notification.telegram.chat-id=chat-id"
+                  "sanmibuh.telegram.bot-token=bot-token",
+                  "sanmibuh.telegram.chat-id=chat-id",
+                  "sanmibuh.telegram.admin-chat-id=admin-chat-id",
+                  "sanmibuh.notification.telegram.retry.max-retries=2",
+                  "sanmibuh.notification.telegram.retry.initial-interval=500",
+                  "sanmibuh.notification.telegram.retry.multiplier=2.0",
+                  "sanmibuh.notification.telegram.retry.max-interval=5000"
                 })),
         Arguments.of(
             Named.of(
                 "bot-token is missing",
                 new String[] {
-                  "sanmibuh.notification.telegram.base-url=http://telegram.local",
-                  "sanmibuh.notification.telegram.chat-id=chat-id"
+                  "sanmibuh.telegram.base-url=http://telegram.local",
+                  "sanmibuh.telegram.chat-id=chat-id",
+                  "sanmibuh.telegram.admin-chat-id=admin-chat-id",
+                  "sanmibuh.notification.telegram.retry.max-retries=2",
+                  "sanmibuh.notification.telegram.retry.initial-interval=500",
+                  "sanmibuh.notification.telegram.retry.multiplier=2.0",
+                  "sanmibuh.notification.telegram.retry.max-interval=5000"
                 })),
         Arguments.of(
             Named.of(
                 "chat-id is missing",
                 new String[] {
-                  "sanmibuh.notification.telegram.base-url=http://telegram.local",
-                  "sanmibuh.notification.telegram.bot-token=bot-token"
+                  "sanmibuh.telegram.base-url=http://telegram.local",
+                  "sanmibuh.telegram.bot-token=bot-token",
+                  "sanmibuh.telegram.admin-chat-id=admin-chat-id",
+                  "sanmibuh.notification.telegram.retry.max-retries=2",
+                  "sanmibuh.notification.telegram.retry.initial-interval=500",
+                  "sanmibuh.notification.telegram.retry.multiplier=2.0",
+                  "sanmibuh.notification.telegram.retry.max-interval=5000"
                 })),
         Arguments.of(
             Named.of(
-                "base-url is blank",
+                "admin-chat-id is missing",
                 new String[] {
-                  "sanmibuh.notification.telegram.base-url=  ",
-                  "sanmibuh.notification.telegram.bot-token=bot-token",
-                  "sanmibuh.notification.telegram.chat-id=chat-id"
+                  "sanmibuh.telegram.base-url=http://telegram.local",
+                  "sanmibuh.telegram.bot-token=bot-token",
+                  "sanmibuh.telegram.chat-id=chat-id",
+                  "sanmibuh.notification.telegram.retry.max-retries=2",
+                  "sanmibuh.notification.telegram.retry.initial-interval=500",
+                  "sanmibuh.notification.telegram.retry.multiplier=2.0",
+                  "sanmibuh.notification.telegram.retry.max-interval=5000"
                 })),
+        Arguments.of(Named.of("base-url is blank", properties("sanmibuh.telegram.base-url=  "))),
+        Arguments.of(Named.of("bot-token is blank", properties("sanmibuh.telegram.bot-token=  "))),
+        Arguments.of(Named.of("chat-id is blank", properties("sanmibuh.telegram.chat-id=  "))),
         Arguments.of(
-            Named.of(
-                "bot-token is blank",
-                new String[] {
-                  "sanmibuh.notification.telegram.base-url=http://telegram.local",
-                  "sanmibuh.notification.telegram.bot-token=  ",
-                  "sanmibuh.notification.telegram.chat-id=chat-id"
-                })),
-        Arguments.of(
-            Named.of(
-                "chat-id is blank",
-                new String[] {
-                  "sanmibuh.notification.telegram.base-url=http://telegram.local",
-                  "sanmibuh.notification.telegram.bot-token=bot-token",
-                  "sanmibuh.notification.telegram.chat-id=  "
-                })));
+            Named.of("admin-chat-id is blank", properties("sanmibuh.telegram.admin-chat-id=  "))));
   }
 
   private static String[] validProperties() {
@@ -149,9 +129,10 @@ class TelegramPropertiesTest {
     final var properties =
         Stream.concat(
                 Stream.of(
-                    "sanmibuh.notification.telegram.base-url=http://telegram.local",
-                    "sanmibuh.notification.telegram.bot-token=bot-token",
-                    "sanmibuh.notification.telegram.chat-id=chat-id",
+                    "sanmibuh.telegram.base-url=http://telegram.local",
+                    "sanmibuh.telegram.bot-token=bot-token",
+                    "sanmibuh.telegram.chat-id=chat-id",
+                    "sanmibuh.telegram.admin-chat-id=admin-chat-id",
                     "sanmibuh.notification.telegram.retry.max-retries=2",
                     "sanmibuh.notification.telegram.retry.initial-interval=500",
                     "sanmibuh.notification.telegram.retry.multiplier=2.0",

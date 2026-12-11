@@ -3,6 +3,7 @@ package org.sanmibuh.tedee.lock.adapter.secondary.rest;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.mockito.BDDMockito.given;
+import static org.sanmibuh.framework.observability.IntegrationMetricsAssert.thenIntegrationMetrics;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -11,11 +12,14 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.time.Clock;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,11 +28,13 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.ddd.domain.AggregateNotFoundException;
+import org.sanmibuh.framework.observability.IntegrationMetricsConfiguration;
 import org.sanmibuh.tedee.lock.domain.exception.LockOperationFailedException;
 import org.sanmibuh.tedee.lock.domain.exception.LockTemporarilyUnavailableException;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
-import org.sanmibuh.tedee.shared.adapter.TedeeInfrastructureConfiguration;
+import org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration;
+import org.sanmibuh.tedee.rest.TedeeProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
 import org.springframework.context.annotation.Import;
@@ -41,7 +47,11 @@ import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 
 @RestClientTest
-@Import({TedeeClientConfiguration.class, TedeeInfrastructureConfiguration.class})
+@Import({
+  TedeeClientConfiguration.class,
+  TedeeInfrastructureConfiguration.class,
+  IntegrationMetricsConfiguration.class
+})
 @TestPropertySource(
     properties = {
       "sanmibuh.rest.tedee.base-url=" + TedeeLockGatewayTest.BASE_URL,
@@ -62,14 +72,22 @@ class TedeeLockGatewayTest {
   private static final String EXPECTED_API_TOKEN =
       "e59d9763edc6e59f2faccf9a769e5cf170d68439c3fd67afae5e3e72d0463a711691058833000";
   private static final int DEVICE_ID = 42;
-  private static final String LOCK_DETAILS_URL = BASE_URL + "/lock/" + DEVICE_ID;
+  private static final String LOCKS_URL = BASE_URL + "/lock";
+  private static final String LOCK_DETAILS_URL = LOCKS_URL + "/" + DEVICE_ID;
   private static final String LOCK_URL = LOCK_DETAILS_URL + "/lock";
 
   @Autowired private LockGateway sut;
 
   @Autowired private MockRestServiceServer server;
 
+  @Autowired private MeterRegistry meterRegistry;
+
   @MockitoBean private Clock clock;
+
+  @BeforeEach
+  void clearMetrics() {
+    meterRegistry.clear();
+  }
 
   @Nested
   class Locking {
@@ -102,6 +120,12 @@ class TedeeLockGatewayTest {
       sut.lock(new LockId(DEVICE_ID));
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "lock")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
 
     @Test
@@ -129,6 +153,12 @@ class TedeeLockGatewayTest {
       thenThrownBy(() -> sut.lock(new LockId(DEVICE_ID))).isInstanceOf(expectedException);
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "lock")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(0)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(1);
     }
 
     @ParameterizedTest
@@ -144,6 +174,12 @@ class TedeeLockGatewayTest {
           .isInstanceOf(LockTemporarilyUnavailableException.class);
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "lock")
+          .hasAttempts(EXPECTED_ATTEMPTS)
+          .hasRetries(MAX_RETRIES)
+          .hasSuccesses(0)
+          .hasTransientFailures(EXPECTED_ATTEMPTS)
+          .hasPermanentFailures(0);
     }
 
     @Test
@@ -157,6 +193,12 @@ class TedeeLockGatewayTest {
           .isInstanceOf(LockTemporarilyUnavailableException.class);
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "lock")
+          .hasAttempts(EXPECTED_ATTEMPTS)
+          .hasRetries(MAX_RETRIES)
+          .hasSuccesses(0)
+          .hasTransientFailures(EXPECTED_ATTEMPTS)
+          .hasPermanentFailures(0);
     }
 
     @Test
@@ -173,6 +215,12 @@ class TedeeLockGatewayTest {
       sut.lock(new LockId(DEVICE_ID));
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "lock")
+          .hasAttempts(2)
+          .hasRetries(1)
+          .hasSuccesses(1)
+          .hasTransientFailures(1)
+          .hasPermanentFailures(0);
     }
   }
 
@@ -186,13 +234,103 @@ class TedeeLockGatewayTest {
           .andExpect(method(HttpMethod.GET))
           .andRespond(
               withSuccess(
-                  "{\"id\":%d,\"name\":\"Front door\",\"state\":6}".formatted(DEVICE_ID),
+                  """
+                  {
+                    "id": %d,
+                    "name": "Front door",
+                    "state": 6,
+                    "isConnected": 1,
+                    "batteryLevel": 100
+                  }
+                  """
+                      .formatted(DEVICE_ID),
                   MediaType.APPLICATION_JSON));
 
       final var lock = sut.get(new LockId(DEVICE_ID));
 
       server.verify();
-      then(lock).isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED));
+      then(lock)
+          .isEqualTo(
+              ImmutableLockView.builder()
+                  .id(DEVICE_ID)
+                  .name("Front door")
+                  .state(LockState.CLOSED)
+                  .connected(true)
+                  .batteryLevel(100)
+                  .build());
+    }
+
+    @Test
+    void should_returnDisconnectedLockView_whenBridgeReportsDisconnectedLock() {
+      server
+          .expect(requestTo(LOCK_DETAILS_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(
+              withSuccess(
+                  """
+                  {
+                    "id": %d,
+                    "name": "Front door",
+                    "state": 6,
+                    "isConnected": 0,
+                    "batteryLevel": 0
+                  }
+                  """
+                      .formatted(DEVICE_ID),
+                  MediaType.APPLICATION_JSON));
+
+      final var lock = sut.get(new LockId(DEVICE_ID));
+
+      server.verify();
+      then(lock)
+          .isEqualTo(
+              ImmutableLockView.builder()
+                  .id(DEVICE_ID)
+                  .name("Front door")
+                  .state(LockState.CLOSED)
+                  .connected(false)
+                  .batteryLevel(0)
+                  .build());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 101, 255})
+    void should_returnNullBatteryLevel_whenBridgeReportsUnknownOrOutOfRangeBatteryLevel(
+        final int batteryLevel) {
+      server
+          .expect(requestTo(LOCK_DETAILS_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(
+              withSuccess(
+                  """
+                  {
+                    "id": %d,
+                    "name": "Front door",
+                    "state": 6,
+                    "isConnected": 1,
+                    "batteryLevel": %d
+                  }
+                  """
+                      .formatted(DEVICE_ID, batteryLevel),
+                  MediaType.APPLICATION_JSON));
+
+      final var lock = sut.get(new LockId(DEVICE_ID));
+
+      server.verify();
+      then(lock)
+          .isEqualTo(
+              ImmutableLockView.builder()
+                  .id(DEVICE_ID)
+                  .name("Front door")
+                  .state(LockState.CLOSED)
+                  .connected(true)
+                  .build());
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "get")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
 
     @ParameterizedTest
@@ -202,7 +340,14 @@ class TedeeLockGatewayTest {
           .expect(requestTo(LOCK_DETAILS_URL))
           .andRespond(
               withSuccess(
-                  "{\"id\":42,\"name\":\"Front door\",\"state\":%d}".formatted(bridgeState),
+                  """
+                  {
+                    "id": 42,
+                    "name": "Front door",
+                    "state": %d
+                  }
+                  """
+                      .formatted(bridgeState),
                   MediaType.APPLICATION_JSON));
 
       then(sut.get(new LockId(DEVICE_ID)).state()).isEqualTo(expected);
@@ -234,15 +379,38 @@ class TedeeLockGatewayTest {
           .isInstanceOf(AggregateNotFoundException.class);
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "get")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(0)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(1);
     }
 
     @ParameterizedTest
     @ValueSource(
         strings = {
-          "{\"id\":42}",
-          "{\"id\":42,\"name\":null}",
-          "{\"id\":42,\"name\":\"\"}",
-          "{\"id\":42,\"name\":\"  \"}"
+          """
+          {"id": 42}
+          """,
+          """
+          {
+            "id": 42,
+            "name": null
+          }
+          """,
+          """
+          {
+            "id": 42,
+            "name": ""
+          }
+          """,
+          """
+          {
+            "id": 42,
+            "name": "  "
+          }
+          """
         })
     void should_returnDeviceIdAsName_whenBridgeReturnsNoUsableName(final String body) {
       server
@@ -252,7 +420,64 @@ class TedeeLockGatewayTest {
 
       final var lock = sut.get(new LockId(DEVICE_ID));
 
-      then(lock).isEqualTo(new LockView(DEVICE_ID, String.valueOf(DEVICE_ID), LockState.UNKNOWN));
+      then(lock)
+          .isEqualTo(
+              ImmutableLockView.builder()
+                  .id(DEVICE_ID)
+                  .name(String.valueOf(DEVICE_ID))
+                  .state(LockState.UNKNOWN)
+                  .build());
+    }
+  }
+
+  @Nested
+  class FindingAllLocks {
+
+    @Test
+    void should_returnLockViews_whenFindingAllLocks() {
+      server
+          .expect(requestTo(LOCKS_URL))
+          .andExpect(method(HttpMethod.GET))
+          .andRespond(
+              withSuccess(
+                  """
+                  [
+                    {
+                      "id": 42,
+                      "name": "Front door",
+                      "state": 6
+                    },
+                    {
+                      "id": 7,
+                      "name": "Back door",
+                      "state": 2
+                    }
+                  ]
+                  """,
+                  MediaType.APPLICATION_JSON));
+
+      final var locks = sut.findAll();
+
+      server.verify();
+      then(locks)
+          .isEqualTo(
+              List.of(
+                  ImmutableLockView.builder()
+                      .id(42)
+                      .name("Front door")
+                      .state(LockState.CLOSED)
+                      .build(),
+                  ImmutableLockView.builder()
+                      .id(7)
+                      .name("Back door")
+                      .state(LockState.OPEN)
+                      .build()));
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "findAll")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
     }
   }
 
@@ -271,14 +496,26 @@ class TedeeLockGatewayTest {
           .isInstanceOf(LockTemporarilyUnavailableException.class);
 
       server.verify();
+      thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, operation.metricOperation)
+          .hasAttempts(EXPECTED_ATTEMPTS)
+          .hasRetries(MAX_RETRIES)
+          .hasSuccesses(0)
+          .hasTransientFailures(EXPECTED_ATTEMPTS)
+          .hasPermanentFailures(0);
     }
   }
 
   @RequiredArgsConstructor
-  private enum Operation {
-    LOCK(HttpMethod.POST, TedeeLockGatewayTest.LOCK_URL, gateway -> gateway.lock(lockId())),
-    GET(HttpMethod.GET, TedeeLockGatewayTest.LOCK_DETAILS_URL, gateway -> gateway.get(lockId()));
+  enum Operation {
+    LOCK("lock", HttpMethod.POST, TedeeLockGatewayTest.LOCK_URL, gateway -> gateway.lock(lockId())),
+    GET(
+        "get",
+        HttpMethod.GET,
+        TedeeLockGatewayTest.LOCK_DETAILS_URL,
+        gateway -> gateway.get(lockId())),
+    FIND_ALL("findAll", HttpMethod.GET, TedeeLockGatewayTest.LOCKS_URL, LockGateway::findAll);
 
+    private final String metricOperation;
     private final HttpMethod method;
     private final String url;
     private final Consumer<LockGateway> call;

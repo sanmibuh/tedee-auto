@@ -24,10 +24,12 @@ These standards apply to all code in this project and are the basis for any code
 - Test method names: `should_doSomething_whenCondition` (snake_case with camelCase segments). `doSomething` is a verb + object describing observable behavior (e.g., `returnHandler`, `throwException`). `whenCondition` is the relevant precondition or context (e.g., `whenHandlerIsRegistered`). Never use `_to...`, `_by...`, or `_and...` as a third segment.
 - Use `BDDAssertions` from AssertJ: `then(...)` and `thenThrownBy(...)`. Never `assertThat` or `assertThatThrownBy`.
 - When a test has more than one assertion, use `BDDSoftAssertions` via `@ExtendWith(SoftAssertionsExtension.class)` and `@InjectSoftAssertions`, replacing `then(...)` with `softly.then(...)`.
+- When tests assert a cohesive group of attributes repeatedly (such as custom metrics or complex domain/adapter outcomes), prefer a custom fluent AssertJ assertion (`extends AbstractAssert`, e.g. `thenIntegrationMetrics(...)`) over private helper methods with multiple positional parameters. Keep custom `AbstractAssert` classes direct and `final` without passing `BDDSoftAssertions` into them.
 - When a test method would declare checked exceptions, use Lombok's `@SneakyThrows` instead of adding `throws` to the signature.
 - The subject under test in every test class must be named `sut`.
 - When a test class covers several operations or behaviours of the subject (e.g. one per public method), group its tests with `@Nested` classes named after the operation or behaviour. Keep the shared setup (`sut`, mocks, Spring context configuration) in the outer class; nested classes inherit it. Classes with a single cohesive behaviour do not need `@Nested`.
 - Use `@ParameterizedTest` with `@ValueSource` (or `@MethodSource`) when multiple inputs trigger the same behavior. Avoid duplicating test methods for equivalent cases.
+- Do not parameterize or duplicate behavior tests across multiple locales (`Locale.ENGLISH`, Spanish, etc.). Test localized behavior with a single locale (`Locale.ENGLISH`); multi-locale resolution is already covered by `LocalizedMessagesTest`.
 - Value object tests only cover guard clauses (invalid input). Do not test successful construction — that is covered indirectly when the value object is used.
 - Test domain and application logic with **collaborative (sociable) unit tests** at the use-case boundary (the handler). The handler is the `sut`, exercised with a **real aggregate**; mock only the port (the I/O boundary). Never mock business logic — assert aggregate behaviour *through* the use case, inspecting the aggregate handed to `save(...)` (e.g. via `ArgumentCaptor` and immutable `domainEvents()`), not mutable getters.
 - Give an aggregate its own direct test only when its invariants grow complex. Simple behaviour stays expressed as use-case scenarios; do not duplicate it in a separate aggregate test.
@@ -41,13 +43,16 @@ These standards apply to all code in this project and are the basis for any code
 - No dead code.
 - Use `final` on all fields and parameters where the value is not reassigned. Use `var` for local variables, unless doing so would require an explicit unchecked cast — in that case, declare the explicit type instead.
 - Final by default: every concrete class is `final` unless it is explicitly designed for extension. Leaf exceptions, handlers, buses, adapters, registrars and aggregates are all `final`. The only classes left non-final are those Spring proxies with CGLIB — `@Configuration`, `@AutoConfiguration` and `@SpringBootApplication` classes with `@Bean` methods — since a subclassing proxy cannot extend a final class. Concrete aggregates being final is enforced at build time by ArchUnit.
+- Package-private by default: keep internal package collaborators (such as concrete adapter implementations, AOP interceptors, and `BeanPostProcessor` classes) package-private; only declare a type or member `public` when it is part of the package's cross-package contract.
 - Use 2-space indentation.
 - Do not write comments that restate what the code already says. Only comment to explain a non-obvious decision or constraint that cannot be expressed in the code itself.
 - An intentionally empty method body must contain `// No-op`.
 - Use Lombok to remove boilerplate: `@RequiredArgsConstructor` for constructor injection. Never write constructors or getters by hand when Lombok can generate them.
+- Write embedded JSON strings (e.g. in tests) using Java text blocks (`"""`) instead of escaped quotes (`\"`). When a JSON object or array has more than one attribute or element, format it across multiple lines with 2-space indentation for human readability.
 
 ### Architecture
 - `domain` layer must not depend on Spring or `adapter` — enforced at build time by ArchUnit.
+- Shared building blocks in `org.sanmibuh.ddd` and `org.sanmibuh.framework` must stay generic and never depend on application packages (`org.sanmibuh.tedee`) — enforced at build time by ArchUnit.
 - Domain rule violations must extend `DomainException`.
 - Cross-aggregate coupling at adapter level is forbidden.
 - Commands and queries use only primitive or standard Java types (`String`, `UUID`, etc.). They must not reference domain value objects or aggregates. The handler is responsible for constructing domain objects from those primitives.
@@ -69,17 +74,18 @@ These standards apply to all code in this project and are the basis for any code
 ## For interactive agents making code changes
 
 ### Language
-- Always write all repository artifacts in English: GitHub issues, pull requests, commit messages, code comments, documentation, `WIP.md`, and any file content. This applies even when the conversation with the user is in another language.
+- Always write all repository artifacts in English: GitHub issues, pull requests, commit messages, code comments, documentation, and any file content. This applies even when the conversation with the user is in another language.
 
 ### Session continuity
-- If a `WIP.md` file exists at the project root, read it at the start of the session, continue from where it left off, and delete it when the work described in it is complete.
-- When asked to implement an issue, create `WIP.md` at the project root with the planned steps before writing any code.
-- As work progresses, keep `WIP.md` up to date: strike through completed steps (~~done~~), update the next step, and note any open decisions.
-- When the issue is fully implemented and all checks pass, delete `WIP.md`.
+- Track implementation plans and progress directly in a comment on the corresponding GitHub issue (marked with `<!-- implementation-plan -->`), never in local temporary files such as `WIP.md`.
+- At the start of a session, resolve the active issue number (from the user prompt or the `<type>/GH-<issue>-<name>` branch name), read the issue and its `<!-- implementation-plan -->` comment if one exists, and continue from the next unchecked step.
+- When asked to implement an issue, post a comment on the GitHub issue starting with `<!-- implementation-plan -->` containing the planned steps as Markdown checkboxes (`- [ ]`) and any design decisions before writing any code.
+- As work progresses, edit that same issue comment in place to check off completed steps (`- [x]`) and record new design decisions so the issue retains the full implementation history.
 
 ### Commits
 - **Never create git commits.** The user reviews changes and commits manually.
 - Prepare each improvement as a clean, self-contained change ready to commit, then stop and wait.
+- Always present suggested commit messages inside a fenced `text` code block (` ```text `) so the UI renders a one-click copy button without surrounding quotes.
 
 ### TDD process
 
@@ -106,3 +112,4 @@ Java LSP (`jdtls`) is enabled via `opencode.json`. OpenCode will automatically s
 ### Before finishing
 - Run `make format` to auto-format all code. This is mandatory for both AI-generated and human-authored changes.
 - When code changes, run `./mvnw verify` — all checks must pass.
+- After all implementation steps are committed and verified, announce that the task is complete and perform a **Session Retrospective**: review developer feedback, corrections, and lessons learned during the session to identify any improvements to AI instructions (`AGENTS.md`, `.opencode/skills/**`) or ArchUnit rules. If updates are warranted, apply them as a separate self-contained change and wait for the developer's review and commit.

@@ -1,3 +1,7 @@
 org.sanmibuh.ddd.adapter.DddAutoConfiguration
+org.sanmibuh.framework.i18n.I18nAutoConfiguration
+org.sanmibuh.framework.observability.IntegrationMetricsConfiguration
 org.sanmibuh.framework.rest.RestAutoConfiguration
+org.sanmibuh.framework.health.HealthAutoConfiguration
 org.sanmibuh.framework.notifier.telegram.TelegramNotificationConfiguration
+org.sanmibuh.framework.bot.telegram.TelegramBotConfiguration

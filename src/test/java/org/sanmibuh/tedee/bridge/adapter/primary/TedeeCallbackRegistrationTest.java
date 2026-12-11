@@ -14,11 +14,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.port.CommandBus;
-import org.sanmibuh.tedee.ServerProperties;
 import org.sanmibuh.tedee.bridge.application.AddBridgeCallbackCommand;
+import org.sanmibuh.tedee.server.ServerProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.web.client.RestClientException;
 
 @ExtendWith(MockitoExtension.class)
 class TedeeCallbackRegistrationTest {
@@ -51,7 +51,7 @@ class TedeeCallbackRegistrationTest {
 
   @Test
   void should_logWarningWithoutStopping_whenCallbackRegistrationFails() {
-    willThrow(new RestClientException("Bridge unavailable"))
+    willThrow(new StubIntegrationException("Bridge unavailable"))
         .given(commandBus)
         .dispatch(new AddBridgeCallbackCommand(CALLBACK_URL));
     try (final var logCaptor = LogCaptor.forClass(TedeeCallbackRegistration.class)) {
@@ -65,23 +65,28 @@ class TedeeCallbackRegistrationTest {
   @Test
   void should_registerCallbackOnce_whenContextStartsAndIsStartedAgain() {
     runner()
-        .run(
-            context -> {
-              context.start();
+        .run(context -> {
+          context.start();
 
-              verify(commandBus, times(1)).dispatch(new AddBridgeCallbackCommand(CALLBACK_URL));
-            });
+          verify(commandBus, times(1)).dispatch(new AddBridgeCallbackCommand(CALLBACK_URL));
+        });
   }
 
   @Test
   void should_registerCallbackAgain_whenContextIsRestarted() {
     runner()
-        .run(
-            context -> {
-              context.stop();
-              context.start();
+        .run(context -> {
+          context.stop();
+          context.start();
 
-              verify(commandBus, times(2)).dispatch(new AddBridgeCallbackCommand(CALLBACK_URL));
-            });
+          verify(commandBus, times(2)).dispatch(new AddBridgeCallbackCommand(CALLBACK_URL));
+        });
+  }
+
+  private static final class StubIntegrationException extends IntegrationException {
+
+    private StubIntegrationException(final String message) {
+      super(message);
+    }
   }
 }

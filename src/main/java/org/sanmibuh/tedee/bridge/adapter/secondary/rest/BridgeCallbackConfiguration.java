@@ -2,8 +2,8 @@ package org.sanmibuh.tedee.bridge.adapter.secondary.rest;
 
 import com.tedee.bridge.client.ApiClient;
 import com.tedee.bridge.client.api.CallbackApi;
-import org.sanmibuh.tedee.shared.adapter.TedeeProperties;
-import org.sanmibuh.tedee.shared.adapter.secondary.rest.TedeeApiTokenInterceptor;
+import org.sanmibuh.tedee.rest.TedeeApiTokenInterceptor;
+import org.sanmibuh.tedee.rest.TedeeProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;

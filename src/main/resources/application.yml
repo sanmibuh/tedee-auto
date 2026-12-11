@@ -4,6 +4,8 @@ spring:
   web:
     # Locale for user-facing messages; use an IETF language tag such as es.
     locale: en
+  messages:
+    fallback-to-system-locale: false
   datasource:
     # H2 file database on the shared data volume (tedee.mv.db); DB_PATH overrides the location without the .mv.db suffix; the schema is created by the separate Liquibase migration image.
     url: jdbc:h2:file:${DB_PATH:/home/nonroot/data/tedee}
@@ -18,20 +20,43 @@ spring:
   aop:
     # Use JDK dynamic proxies so retry advice targets the LockGateway interface and TedeeLockGateway stays final.
     proxy-target-class: false
+  threads:
+    virtual:
+      enabled: true
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 10s
 
 sanmibuh:
-  notification:
+  telegram:
+    base-url: ${TELEGRAM_BASE_URL:https://api.telegram.org}
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    chat-id: ${TELEGRAM_CHAT_ID:}
+    admin-chat-id: ${TELEGRAM_ADMIN_CHAT_ID:}
+  bot:
     telegram:
-      base-url: ${TELEGRAM_BASE_URL:https://api.telegram.org}
-      bot-token: ${TELEGRAM_BOT_TOKEN:}
-      chat-id: ${TELEGRAM_CHAT_ID:}
-      admin-chat-id: ${TELEGRAM_ADMIN_CHAT_ID:}
+      poll-delay: ${TELEGRAM_POLL_DELAY:2000}
+      retry:
+        # Retry transient Telegram Bot API failures through the JDK-proxied TelegramBotGateway.
+        max-retries: 2
+        initial-interval: 500
+        multiplier: 2.0
+        max-interval: 5000
+  notification:
+    summary:
+      cron: ${NOTIFICATION_SUMMARY_CRON:}
+    telegram:
       retry:
         # Retry transient Telegram API failures through the JDK-proxied TelegramGateway.
         max-retries: 2
         initial-interval: 500
         multiplier: 2.0
         max-interval: 5000
+  logging:
+    telegram:
+      min-level: ${TELEGRAM_LOG_MIN_LEVEL:WARN}
+      cooldown: ${TELEGRAM_LOG_COOLDOWN:60s}
   timezone: UTC
   server:
     # Base URL at which the Tedee Bridge can reach this application (e.g. http://192.168.1.20:8080).
@@ -49,14 +74,24 @@ sanmibuh:
         initial-interval: 500
         multiplier: 2.0
         max-interval: 5000
-  scheduler:
-    lock:
-      # Timezone in which the cron expressions below are interpreted.
-      zone: ${sanmibuh.timezone}
-      # Map of deviceId -> cron expression. Configure per environment, e.g.:
-      #   SANMIBUH_SCHEDULER_LOCK_SCHEDULES_12345="0 0 0,22 * * *"  # 00:00 and 22:00 every day
 
 logging:
   pattern:
     # Print log timestamps in the configured timezone without changing the JVM default.
     dateformat: "yyyy-MM-dd HH:mm:ss.SSS,${sanmibuh.timezone}"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState, db, tedeeBridge, telegram

@@ -18,7 +18,7 @@ set -euo pipefail
 readonly IMAGE="${1:?usage: native-smoke-test.sh <image-ref> <migration-image-ref>}"
 readonly MIGRATION_IMAGE="${2:?usage: native-smoke-test.sh <image-ref> <migration-image-ref>}"
 readonly CONTAINER="tedee-native-smoke"
-readonly HEALTH_URL="http://localhost:8080/actuator/health"
+readonly HEALTH_URL="http://localhost:8080/actuator/health/liveness"
 readonly TIMEOUT_SECONDS=90
 
 DATA_DIR="$(mktemp -d)"
@@ -41,7 +41,7 @@ fail() {
 }
 
 echo "Applying migrations from image: ${MIGRATION_IMAGE}"
-docker run --rm --user 65532:65532 -v "${DATA_DIR}:/data" "${MIGRATION_IMAGE}" >/dev/null
+docker run --rm -v "${DATA_DIR}:/home/nonroot/data" "${MIGRATION_IMAGE}" >/dev/null
 
 echo "Starting container from image: ${IMAGE}"
 docker run -d --name "${CONTAINER}" \
@@ -51,6 +51,7 @@ docker run -d --name "${CONTAINER}" \
   -e PUBLIC_URL=http://localhost:8080 \
   -e TELEGRAM_BOT_TOKEN=smoke-test-bot-token \
   -e TELEGRAM_CHAT_ID=smoke-test-chat-id \
+  -e TELEGRAM_ADMIN_CHAT_ID=smoke-test-admin-chat-id \
   -v "${DATA_DIR}:/home/nonroot/data" \
   -p 8080:8080 \
   "${IMAGE}" >/dev/null

@@ -8,8 +8,7 @@ import java.time.Clock;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
-import org.sanmibuh.tedee.shared.adapter.TedeeProperties;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,7 +23,10 @@ class TedeeClientConfigurationTest {
 
   private final ApplicationContextRunner sut =
       new ApplicationContextRunner()
-          .withUserConfiguration(TedeeClientConfiguration.class, TestConfiguration.class)
+          .withUserConfiguration(
+              TedeeInfrastructureConfiguration.class,
+              TedeeClientConfiguration.class,
+              TestConfiguration.class)
           .withPropertyValues(
               "sanmibuh.rest.tedee.base-url=" + BASE_URL,
               "sanmibuh.rest.tedee.api-key=secret-token",
@@ -36,20 +38,31 @@ class TedeeClientConfigurationTest {
 
   @Test
   void should_provideGatewayThatReadsTheLock_whenContextStarts() {
-    sut.run(
-        context -> {
-          context
-              .getBean(MockBridge.class)
-              .server()
-              .expect(requestTo(BASE_URL + "/lock/" + DEVICE_ID))
-              .andRespond(
-                  withSuccess(
-                      "{\"id\":%d,\"name\":\"Front door\",\"state\":6}".formatted(DEVICE_ID),
-                      MediaType.APPLICATION_JSON));
+    sut.run(context -> {
+      context
+          .getBean(MockBridge.class)
+          .server()
+          .expect(requestTo(BASE_URL + "/lock/" + DEVICE_ID))
+          .andRespond(
+              withSuccess(
+                  """
+                  {
+                    "id": %d,
+                    "name": "Front door",
+                    "state": 6
+                  }
+                  """
+                      .formatted(DEVICE_ID),
+                  MediaType.APPLICATION_JSON));
 
-          then(context.getBean(LockGateway.class).get(new LockId(DEVICE_ID)))
-              .isEqualTo(new LockView(DEVICE_ID, "Front door", LockState.CLOSED));
-        });
+      then(context.getBean(LockGateway.class).get(new LockId(DEVICE_ID)))
+          .isEqualTo(
+              ImmutableLockView.builder()
+                  .id(DEVICE_ID)
+                  .name("Front door")
+                  .state(LockState.CLOSED)
+                  .build());
+    });
   }
 
   private record MockBridge(RestClient.Builder builder, MockRestServiceServer server) {
@@ -61,7 +74,6 @@ class TedeeClientConfigurationTest {
   }
 
   @Configuration
-  @EnableConfigurationProperties(TedeeProperties.class)
   static class TestConfiguration {
 
     @Bean

@@ -10,7 +10,11 @@ import org.springframework.web.client.RestClient;
 
 @AutoConfiguration
 @EnableResilientMethods
-@EnableConfigurationProperties(TelegramProperties.class)
+@EnableConfigurationProperties({
+  TelegramProperties.class,
+  TelegramNotificationProperties.class,
+  SummaryProperties.class
+})
 @ImportRuntimeHints({TelegramRuntimeHints.class, ResilienceRuntimeHints.class})
 public class TelegramNotificationConfiguration {
 

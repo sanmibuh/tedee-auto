@@ -7,10 +7,13 @@ import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.tedee.lock.domain.event.BatteryLevelReported;
 import org.sanmibuh.tedee.lock.domain.event.BatteryLevelReported.BatteryStatus;
 import org.sanmibuh.tedee.lock.domain.event.LockConnected;
+import org.sanmibuh.tedee.lock.domain.event.LockCronExpressionAdded;
+import org.sanmibuh.tedee.lock.domain.event.LockCronExpressionRemoved;
 import org.sanmibuh.tedee.lock.domain.event.LockDisconnected;
 import org.sanmibuh.tedee.lock.domain.event.LockRequested;
 import org.sanmibuh.tedee.lock.domain.event.LockSettingsChanged;
 import org.sanmibuh.tedee.lock.domain.event.LockStatusReported;
+import org.sanmibuh.tedee.lock.domain.exception.CronExpressionNotFoundException;
 import org.sanmibuh.tedee.lock.domain.vo.BatteryIndicator;
 import org.sanmibuh.tedee.lock.domain.vo.CronExpression;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
@@ -59,11 +62,24 @@ public final class Lock extends AggregateRoot<LockId, Integer, LockSnapshot> {
   }
 
   public void addCronExpression(final CronExpression expression) {
-    cronExpressions.add(expression);
+    if (cronExpressions.add(expression)) {
+      recordEvent(new LockCronExpressionAdded(id().value(), name, expression.value()));
+    }
   }
 
   public void removeCronExpression(final CronExpression expression) {
-    cronExpressions.remove(expression);
+    if (cronExpressions.remove(expression)) {
+      recordEvent(new LockCronExpressionRemoved(id().value(), name, expression.value()));
+    }
+  }
+
+  public void updateCronExpression(
+      final CronExpression oldExpression, final CronExpression newExpression) {
+    if (!cronExpressions.remove(oldExpression)) {
+      throw new CronExpressionNotFoundException(oldExpression);
+    }
+    recordEvent(new LockCronExpressionRemoved(id().value(), name, oldExpression.value()));
+    addCronExpression(newExpression);
   }
 
   public void reportStatus(final LockState state, final LockJamStatus jamStatus) {

@@ -1,30 +1,29 @@
 package org.sanmibuh.tedee.lock.adapter.secondary.event;
 
 import static org.mockito.BDDMockito.then;
-import static org.sanmibuh.tedee.NotificationTestSupport.applicationLocale;
-import static org.sanmibuh.tedee.NotificationTestSupport.messages;
+import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.framework.notifier.Notifier;
+import org.sanmibuh.framework.bot.telegram.DeviceDisconnectionAlertManager;
 import org.sanmibuh.tedee.lock.domain.event.LockDisconnected;
+import org.sanmibuh.tedee.lock.domain.vo.LockId;
 
 @ExtendWith(MockitoExtension.class)
 class LockDisconnectedNotificationHandlerTest {
 
-  @Mock Notifier notifier;
+  @Mock DeviceDisconnectionAlertManager alertManager;
 
   @Test
-  void should_notifyDisconnectedMessage_whenHandlingDisconnectedLock() {
+  void should_registerDisconnectionAlert_whenHandlingDisconnectedLock() {
     final var sut =
-        new LockDisconnectedNotificationHandler(
-            notifier, messages(), applicationLocale(Locale.ENGLISH));
+        new LockDisconnectedNotificationHandler(alertManager, localizedMessages(Locale.ENGLISH));
 
     sut.handle(new LockDisconnected(42, "Front door"));
 
-    then(notifier).should().notify("Lock Front door is disconnected");
+    then(alertManager).should().onDisconnected(new LockId(42), "Lock Front door is disconnected");
   }
 }
