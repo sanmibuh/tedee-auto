@@ -43,10 +43,10 @@ public class TelegramBotConfiguration {
 
   @Bean
   TelegramLogAppender telegramLogAppender(
-      final TelegramGateway gateway,
+      final TelegramMessageDispatcher dispatcher,
       final TelegramLoggingProperties properties,
       final Clock clock) {
-    return new TelegramLogAppender(gateway, properties, clock);
+    return new TelegramLogAppender(dispatcher, properties, clock);
   }
 
   @Bean

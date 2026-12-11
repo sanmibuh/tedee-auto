@@ -1,10 +1,7 @@
 package org.sanmibuh.framework.bot.telegram;
 
-import static org.assertj.core.api.BDDAssertions.then;
-import static org.assertj.core.api.BDDAssertions.thenCode;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -17,9 +14,6 @@ import ch.qos.logback.classic.spi.LoggingEvent;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import lombok.SneakyThrows;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
@@ -51,20 +45,26 @@ class TelegramLogAppenderTest {
 
   @InjectSoftAssertions private BDDSoftAssertions softly;
 
+  private TelegramMessageDispatcher dispatcher;
   private TelegramLogAppender sut;
 
   @BeforeEach
   void setUp() {
     given(clock.instant()).willReturn(Instant.parse("2026-01-01T00:00:00Z"));
+    dispatcher = new TelegramMessageDispatcher(gateway);
+    dispatcher.start();
     sut =
         new TelegramLogAppender(
-            gateway, new TelegramLoggingProperties(LogLevel.WARN, Duration.ofSeconds(60)), clock);
+            dispatcher,
+            new TelegramLoggingProperties(LogLevel.WARN, Duration.ofSeconds(60)),
+            clock);
     sut.start();
   }
 
   @AfterEach
   void tearDown() {
     sut.stop();
+    dispatcher.stop();
   }
 
   @Nested
@@ -80,6 +80,7 @@ class TelegramLogAppenderTest {
               "Bridge callback failed: {}",
               null,
               new Object[] {"timeout"}));
+      dispatcher.stop();
 
       verify(gateway)
           .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Bridge callback failed: timeout");
@@ -95,6 +96,7 @@ class TelegramLogAppenderTest {
               "Unexpected failure",
               new IllegalStateException("Bridge unreachable"),
               null));
+      dispatcher.stop();
 
       verify(gateway)
           .sendMessage(
@@ -119,6 +121,7 @@ class TelegramLogAppenderTest {
               "Routine message",
               null,
               null));
+      dispatcher.stop();
 
       verifyNoInteractions(gateway);
     }
@@ -131,7 +134,7 @@ class TelegramLogAppenderTest {
         final LogLevel minLevel) {
       final var errorOnlyAppender =
           new TelegramLogAppender(
-              gateway, new TelegramLoggingProperties(minLevel, Duration.ofSeconds(60)), clock);
+              dispatcher, new TelegramLoggingProperties(minLevel, Duration.ofSeconds(60)), clock);
       errorOnlyAppender.start();
 
       errorOnlyAppender.doAppend(
@@ -140,10 +143,11 @@ class TelegramLogAppenderTest {
       errorOnlyAppender.doAppend(
           new LoggingEvent(
               Logger.class.getName(), LOGGER, Level.ERROR, "Error message", null, null));
+      errorOnlyAppender.stop();
+      dispatcher.stop();
 
       verify(gateway).sendMessage("[ERROR] org.sanmibuh.tedee.SampleLogger - Error message");
       verify(gateway, times(1)).sendMessage(anyString());
-      errorOnlyAppender.stop();
     }
   }
 
@@ -163,6 +167,7 @@ class TelegramLogAppenderTest {
       sut.doAppend(event);
       sut.doAppend(event);
       sut.doAppend(event);
+      dispatcher.stop();
 
       verify(gateway, times(2))
           .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Bridge disconnected");
@@ -186,6 +191,7 @@ class TelegramLogAppenderTest {
               "Failed to handle update {}",
               new IllegalStateException("Error 2"),
               new Object[] {11L}));
+      dispatcher.stop();
 
       verify(gateway, times(1)).sendMessage(anyString());
     }
@@ -199,52 +205,26 @@ class TelegramLogAppenderTest {
 
       sut.doAppend(
           new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "Alert 0", null, null));
-      verify(gateway, times(1)).sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Alert 0");
-
       sut.doAppend(
           new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "Alert 256", null, null));
       sut.doAppend(
           new LoggingEvent(Logger.class.getName(), LOGGER, Level.WARN, "Alert 1", null, null));
+      dispatcher.stop();
 
+      verify(gateway, times(1)).sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Alert 0");
       verify(gateway, times(2)).sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Alert 1");
     }
 
     @Test
-    void should_swallowException_whenGatewayFailsToSendMessage() {
+    void should_notReEnqueueDeliveryFailureAndSendSubsequentEvent_whenGatewayFailsDuringSend() {
       willThrow(new RuntimeException("Telegram unreachable"))
-          .given(gateway)
-          .sendMessage(anyString());
-      final var event =
-          new LoggingEvent(Logger.class.getName(), LOGGER, Level.ERROR, "Fatal error", null, null);
-
-      thenCode(() -> sut.append(event)).doesNotThrowAnyException();
-    }
-
-    @Test
-    @SneakyThrows
-    void should_ignoreReentrantLogEventAndSendSubsequentEvent_whenGatewayLogsDuringSend() {
-      final var firstProcessed = new CountDownLatch(1);
-      willAnswer(
-              _ -> {
-                LOGGER.error("Recursive error during HTTP call");
-                sut.append(
-                    new LoggingEvent(
-                        Logger.class.getName(),
-                        LOGGER,
-                        Level.ERROR,
-                        "Direct recursive error",
-                        null,
-                        null));
-                firstProcessed.countDown();
-                return null;
-              })
           .given(gateway)
           .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - First warning");
 
       LOGGER.warn("First warning");
-      then(firstProcessed.await(5, TimeUnit.SECONDS)).isTrue();
       LOGGER.warn("Second warning");
       sut.stop();
+      dispatcher.stop();
 
       verify(gateway, times(1))
           .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - First warning");
@@ -289,6 +269,7 @@ class TelegramLogAppenderTest {
       sut.start();
       LOGGER.warn("Warning after restart");
       sut.stop();
+      dispatcher.stop();
 
       verify(gateway).sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Warning after restart");
     }

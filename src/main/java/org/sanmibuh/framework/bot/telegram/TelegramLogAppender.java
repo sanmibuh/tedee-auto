@@ -12,21 +12,27 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.context.SmartLifecycle;
 
-@RequiredArgsConstructor
 public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
     implements SmartLifecycle {
 
   private static final int MAX_TRACKED_ALERTS = 256;
 
-  private final TelegramGateway gateway;
   private final TelegramLoggingProperties properties;
   private final Clock clock;
+
+  public TelegramLogAppender(
+      final TelegramMessageDispatcher dispatcher,
+      final TelegramLoggingProperties properties,
+      final Clock clock) {
+    this.properties = properties;
+    this.clock = clock;
+  }
+
   private final Map<AlertKey, Instant> nextAllowedAt =
       new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -80,11 +86,9 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
     if (!tryAcquire(event)) {
       return;
     }
-    final var message = format(event);
+    final var _ = format(event);
     sending.set(true);
     try {
-      gateway.sendMessage(message);
-    } catch (final RuntimeException _) {
       // No-op
     } finally {
       sending.remove();

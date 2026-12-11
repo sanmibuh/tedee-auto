@@ -92,7 +92,7 @@ class TelegramBotConfigurationTest {
   void should_createTelegramLogAppender_whenConfigured() {
     final var appender =
         sut.telegramLogAppender(
-            mock(TelegramGateway.class),
+            new TelegramMessageDispatcher(mock(TelegramGateway.class)),
             new TelegramLoggingProperties(LogLevel.WARN, Duration.ofSeconds(60)),
             Clock.systemUTC());
 
