@@ -46,26 +46,24 @@ class TelegramPropertiesTest {
                 })),
         Arguments.of(
             Named.of(
-                "max-retries is negative",
-                properties("sanmibuh.notification.telegram.retry.max-retries=-1"))),
+                "max-retries is negative", properties("sanmibuh.telegram.retry.max-retries=-1"))),
         Arguments.of(
             Named.of(
                 "initial-interval is not positive",
-                properties("sanmibuh.notification.telegram.retry.initial-interval=0"))),
+                properties("sanmibuh.telegram.retry.initial-interval=0"))),
         Arguments.of(
             Named.of(
-                "multiplier is below one",
-                properties("sanmibuh.notification.telegram.retry.multiplier=0.5"))),
+                "multiplier is below one", properties("sanmibuh.telegram.retry.multiplier=0.5"))),
         Arguments.of(
             Named.of(
                 "max-interval is not positive",
-                properties("sanmibuh.notification.telegram.retry.max-interval=0"))),
+                properties("sanmibuh.telegram.retry.max-interval=0"))),
         Arguments.of(
             Named.of(
                 "initial-interval exceeds max-interval",
                 properties(
-                    "sanmibuh.notification.telegram.retry.initial-interval=5001",
-                    "sanmibuh.notification.telegram.retry.max-interval=5000"))),
+                    "sanmibuh.telegram.retry.initial-interval=5001",
+                    "sanmibuh.telegram.retry.max-interval=5000"))),
         Arguments.of(
             Named.of(
                 "base-url is missing",
@@ -73,10 +71,10 @@ class TelegramPropertiesTest {
                   "sanmibuh.telegram.bot-token=bot-token",
                   "sanmibuh.telegram.chat-id=chat-id",
                   "sanmibuh.telegram.admin-chat-id=admin-chat-id",
-                  "sanmibuh.notification.telegram.retry.max-retries=2",
-                  "sanmibuh.notification.telegram.retry.initial-interval=500",
-                  "sanmibuh.notification.telegram.retry.multiplier=2.0",
-                  "sanmibuh.notification.telegram.retry.max-interval=5000"
+                  "sanmibuh.telegram.retry.max-retries=2",
+                  "sanmibuh.telegram.retry.initial-interval=500",
+                  "sanmibuh.telegram.retry.multiplier=2.0",
+                  "sanmibuh.telegram.retry.max-interval=5000"
                 })),
         Arguments.of(
             Named.of(
@@ -85,10 +83,10 @@ class TelegramPropertiesTest {
                   "sanmibuh.telegram.base-url=http://telegram.local",
                   "sanmibuh.telegram.chat-id=chat-id",
                   "sanmibuh.telegram.admin-chat-id=admin-chat-id",
-                  "sanmibuh.notification.telegram.retry.max-retries=2",
-                  "sanmibuh.notification.telegram.retry.initial-interval=500",
-                  "sanmibuh.notification.telegram.retry.multiplier=2.0",
-                  "sanmibuh.notification.telegram.retry.max-interval=5000"
+                  "sanmibuh.telegram.retry.max-retries=2",
+                  "sanmibuh.telegram.retry.initial-interval=500",
+                  "sanmibuh.telegram.retry.multiplier=2.0",
+                  "sanmibuh.telegram.retry.max-interval=5000"
                 })),
         Arguments.of(
             Named.of(
@@ -97,10 +95,10 @@ class TelegramPropertiesTest {
                   "sanmibuh.telegram.base-url=http://telegram.local",
                   "sanmibuh.telegram.bot-token=bot-token",
                   "sanmibuh.telegram.admin-chat-id=admin-chat-id",
-                  "sanmibuh.notification.telegram.retry.max-retries=2",
-                  "sanmibuh.notification.telegram.retry.initial-interval=500",
-                  "sanmibuh.notification.telegram.retry.multiplier=2.0",
-                  "sanmibuh.notification.telegram.retry.max-interval=5000"
+                  "sanmibuh.telegram.retry.max-retries=2",
+                  "sanmibuh.telegram.retry.initial-interval=500",
+                  "sanmibuh.telegram.retry.multiplier=2.0",
+                  "sanmibuh.telegram.retry.max-interval=5000"
                 })),
         Arguments.of(
             Named.of(
@@ -109,10 +107,10 @@ class TelegramPropertiesTest {
                   "sanmibuh.telegram.base-url=http://telegram.local",
                   "sanmibuh.telegram.bot-token=bot-token",
                   "sanmibuh.telegram.chat-id=chat-id",
-                  "sanmibuh.notification.telegram.retry.max-retries=2",
-                  "sanmibuh.notification.telegram.retry.initial-interval=500",
-                  "sanmibuh.notification.telegram.retry.multiplier=2.0",
-                  "sanmibuh.notification.telegram.retry.max-interval=5000"
+                  "sanmibuh.telegram.retry.max-retries=2",
+                  "sanmibuh.telegram.retry.initial-interval=500",
+                  "sanmibuh.telegram.retry.multiplier=2.0",
+                  "sanmibuh.telegram.retry.max-interval=5000"
                 })),
         Arguments.of(Named.of("base-url is blank", properties("sanmibuh.telegram.base-url=  "))),
         Arguments.of(Named.of("bot-token is blank", properties("sanmibuh.telegram.bot-token=  "))),
@@ -133,10 +131,10 @@ class TelegramPropertiesTest {
                     "sanmibuh.telegram.bot-token=bot-token",
                     "sanmibuh.telegram.chat-id=chat-id",
                     "sanmibuh.telegram.admin-chat-id=admin-chat-id",
-                    "sanmibuh.notification.telegram.retry.max-retries=2",
-                    "sanmibuh.notification.telegram.retry.initial-interval=500",
-                    "sanmibuh.notification.telegram.retry.multiplier=2.0",
-                    "sanmibuh.notification.telegram.retry.max-interval=5000"),
+                    "sanmibuh.telegram.retry.max-retries=2",
+                    "sanmibuh.telegram.retry.initial-interval=500",
+                    "sanmibuh.telegram.retry.multiplier=2.0",
+                    "sanmibuh.telegram.retry.max-interval=5000"),
                 Stream.of(overrides))
             .toList();
     return properties.toArray(String[]::new);
