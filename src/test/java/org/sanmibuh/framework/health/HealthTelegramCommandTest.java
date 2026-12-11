@@ -20,7 +20,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
+import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.springframework.boot.actuate.endpoint.SecurityContext;
+import org.springframework.boot.autoconfigure.web.WebProperties;
 import org.springframework.boot.health.actuate.endpoint.AdditionalHealthEndpointPath;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpointGroup;
@@ -31,6 +33,7 @@ import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.boot.health.registry.DefaultHealthContributorRegistry;
 import org.springframework.boot.health.registry.HealthContributorRegistry;
+import org.springframework.context.support.StaticMessageSource;
 
 @ExtendWith(SoftAssertionsExtension.class)
 class HealthTelegramCommandTest {
@@ -85,7 +88,17 @@ class HealthTelegramCommandTest {
             null,
             HealthEndpointGroups.of(readinessGroup, Map.of("readiness", readinessGroup)),
             null);
-    sut = new HealthTelegramCommand(healthEndpoint, localizedMessages(Locale.ENGLISH));
+    final var messages = new StaticMessageSource();
+    messages.addMessage("health.command.description", Locale.ENGLISH, "health description");
+    for (final var component : List.of("summary", "db", "bridge", "telegram")) {
+      for (final var status : List.of("up", "out_of_service", "down")) {
+        messages.addMessage(
+            "health." + component + "." + status, Locale.ENGLISH, component + "." + status);
+      }
+    }
+    sut =
+        new HealthTelegramCommand(
+            healthEndpoint, new LocalizedMessages(messages, new WebProperties()));
   }
 
   @Nested
@@ -94,7 +107,7 @@ class HealthTelegramCommandTest {
     @Test
     void should_exposeHealthCommandNameAndLocalizedDescription_whenConfigured() {
       softly.then(sut.command()).isEqualTo("health");
-      softly.then(sut.description()).isEqualTo("Check service health");
+      softly.then(sut.description()).isEqualTo("health description");
     }
   }
 
@@ -113,10 +126,10 @@ class HealthTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  🩺 Service health: ✅ Healthy
-                  Database: ✅ Healthy
-                  Tedee Bridge: ✅ Healthy
-                  Telegram: ✅ Healthy\
+                  summary.up
+                  db.up
+                  bridge.up
+                  telegram.up\
                   """));
     }
 
@@ -134,10 +147,10 @@ class HealthTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  🩺 Service health: ⚠️ Degraded
-                  Database: ⚠️ Temporarily unavailable
-                  Tedee Bridge: ⚠️ Temporarily unavailable
-                  Telegram: ⚠️ Temporarily unavailable\
+                  summary.out_of_service
+                  db.out_of_service
+                  bridge.out_of_service
+                  telegram.out_of_service\
                   """));
     }
 
@@ -153,10 +166,10 @@ class HealthTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  🩺 Service health: ❌ Unhealthy
-                  Database: ❌ Down
-                  Tedee Bridge: ❌ Down
-                  Telegram: ❌ Down\
+                  summary.down
+                  db.down
+                  bridge.down
+                  telegram.down\
                   """));
     }
   }

@@ -6,15 +6,32 @@ import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 import io.micrometer.core.instrument.Tags;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.Locale;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
+import org.sanmibuh.framework.i18n.LocalizedMessages;
+import org.springframework.boot.autoconfigure.web.WebProperties;
+import org.springframework.context.support.StaticMessageSource;
 
 class MetricsTelegramCommandTest {
 
   private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
-  private final MetricsTelegramCommand sut =
-      new MetricsTelegramCommand(registry, localizedMessages(Locale.ENGLISH));
+  private MetricsTelegramCommand sut;
+
+  @BeforeEach
+  void setUp() {
+    final var messages = new StaticMessageSource();
+    messages.addMessage("metrics.command.description", Locale.ENGLISH, "metrics description");
+    messages.addMessage("metrics.summary.empty", Locale.ENGLISH, "empty summary");
+    messages.addMessage("metrics.summary.header", Locale.ENGLISH, "metrics header");
+    messages.addMessage(
+        "metrics.summary.operation",
+        Locale.ENGLISH,
+        "{0} / {1}\nattempts={2}, retries={3}, successes={4}, transient={5}, permanent={6}");
+    sut =
+        new MetricsTelegramCommand(registry, new LocalizedMessages(messages, new WebProperties()));
+  }
 
   @Nested
   class Metadata {
@@ -26,7 +43,7 @@ class MetricsTelegramCommandTest {
 
     @Test
     void should_returnLocalizedDescription_whenConfigured() {
-      then(sut.description()).isEqualTo("View integration metrics");
+      then(sut.description()).isEqualTo("metrics description");
     }
   }
 
@@ -35,7 +52,7 @@ class MetricsTelegramCommandTest {
 
     @Test
     void should_returnEmptySummary_whenNoIntegrationCallsAreRecorded() {
-      then(sut.onCommand()).isEqualTo(new Reply("No integration calls have been recorded yet."));
+      then(sut.onCommand()).isEqualTo(new Reply("empty summary"));
     }
 
     @Test
@@ -51,12 +68,10 @@ class MetricsTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  📊 Integration metrics:
+                  metrics header
 
-                  🔹 tedee / getLock
-                  📥 Attempts: 2 · ✅ Successes: 2
-                  🔄 Retries: 0
-                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0\
+                  tedee / getLock
+                  attempts=2, retries=0, successes=2, transient=0, permanent=0\
                   """));
     }
 
@@ -73,13 +88,25 @@ class MetricsTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  📊 Integration metrics:
+                  metrics header
 
-                  🔹 telegram / sendMessage
-                  📥 Attempts: 10 · ✅ Successes: 3
-                  🔄 Retries: 4
-                  ⚠️ Transient failures: 2 · ❌ Permanent failures: 5\
+                  telegram / sendMessage
+                  attempts=10, retries=4, successes=3, transient=2, permanent=5\
                   """));
+    }
+
+    @Test
+    void should_includeEveryCounter_whenUsingApplicationMessages() {
+      sut = new MetricsTelegramCommand(registry, localizedMessages(Locale.ENGLISH));
+      final var tags = Tags.of("integration", "tedee", "operation", "getLock");
+      registry.counter(IntegrationMetricsInterceptor.ATTEMPTS_METRIC, tags).increment(11);
+      registry.counter(IntegrationMetricsInterceptor.RETRIES_METRIC, tags).increment(22);
+      registry.counter(IntegrationMetricsInterceptor.SUCCESS_METRIC, tags).increment(33);
+      registry.counter(IntegrationMetricsInterceptor.TRANSIENT_FAILURES_METRIC, tags).increment(44);
+      registry.counter(IntegrationMetricsInterceptor.PERMANENT_FAILURES_METRIC, tags).increment(55);
+
+      then(((Reply) sut.onCommand()).text())
+          .contains("tedee", "getLock", "11", "22", "33", "44", "55");
     }
 
     @Test
@@ -93,12 +120,10 @@ class MetricsTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  📊 Integration metrics:
+                  metrics header
 
-                  🔹 tedee / get
-                  📥 Attempts: 1 · ✅ Successes: 0
-                  🔄 Retries: 0
-                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0\
+                  tedee / get
+                  attempts=1, retries=0, successes=0, transient=0, permanent=0\
                   """));
     }
 
@@ -111,12 +136,10 @@ class MetricsTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  📊 Integration metrics:
+                  metrics header
 
-                  🔹 telegram / sendMessage
-                  📥 Attempts: 0 · ✅ Successes: 0
-                  🔄 Retries: 0
-                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0\
+                  telegram / sendMessage
+                  attempts=0, retries=0, successes=0, transient=0, permanent=0\
                   """));
     }
 
@@ -142,22 +165,16 @@ class MetricsTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  📊 Integration metrics:
+                  metrics header
 
-                  🔹 tedee / get
-                  📥 Attempts: 1 · ✅ Successes: 0
-                  🔄 Retries: 0
-                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0
+                  tedee / get
+                  attempts=1, retries=0, successes=0, transient=0, permanent=0
 
-                  🔹 tedee / lock
-                  📥 Attempts: 2 · ✅ Successes: 0
-                  🔄 Retries: 0
-                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0
+                  tedee / lock
+                  attempts=2, retries=0, successes=0, transient=0, permanent=0
 
-                  🔹 telegram / answerCallbackQuery
-                  📥 Attempts: 3 · ✅ Successes: 0
-                  🔄 Retries: 0
-                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0\
+                  telegram / answerCallbackQuery
+                  attempts=3, retries=0, successes=0, transient=0, permanent=0\
                   """));
     }
   }

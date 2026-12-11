@@ -3,6 +3,7 @@ package org.sanmibuh.tedee.lock.adapter.primary.bot;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.sanmibuh.tedee.NotificationTestSupport.SPANISH;
 import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
@@ -28,6 +29,7 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Execute;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Menu;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
 import org.sanmibuh.framework.bot.telegram.TelegramGateway.InlineButton;
+import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.tedee.lock.application.AddLockCronExpressionCommand;
 import org.sanmibuh.tedee.lock.application.GetAllLocksQuery;
 import org.sanmibuh.tedee.lock.application.GetLockQuery;
@@ -59,8 +61,12 @@ class ScheduleTelegramWizardTest {
 
     @Test
     void should_exposeScheduleCommandNameAndLocalizedDescription_whenConfigured() {
+      final var messages = mock(LocalizedMessages.class);
+      given(messages.get("schedule.command.description")).willReturn("schedule description");
+      sut = new ScheduleTelegramWizard(queryBus, messages);
+
       softly.then(sut.command()).isEqualTo("schedule");
-      softly.then(sut.description()).isEqualTo("Manage lock schedules");
+      softly.then(sut.description()).isEqualTo("schedule description");
     }
 
     @Test
