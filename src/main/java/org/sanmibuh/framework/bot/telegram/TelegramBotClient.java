@@ -54,7 +54,7 @@ final class TelegramBotClient implements TelegramBotGateway {
 
   @Override
   public void notify(final String message) {
-    // No-op
+    post("/sendMessage", new SendMessageRequest(properties.chatId(), truncate(message), null));
   }
 
   @Override

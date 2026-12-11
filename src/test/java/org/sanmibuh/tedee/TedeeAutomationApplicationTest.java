@@ -48,6 +48,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.test.context.bean.override.mockito.MockReset;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @SpringBootTest(
     webEnvironment = RANDOM_PORT,
@@ -89,8 +90,7 @@ class TedeeAutomationApplicationTest {
   @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
   private CallbackCommandApi callbackCommandApi;
 
-  @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
-  private TelegramBotGateway telegramBotGateway;
+  @MockitoSpyBean private TelegramBotGateway telegramBotGateway;
 
   @MockitoBean private BridgeGateway bridgeGateway;
 
@@ -241,7 +241,7 @@ class TedeeAutomationApplicationTest {
 
   @Test
   void should_exposeIntegrationMetricsThroughActuator_whenIntegrationsAreInvoked() {
-    thenThrownBy(() -> notifier.notify("Lock closed"))
+    thenThrownBy(() -> telegramBotGateway.notify("Lock closed"))
         .isInstanceOf(TelegramTemporarilyUnavailableException.class);
 
     final var metricsList = get("/actuator/metrics");
@@ -269,7 +269,7 @@ class TedeeAutomationApplicationTest {
 
   @Test
   void should_notExposeHttpClientMetricsWithBotToken_whenTelegramIsInvoked() {
-    thenThrownBy(() -> notifier.notify("Lock closed"))
+    thenThrownBy(() -> telegramBotGateway.notify("Lock closed"))
         .isInstanceOf(TelegramTemporarilyUnavailableException.class);
 
     final var httpClientMetrics = get("/actuator/metrics/http.client.requests");

@@ -1,10 +1,11 @@
 package org.sanmibuh.framework.notifier.telegram;
 
 import static org.assertj.core.api.BDDAssertions.then;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.Test;
-import org.sanmibuh.framework.resilience.RetryProperties;
-import org.springframework.web.client.RestClient;
+import org.sanmibuh.framework.bot.telegram.TelegramBotGateway;
 
 class TelegramNotificationConfigurationTest {
 
@@ -12,16 +13,12 @@ class TelegramNotificationConfigurationTest {
 
   @Test
   void should_createTelegramNotifier_whenConfigured() {
-    final var notifier =
-        sut.telegramNotifier(
-            RestClient.builder(),
-            new TelegramProperties(
-                "http://telegram.local",
-                "bot-token",
-                "chat-id",
-                "admin-chat-id",
-                new RetryProperties(2, 500, 2.0, 5000)));
+    final var gateway = mock(TelegramBotGateway.class);
+    final var notifier = sut.telegramNotifier(gateway);
 
-    then(notifier).isInstanceOf(TelegramNotifier.class);
+    notifier.notify("Lock closed");
+
+    then(notifier).isNotNull();
+    verify(gateway).notify("Lock closed");
   }
 }

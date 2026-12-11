@@ -12,10 +12,6 @@ final class TelegramRuntimeHints implements RuntimeHintsRegistrar {
     hints
         .reflection()
         .registerType(
-            TelegramMessageRequest.class,
-            MemberCategory.INVOKE_DECLARED_CONSTRUCTORS,
-            MemberCategory.INVOKE_PUBLIC_METHODS)
-        .registerType(
             TelegramProperties.class,
             MemberCategory.ACCESS_DECLARED_FIELDS,
             MemberCategory.INVOKE_DECLARED_METHODS)
