@@ -10,6 +10,7 @@ import static org.sanmibuh.framework.observability.IntegrationMetricsInterceptor
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.util.Comparator;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -41,16 +42,20 @@ final class MetricsTelegramCommand implements TelegramCommand {
       return new Reply(messages.get("metrics.summary.empty"));
     }
     final var operations =
-        attempts.stream().map(this::renderOperation).collect(Collectors.joining("\n"));
+        attempts.stream()
+            .sorted(
+                Comparator.comparing((Counter counter) -> tag(counter, INTEGRATION_TAG))
+                    .thenComparing(counter -> tag(counter, OPERATION_TAG)))
+            .map(this::renderOperation)
+            .collect(Collectors.joining("\n"));
     return new Reply(messages.get("metrics.summary.header") + "\n" + operations);
   }
 
   private String renderOperation(final Counter attempts) {
-    final var id = attempts.getId();
     return messages.get(
         "metrics.summary.operation",
-        Objects.requireNonNull(id.getTag(INTEGRATION_TAG)),
-        Objects.requireNonNull(id.getTag(OPERATION_TAG)),
+        tag(attempts, INTEGRATION_TAG),
+        tag(attempts, OPERATION_TAG),
         (long) attempts.count(),
         count(RETRIES_METRIC, attempts),
         count(SUCCESS_METRIC, attempts),
@@ -61,5 +66,9 @@ final class MetricsTelegramCommand implements TelegramCommand {
   private long count(final String name, final Counter attempts) {
     final var counter = registry.find(name).tags(attempts.getId().getTags()).counter();
     return counter == null ? 0 : (long) counter.count();
+  }
+
+  private static String tag(final Counter counter, final String name) {
+    return Objects.requireNonNull(counter.getId().getTag(name));
   }
 }
