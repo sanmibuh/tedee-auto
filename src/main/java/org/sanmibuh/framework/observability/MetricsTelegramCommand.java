@@ -47,8 +47,8 @@ final class MetricsTelegramCommand implements TelegramCommand {
                 Comparator.comparing((Counter counter) -> tag(counter, INTEGRATION_TAG))
                     .thenComparing(counter -> tag(counter, OPERATION_TAG)))
             .map(this::renderOperation)
-            .collect(Collectors.joining("\n"));
-    return new Reply(messages.get("metrics.summary.header") + "\n" + operations);
+            .collect(Collectors.joining("\n\n"));
+    return new Reply(messages.get("metrics.summary.header") + "\n\n" + operations);
   }
 
   private String renderOperation(final Counter attempts) {
