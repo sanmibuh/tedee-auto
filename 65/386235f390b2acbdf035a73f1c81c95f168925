@@ -1,0 +1,14 @@
+src/main/java/org/sanmibuh/ddd/adapter/EventEnvelopeFactory.java
+  h_4840abb1b8d9a8 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "65386235f390b2acbdf035a73f1c81c95f168925",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
