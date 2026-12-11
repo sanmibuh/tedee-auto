@@ -77,6 +77,23 @@ class MetricsTelegramCommandTest {
     }
 
     @Test
+    void should_hideUnrelatedMetricsAndTags_whenRegistryContainsSensitiveData() {
+      registry.counter("other.requests", "token", "unrelated-secret").increment();
+      final var tags =
+          Tags.of("integration", "tedee", "operation", "get", "token", "integration-secret");
+      registry.counter(IntegrationMetricsInterceptor.ATTEMPTS_METRIC, tags).increment();
+
+      then(sut.onCommand())
+          .isEqualTo(
+              new Reply(
+                  """
+                  Integration metrics:
+                  tedee / get
+                  Attempts: 1, retries: 0, successes: 0, transient failures: 0, permanent failures: 0\
+                  """));
+    }
+
+    @Test
     void should_returnZeroForMissingCounters_whenOperationMetricsAreBeingRegistered() {
       final var tags = Tags.of("integration", "telegram", "operation", "sendMessage");
       registry.counter(IntegrationMetricsInterceptor.ATTEMPTS_METRIC, tags);
