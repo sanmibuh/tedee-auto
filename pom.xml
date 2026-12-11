@@ -23,6 +23,7 @@
     <google-java-format.version>2.0.0</google-java-format.version>
     <hibernate-query-asserts.version>2.2.0</hibernate-query-asserts.version>
     <immutables.version>2.12.1</immutables.version>
+    <uuid-creator.version>6.1.1</uuid-creator.version>
     <liquibase.version>5.0.4</liquibase.version>
     <jacoco.version>0.8.16</jacoco.version>
     <logcaptor.version>2.13.0</logcaptor.version>
@@ -79,6 +80,13 @@
       <artifactId>value-annotations</artifactId>
       <version>${immutables.version}</version>
       <scope>provided</scope>
+    </dependency>
+
+    <!-- Time-ordered UUIDs (v7) for durable event identifiers -->
+    <dependency>
+      <groupId>com.github.f4b6a3</groupId>
+      <artifactId>uuid-creator</artifactId>
+      <version>${uuid-creator.version}</version>
     </dependency>
 
     <!-- Generated Tedee Bridge API client (openapi-generator, java/restclient) -->
