@@ -1,0 +1,29 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/DeviceDisconnectionAlertManager.java
+  s_6b0018d7e917eb::t_8362dd75f90fe7 7,11,17,21,25-30,33-34,37-39,43-52,55-82
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotConfiguration.java
+  s_6b0018d7e917eb::t_edb6dbf906759f 88-89
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramLifecycleNotifier.java
+  s_6b0018d7e917eb::t_ec5281e0d3e3ff 8-11,15,20,25
+src/main/java/org/sanmibuh/framework/notifier/telegram/TelegramNotificationConfiguration.java
+  s_6b0018d7e917eb::t_4557fbe03302ec 11
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotConfigurationTest.java
+  s_6b0018d7e917eb::t_6829e3d61070b4 31-37,117-118
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramLifecycleNotifierTest.java
+  s_6b0018d7e917eb::t_50e78c26cd13d1 10,25,30-37,44,46,49,58,62,65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1d8f8ab28f2f36fd7982fe077598eb6a0fffbf4f",
+  "prompts": {},
+  "sessions": {
+    "s_6b0018d7e917eb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9c0ba915ffeIknRmyuHYy6Il3",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
