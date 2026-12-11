@@ -235,6 +235,40 @@ class TelegramMessageDispatcherTest {
 
   @Test
   @SneakyThrows
+  void should_returnBeforeDeliveryCompletes_whenStoppingWithCallback() {
+    final var deliveryStarted = new CountDownLatch(1);
+    final var releaseDelivery = new CountDownLatch(1);
+    final var stopReturned = new CountDownLatch(1);
+    final var callbackCalled = new CountDownLatch(1);
+    willAnswer(
+            _ -> {
+              deliveryStarted.countDown();
+              releaseDelivery.await(10, TimeUnit.SECONDS);
+              return null;
+            })
+        .given(gateway)
+        .notify("In-flight message");
+    sut.notify("In-flight message");
+    softly.then(deliveryStarted.await(5, TimeUnit.SECONDS)).isTrue();
+
+    final var stopThread =
+        Thread.ofVirtual()
+            .start(() -> {
+              sut.stop(callbackCalled::countDown);
+              stopReturned.countDown();
+            });
+    try {
+      softly.then(stopReturned.await(1, TimeUnit.SECONDS)).isTrue();
+      softly.then(callbackCalled.getCount()).isEqualTo(1);
+    } finally {
+      releaseDelivery.countDown();
+      stopThread.join(5000);
+    }
+    softly.then(callbackCalled.await(5, TimeUnit.SECONDS)).isTrue();
+  }
+
+  @Test
+  @SneakyThrows
   void should_interruptWorkerAndInvokeCallback_whenStopExceedsDrainTimeout() {
     final var shortTimeoutDispatcher =
         new TelegramMessageDispatcher(gateway, 10, Duration.ofMillis(20));
