@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/ddd/adapter/DddAutoConfiguration.java
+  h_4840abb1b8d9a8 3,5,42-53
+pom.xml
+  h_4840abb1b8d9a8 26,85-91
+src/main/java/org/sanmibuh/ddd/adapter/SystemActorProvider.java
+  h_4840abb1b8d9a8 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7a6d3535e1902172804e98f2c628125a44ba2774",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
