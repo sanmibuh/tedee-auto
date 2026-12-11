@@ -1,0 +1,25 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotConfiguration.java
+  s_6b0018d7e917eb::t_c7754e89667d4e 46,49
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramLogAppender.java
+  s_6b0018d7e917eb::t_31d385f6a88780 27-35,89
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotConfigurationTest.java
+  s_6b0018d7e917eb::t_d81ef20e4a8bea 95
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramLogAppenderTest.java
+  s_6b0018d7e917eb::t_cd180a546523cb 48,54-55,58-60,67,83,99,124,137,146-147,170,194,212,214,219,227,272
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "246a3419c506b09ebb8ba052daa12d65f4c310f8",
+  "prompts": {},
+  "sessions": {
+    "s_6b0018d7e917eb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9c0ba915ffeIknRmyuHYy6Il3",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
