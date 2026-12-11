@@ -4,6 +4,7 @@ import java.util.List;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.domain.NoSubscribersRequired;
 import org.sanmibuh.ddd.port.DomainEventHandler;
@@ -16,8 +17,12 @@ public final class InMemoryEventBus implements EventBus {
   private final EventSubscriberResolver resolver;
 
   @Override
+  public void publish(final AggregateRoot<?, ?, ?> aggregate) {
+    aggregate.domainEvents().forEach(this::publishEvent);
+  }
+
   @SuppressWarnings("unchecked")
-  public void publish(final DomainEvent event) {
+  private void publishEvent(final DomainEvent event) {
     log.info("Dispatching domain event {}", event);
     final var handlers = resolver.handlersFor(event.getClass());
     if (isDropped(event, handlers)) {

@@ -54,7 +54,7 @@ class EventSubscriberResolverTest {
       final var metadata = new EventSubscriptionMetadata(beanFactory);
       final var validator = new EventSubscriptionValidator(metadata::hasSubscribers);
       validator.validate(new StubEvent());
-      return validator::validate;
+      return aggregate -> aggregate.domainEvents().forEach(validator::validate);
     }
 
     @Bean
