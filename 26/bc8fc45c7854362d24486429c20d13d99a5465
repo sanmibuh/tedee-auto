@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/framework/notifier/telegram/TelegramNotifierTest.java
+  h_4840abb1b8d9a8 4,13,15,23,34-36,51-52,54,60-66,86-91,104-109,122-127,142-147,160-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "26bc8fc45c7854362d24486429c20d13d99a5465",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

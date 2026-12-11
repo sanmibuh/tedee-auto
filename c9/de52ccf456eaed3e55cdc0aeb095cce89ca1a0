@@ -1,0 +1,18 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 46
+README.md
+  h_4840abb1b8d9a8 255-289
+src/main/resources/application.yml
+  h_4840abb1b8d9a8 84-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c9de52ccf456eaed3e55cdc0aeb095cce89ca1a0",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

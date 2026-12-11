@@ -1,0 +1,22 @@
+src/main/java/org/sanmibuh/tedee/bridge/adapter/primary/TedeeCallbackRegistration.java
+  h_4840abb1b8d9a8 7,41
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/CallbackCommandApi.java
+  h_4840abb1b8d9a8 5-6,8
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/CallbackQueryApi.java
+  h_4840abb1b8d9a8 5-6,8
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeCallbackCommandApi.java
+  h_4840abb1b8d9a8 7-10,19-26
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/rest/TedeeCallbackQueryApi.java
+  h_4840abb1b8d9a8 7-10,19-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a787d3f5ca61ed64223903f298a702ea11d31a72",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

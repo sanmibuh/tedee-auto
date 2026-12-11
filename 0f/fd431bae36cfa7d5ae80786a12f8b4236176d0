@@ -1,0 +1,18 @@
+.opencode/skills/tdd/SKILL.md
+  h_4840abb1b8d9a8 28,30-35,47-52,54,72-77,79
+AGENTS.md
+  h_4840abb1b8d9a8 85
+src/main/java/org/sanmibuh/framework/observability/IntegrationMetricsInterceptor.java
+  h_4840abb1b8d9a8 36,42,69-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0ffd431bae36cfa7d5ae80786a12f8b4236176d0",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

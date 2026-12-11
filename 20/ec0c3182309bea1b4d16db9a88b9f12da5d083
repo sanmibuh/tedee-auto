@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/framework/observability/IntegrationMetricsConfigurationTest.java
+  s_da994dfe10d985::t_072f3810c5fbf2 20-21,34,56,81,103,117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "20ec0c3182309bea1b4d16db9a88b9f12da5d083",
+  "prompts": {},
+  "sessions": {
+    "s_da994dfe10d985": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e5cd9c3ffevuqxxB6w6vimL2",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
