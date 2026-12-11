@@ -1,0 +1,53 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockConnectedNotificationHandler.java
+  s_a92aa442662bbb::t_07ca78ffd5aa46 19
+src/main/java/org/sanmibuh/ddd/adapter/EventSubscriptionValidator.java
+  h_4840abb1b8d9a8 11,13-14
+src/main/java/org/sanmibuh/ddd/domain/DomainEvent.java
+  h_4840abb1b8d9a8 3-6
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockRequestedHandler.java
+  s_a92aa442662bbb::t_c3fea5050cc805 18
+src/main/java/org/sanmibuh/ddd/port/DomainEventHandler.java
+  h_4840abb1b8d9a8 5
+src/main/java/org/sanmibuh/tedee/bridge/domain/event/BridgeEvent.java
+  h_4840abb1b8d9a8 4,6-12
+src/main/java/org/sanmibuh/ddd/domain/AggregateRoot.java
+  h_4840abb1b8d9a8 10,16,20
+src/main/java/org/sanmibuh/ddd/adapter/InMemoryEventBus.java
+  h_4840abb1b8d9a8 24,26,34,39
+src/main/java/org/sanmibuh/ddd/adapter/EventEnvelopeFactory.java
+  h_4840abb1b8d9a8 10
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockDisconnectedNotificationHandler.java
+  s_a92aa442662bbb::t_4b2fb1824e5557 20
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockCronExpressionAddedHandler.java
+  s_a92aa442662bbb::t_04d518e8642cf8 18
+src/main/java/org/sanmibuh/ddd/adapter/EventSubscriberResolver.java
+  h_4840abb1b8d9a8 15,17-22
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockCronExpressionRemovedHandler.java
+  s_a92aa442662bbb::t_eae6cc3b17f359 18
+src/main/java/org/sanmibuh/ddd/adapter/EventSubscriptionMetadata.java
+  h_4840abb1b8d9a8 15-16,19
+  s_a92aa442662bbb::t_b76c52248994a3 21
+src/main/java/org/sanmibuh/tedee/lock/domain/event/BatteryLevelReported.java
+  s_a92aa442662bbb::t_37064771fdd7a3 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9c9d29b48fd5c669af404d949e82be59b69a22fc",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  },
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
