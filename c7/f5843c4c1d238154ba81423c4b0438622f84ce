@@ -1,0 +1,20 @@
+pom.xml
+  h_4840abb1b8d9a8 26,85-91
+src/main/java/org/sanmibuh/ddd/adapter/DddAutoConfiguration.java
+  h_4840abb1b8d9a8 3,5,42-53
+src/main/java/org/sanmibuh/ddd/adapter/SystemActorProvider.java
+  h_4840abb1b8d9a8 1-13
+src/main/java/org/sanmibuh/ddd/adapter/UuidV7IdGenerator.java
+  h_4840abb1b8d9a8 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c7f5843c4c1d238154ba81423c4b0438622f84ce",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
