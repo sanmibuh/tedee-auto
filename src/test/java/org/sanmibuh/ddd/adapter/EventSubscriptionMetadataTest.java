@@ -7,6 +7,10 @@ import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.support.RootBeanDefinition;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 
 class EventSubscriptionMetadataTest {
 
@@ -33,6 +37,17 @@ class EventSubscriptionMetadataTest {
     then(sut.hasSubscribers(AnotherEvent.class)).isFalse();
   }
 
+  @Test
+  void should_findSubscriber_whenBeanMethodDeclaresGenericHandler() {
+    new ApplicationContextRunner()
+        .withUserConfiguration(HandlerConfiguration.class)
+        .run(context -> {
+          final var sut = new EventSubscriptionMetadata(context.getBeanFactory());
+
+          then(sut.hasSubscribers(StubEvent.class)).isTrue();
+        });
+  }
+
   record StubEvent() implements DomainEvent {}
 
   record AnotherEvent() implements DomainEvent {}
@@ -42,6 +57,16 @@ class EventSubscriptionMetadataTest {
     @Override
     public void handle(final StubEvent event) {
       // No-op
+    }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  static class HandlerConfiguration {
+
+    @Bean
+    @Lazy
+    DomainEventHandler<StubEvent> stubEventHandler() {
+      throw new AssertionError("Handler must not be instantiated");
     }
   }
 }
