@@ -20,11 +20,7 @@ import org.springframework.web.client.RestClientResponseException;
 final class TelegramBotClient implements TelegramBotGateway {
 
   private static final int MAX_MESSAGE_LENGTH = 4096;
-  private static final String GET_UPDATES_PATH = "/getUpdates?offset={offset}";
-  private static final String SEND_MESSAGE_PATH = "/sendMessage";
-  private static final String ANSWER_CALLBACK_QUERY_PATH = "/answerCallbackQuery";
-  private static final String SET_MY_COMMANDS_PATH = "/setMyCommands";
-  private static final String GET_ME_PATH = "/getMe";
+  private static final String SEND_MESSAGE_ENDPOINT = "/sendMessage";
 
   private final TelegramProperties properties;
   private final RestClient client;
@@ -44,7 +40,7 @@ final class TelegramBotClient implements TelegramBotGateway {
       final var response =
           client
               .get()
-              .uri(GET_UPDATES_PATH, Map.of("offset", offset))
+              .uri("/getUpdates?offset={offset}", Map.of("offset", offset))
               .retrieve()
               .body(UpdatesResponse.class);
       final var rawUpdates = Objects.requireNonNull(response).result();
@@ -59,18 +55,22 @@ final class TelegramBotClient implements TelegramBotGateway {
 
   @Override
   public void notify(final String message) {
-    post(SEND_MESSAGE_PATH, new SendMessageRequest(properties.chatId(), truncate(message), null));
+    post(
+        SEND_MESSAGE_ENDPOINT,
+        new SendMessageRequest(properties.chatId(), truncate(message), null));
   }
 
   @Override
   public void sendMessage(final String text) {
-    post(SEND_MESSAGE_PATH, new SendMessageRequest(properties.adminChatId(), truncate(text), null));
+    post(
+        SEND_MESSAGE_ENDPOINT,
+        new SendMessageRequest(properties.adminChatId(), truncate(text), null));
   }
 
   @Override
   public void sendMessage(final String text, final List<List<InlineButton>> inlineKeyboard) {
     post(
-        SEND_MESSAGE_PATH,
+        SEND_MESSAGE_ENDPOINT,
         new SendMessageRequest(
             properties.adminChatId(), truncate(text), new InlineKeyboardMarkup(inlineKeyboard)));
   }
@@ -86,18 +86,18 @@ final class TelegramBotClient implements TelegramBotGateway {
 
   @Override
   public void answerCallbackQuery(final String callbackQueryId) {
-    post(ANSWER_CALLBACK_QUERY_PATH, new AnswerCallbackQueryRequest(callbackQueryId));
+    post("/answerCallbackQuery", new AnswerCallbackQueryRequest(callbackQueryId));
   }
 
   @Override
   public void setMyCommands(final List<BotCommand> commands) {
-    post(SET_MY_COMMANDS_PATH, new SetMyCommandsRequest(commands));
+    post("/setMyCommands", new SetMyCommandsRequest(commands));
   }
 
   @Override
   public BotProfile getMe() {
     try {
-      final var response = client.get().uri(GET_ME_PATH).retrieve().body(GetMeResponse.class);
+      final var response = client.get().uri("/getMe").retrieve().body(GetMeResponse.class);
       if (response == null || !response.ok() || response.result() == null) {
         throw new TelegramNotificationFailedException();
       }
