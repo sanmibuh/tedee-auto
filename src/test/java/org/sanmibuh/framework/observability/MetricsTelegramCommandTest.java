@@ -23,6 +23,11 @@ class MetricsTelegramCommandTest {
     void should_returnMetricsCommandName_whenConfigured() {
       then(sut.command()).isEqualTo("metrics");
     }
+
+    @Test
+    void should_returnLocalizedDescription_whenConfigured() {
+      then(sut.description()).isEqualTo("Inspect integration reliability metrics");
+    }
   }
 
   @Nested
