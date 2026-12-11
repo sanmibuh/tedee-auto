@@ -32,7 +32,11 @@ final class IntegrationMetricsInterceptor implements MethodInterceptor {
 
   @Override
   public @Nullable Object invoke(final MethodInvocation invocation) throws Throwable {
-    final var counters = countersFor(invocation.getMethod());
+    final var method = invocation.getMethod();
+    if (method.getDeclaringClass() == Object.class) {
+      return invocation.proceed();
+    }
+    final var counters = countersFor(method);
     counters.recordAttempt((ProxyMethodInvocation) invocation);
     try {
       final var result = invocation.proceed();
