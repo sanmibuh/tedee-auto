@@ -1,0 +1,39 @@
+src/main/java/org/sanmibuh/ddd/domain/DomainEvent.java
+  h_4840abb1b8d9a8 3-6
+src/main/java/org/sanmibuh/ddd/adapter/EventEnvelopeFactory.java
+  h_4840abb1b8d9a8 10
+src/main/java/org/sanmibuh/ddd/adapter/EventSubscriptionValidator.java
+  h_4840abb1b8d9a8 11,13-14
+src/main/java/org/sanmibuh/ddd/adapter/EventSubscriptionMetadata.java
+  s_a92aa442662bbb::t_b76c52248994a3 21
+  h_4840abb1b8d9a8 15-16,19
+src/main/java/org/sanmibuh/ddd/adapter/EventSubscriberResolver.java
+  h_4840abb1b8d9a8 15,17-22
+src/main/java/org/sanmibuh/ddd/domain/AggregateRoot.java
+  h_4840abb1b8d9a8 10,16,20
+src/main/java/org/sanmibuh/ddd/adapter/InMemoryEventBus.java
+  h_4840abb1b8d9a8 24,26,34,39
+src/main/java/org/sanmibuh/ddd/port/DomainEventHandler.java
+  h_4840abb1b8d9a8 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c6705debb0025c151264c222f5d8ba31f5b3c5ca",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  },
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
