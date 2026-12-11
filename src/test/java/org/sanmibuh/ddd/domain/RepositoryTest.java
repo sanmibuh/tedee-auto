@@ -40,7 +40,7 @@ class RepositoryTest {
     then(sut.snapshot).isEqualTo(new TestSnapshot(id.value()));
   }
 
-  private Repository<TestAggregate, TestId, Integer, TestSnapshot> repositoryWith(
+  private Repository<TestAggregate, TestId, Integer, TestSnapshot, TestEvent> repositoryWith(
       final TestAggregate stored) {
     return new Repository<>() {
       @Override
@@ -55,7 +55,7 @@ class RepositoryTest {
     };
   }
 
-  private Repository<TestAggregate, TestId, Integer, TestSnapshot> emptyRepository() {
+  private Repository<TestAggregate, TestId, Integer, TestSnapshot, TestEvent> emptyRepository() {
     return new Repository<>() {
       @Override
       public Optional<TestAggregate> findById(final TestId id) {
@@ -69,7 +69,8 @@ class RepositoryTest {
     };
   }
 
-  private static final class TestAggregate extends AggregateRoot<TestId, Integer, TestSnapshot> {
+  private static final class TestAggregate
+      extends AggregateRoot<TestId, Integer, TestSnapshot, TestEvent> {
 
     TestAggregate(final TestId id) {
       super(id);
@@ -84,7 +85,7 @@ class RepositoryTest {
   private record TestSnapshot(Integer id) implements EntitySnapshot<Integer> {}
 
   private static final class SnapshotCapturingRepository
-      implements Repository<TestAggregate, TestId, Integer, TestSnapshot> {
+      implements Repository<TestAggregate, TestId, Integer, TestSnapshot, TestEvent> {
 
     private @Nullable TestSnapshot snapshot;
 
@@ -100,4 +101,6 @@ class RepositoryTest {
   }
 
   private record TestId(Integer value) implements AggregateRootId<Integer> {}
+
+  private record TestEvent(Integer aggregateId) implements DomainEvent<Integer> {}
 }

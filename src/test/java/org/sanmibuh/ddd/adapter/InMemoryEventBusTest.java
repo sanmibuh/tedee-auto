@@ -113,7 +113,8 @@ class InMemoryEventBusTest {
 
   record StubSnapshot(Integer id) implements EntitySnapshot<Integer> {}
 
-  static final class StubAggregate extends AggregateRoot<StubId, Integer, StubSnapshot> {
+  static final class StubAggregate
+      extends AggregateRoot<StubId, Integer, StubSnapshot, DomainEvent<Integer>> {
 
     @SafeVarargs
     StubAggregate(final DomainEvent<Integer>... events) {

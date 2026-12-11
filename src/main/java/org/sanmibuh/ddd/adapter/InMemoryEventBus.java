@@ -17,7 +17,7 @@ public final class InMemoryEventBus implements EventBus {
   private final EventSubscriberResolver resolver;
 
   @Override
-  public void publish(final AggregateRoot<?, ?, ?> aggregate) {
+  public void publish(final AggregateRoot<?, ?, ?, ?> aggregate) {
     aggregate.domainEvents().forEach(this::publishEvent);
   }
 
