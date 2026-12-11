@@ -1,0 +1,18 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 34
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramMessageDispatcher.java
+  h_4840abb1b8d9a8 122,127-144
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramMessageDispatcherTest.java
+  h_4840abb1b8d9a8 279,295,298
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "82ea4cee2ff80969716383037a7247343567d203",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
