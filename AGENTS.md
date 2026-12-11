@@ -99,12 +99,14 @@ Skip TDD for pure configuration that contains no logic and no decision that can 
 
 Do apply TDD when configuration encodes an explicit decision that can break silently — for example, a `RuntimeHintsRegistrar` that lists specific types to register: if a type is missing the native binary fails at runtime, not at compile time. A test using `RuntimeHintsPredicates` makes that contract explicit and catches omissions early.
 
+During intermediate TDD checkpoints, run the focused tests relevant to the change, expanding the selection when the impact is broader or uncertain. Run the full verification and mutation testing at the end of the implementation, not at every checkpoint.
+
 ### LSP
 
 Java LSP (`jdtls`) is enabled via `opencode.json`. OpenCode will automatically start it when editing `.java` files and use its diagnostics as feedback. No additional configuration is needed.
 
 ### Mutation testing
-- Always run mutation testing via `make pitest`. It restores the incremental history from the orphan `coverage-data` branch and mirrors CI exactly.
+- Run mutation testing at the end of implementation via `make pitest`, not at intermediate TDD checkpoints. It restores the incremental history from the orphan `coverage-data` branch and mirrors CI exactly.
 - Do not run `./mvnw pitest:mutationCoverage` (or the raw `org.pitest:pitest-maven:mutationCoverage` goal) directly unless you deliberately want a non-incremental run without history.
 - The mutation score is held at 100%. To handle an unavoidable **equivalent mutant** (one no test can kill because it does not change observable behavior), extract the offending expression into a small private method whose name ends in `PITEquivalent`. The `pitest-maven` config excludes `*PITEquivalent` methods project-wide (`pom.xml`), so this suffix is a deliberate, load-bearing marker. Never rename or inline a `*PITEquivalent` method to "clean it up" — that reintroduces the equivalent mutant and breaks the 100% gate. See `ARCHITECTURE.md` for details.
 
@@ -113,5 +115,5 @@ Java LSP (`jdtls`) is enabled via `opencode.json`. OpenCode will automatically s
 
 ### Before finishing
 - Run `make format` to auto-format all code. This is mandatory for both AI-generated and human-authored changes.
-- When code changes, run `./mvnw verify` — all checks must pass.
+- At the end of an implementation that changes code, run `./mvnw verify` and `make pitest` — all checks must pass.
 - After all implementation steps are committed and verified, announce that the task is complete and perform a **Session Retrospective**: review developer feedback, corrections, and lessons learned during the session to identify any improvements to AI instructions (`AGENTS.md`, `.opencode/skills/**`) or ArchUnit rules. If updates are warranted, apply them as a separate self-contained change and wait for the developer's review and commit.
