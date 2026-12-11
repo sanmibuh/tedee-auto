@@ -58,6 +58,25 @@ class MetricsTelegramCommandTest {
     }
 
     @Test
+    void should_returnFailureAndRetryCounters_whenIntegrationCallsFail() {
+      final var tags = Tags.of("integration", "telegram", "operation", "sendMessage");
+      registry.counter(IntegrationMetricsInterceptor.ATTEMPTS_METRIC, tags).increment(10);
+      registry.counter(IntegrationMetricsInterceptor.RETRIES_METRIC, tags).increment(4);
+      registry.counter(IntegrationMetricsInterceptor.SUCCESS_METRIC, tags).increment(3);
+      registry.counter(IntegrationMetricsInterceptor.TRANSIENT_FAILURES_METRIC, tags).increment(2);
+      registry.counter(IntegrationMetricsInterceptor.PERMANENT_FAILURES_METRIC, tags).increment(5);
+
+      then(sut.onCommand())
+          .isEqualTo(
+              new Reply(
+                  """
+                  Integration metrics:
+                  telegram / sendMessage
+                  Attempts: 10, retries: 4, successes: 3, transient failures: 2, permanent failures: 5\
+                  """));
+    }
+
+    @Test
     void should_returnZeroForMissingCounters_whenOperationMetricsAreBeingRegistered() {
       final var tags = Tags.of("integration", "telegram", "operation", "sendMessage");
       registry.counter(IntegrationMetricsInterceptor.ATTEMPTS_METRIC, tags);
