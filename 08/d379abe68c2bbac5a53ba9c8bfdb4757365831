@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramMessageDispatcherTest.java
+  h_4840abb1b8d9a8 236-269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "08d379abe68c2bbac5a53ba9c8bfdb4757365831",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
