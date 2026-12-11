@@ -15,7 +15,7 @@ import org.springframework.resilience.annotation.Retryable;
     multiplierString = "${sanmibuh.telegram.retry.multiplier}",
     maxDelayString = "${sanmibuh.telegram.retry.max-interval}")
 @MonitoredIntegration(TelegramProperties.INTEGRATION)
-public interface TelegramBotGateway {
+public interface TelegramGateway {
 
   TelegramUpdates getUpdates(long offset);
 

@@ -21,7 +21,7 @@ import org.sanmibuh.ddd.domain.IntegrationException;
 @ExtendWith({MockitoExtension.class, SoftAssertionsExtension.class})
 class TelegramLifecycleNotifierTest {
 
-  @Mock private TelegramBotGateway gateway;
+  @Mock private TelegramGateway gateway;
 
   @InjectSoftAssertions private BDDSoftAssertions softly;
 

@@ -13,7 +13,7 @@ public final class TelegramLifecycleNotifier implements SmartLifecycle {
   private static final String APPLICATION_STARTED_CODE = "application.started";
   private static final String APPLICATION_STOPPING_CODE = "application.stopping";
 
-  private final TelegramBotGateway gateway;
+  private final TelegramGateway gateway;
   private final LocalizedMessages messages;
   private boolean running;
 

@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.Test;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway;
 
 class TelegramNotificationConfigurationTest {
 
@@ -13,7 +13,7 @@ class TelegramNotificationConfigurationTest {
 
   @Test
   void should_createTelegramNotifier_whenConfigured() {
-    final var gateway = mock(TelegramBotGateway.class);
+    final var gateway = mock(TelegramGateway.class);
     final var notifier = sut.telegramNotifier(gateway);
 
     notifier.notify("Lock closed");

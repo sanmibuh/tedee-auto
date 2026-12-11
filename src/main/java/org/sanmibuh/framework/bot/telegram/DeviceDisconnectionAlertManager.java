@@ -17,7 +17,7 @@ public final class DeviceDisconnectionAlertManager {
   private final TaskScheduler taskScheduler;
   private final Clock clock;
   private final DisconnectionProperties properties;
-  private final TelegramBotGateway gateway;
+  private final TelegramGateway gateway;
   private final Map<AggregateRootId<?>, OutageState> outages = new ConcurrentHashMap<>();
 
   public void onDisconnected(final AggregateRootId<?> deviceId, final String message) {
@@ -79,17 +79,17 @@ public final class DeviceDisconnectionAlertManager {
 
   private sealed interface OutageState {
 
-    void onConnected(TelegramBotGateway gateway, String message);
+    void onConnected(TelegramGateway gateway, String message);
 
     record Pending(Object token, ScheduledFuture<?> future) implements OutageState {
 
       @Override
-      public void onConnected(final TelegramBotGateway gateway, final String message) {
+      public void onConnected(final TelegramGateway gateway, final String message) {
         future.cancel(false);
       }
 
       OutageState onThresholdElapsed(
-          final Object elapsedToken, final TelegramBotGateway gateway, final String message) {
+          final Object elapsedToken, final TelegramGateway gateway, final String message) {
         if (!token.equals(elapsedToken)) {
           return this;
         }
@@ -101,7 +101,7 @@ public final class DeviceDisconnectionAlertManager {
     record Alerted() implements OutageState {
 
       @Override
-      public void onConnected(final TelegramBotGateway gateway, final String message) {
+      public void onConnected(final TelegramGateway gateway, final String message) {
         gateway.sendMessage(message);
       }
     }

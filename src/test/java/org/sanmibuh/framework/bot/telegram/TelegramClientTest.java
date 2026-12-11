@@ -32,12 +32,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
 import org.sanmibuh.ddd.port.CommandBus;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotCommand;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotProfile;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdates;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.BotCommand;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.BotProfile;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.InlineButton;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdate.CallbackUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdate.TextUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdates;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.framework.notifier.telegram.TelegramNotificationConfiguration;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
@@ -69,7 +69,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
       "sanmibuh.telegram.retry.multiplier=1",
       "sanmibuh.telegram.retry.max-interval=1"
     })
-class TelegramBotClientTest {
+class TelegramClientTest {
 
   private static final int MAX_RETRIES = 2;
   private static final int RETRY_ATTEMPTS = MAX_RETRIES + 1;
@@ -90,7 +90,7 @@ class TelegramBotClientTest {
 
   @MockitoBean private TelegramLifecycleNotifier telegramLifecycleNotifier;
 
-  @Autowired private TelegramBotGateway sut;
+  @Autowired private TelegramGateway sut;
 
   @Autowired private MockRestServiceServer server;
 
@@ -243,7 +243,7 @@ class TelegramBotClientTest {
 
     @ParameterizedTest
     @MethodSource(
-        "org.sanmibuh.framework.bot.telegram.TelegramBotClientTest$SendingMessage#overlongMessages")
+        "org.sanmibuh.framework.bot.telegram.TelegramClientTest$SendingMessage#overlongMessages")
     void
         should_truncateTextWithoutSplittingSurrogatePair_whenNotifyingMessageExceedingTelegramLimit(
             final String input, final String expectedText) {
@@ -601,34 +601,34 @@ class TelegramBotClientTest {
     GET_UPDATES(
         "getUpdates",
         HttpMethod.GET,
-        TelegramBotClientTest.GET_UPDATES_URL,
+        TelegramClientTest.GET_UPDATES_URL,
         gateway -> gateway.getUpdates(10L)),
     NOTIFY(
         "notify",
         HttpMethod.POST,
-        TelegramBotClientTest.SEND_MESSAGE_URL,
+        TelegramClientTest.SEND_MESSAGE_URL,
         gateway -> gateway.notify("Lock closed")),
     SEND_MESSAGE(
         "sendMessage",
         HttpMethod.POST,
-        TelegramBotClientTest.SEND_MESSAGE_URL,
+        TelegramClientTest.SEND_MESSAGE_URL,
         gateway -> gateway.sendMessage("Schedule updated")),
     ANSWER_CALLBACK(
         "answerCallbackQuery",
         HttpMethod.POST,
-        TelegramBotClientTest.ANSWER_CALLBACK_URL,
+        TelegramClientTest.ANSWER_CALLBACK_URL,
         gateway -> gateway.answerCallbackQuery("cb-123")),
     SET_MY_COMMANDS(
         "setMyCommands",
         HttpMethod.POST,
-        TelegramBotClientTest.SET_MY_COMMANDS_URL,
+        TelegramClientTest.SET_MY_COMMANDS_URL,
         gateway ->
             gateway.setMyCommands(List.of(new BotCommand("schedule", "Manage lock schedules")))),
-    GET_ME("getMe", HttpMethod.GET, TelegramBotClientTest.GET_ME_URL, TelegramBotGateway::getMe);
+    GET_ME("getMe", HttpMethod.GET, TelegramClientTest.GET_ME_URL, TelegramGateway::getMe);
 
     private final String metricOperation;
     private final HttpMethod method;
     private final String url;
-    private final Consumer<TelegramBotGateway> call;
+    private final Consumer<TelegramGateway> call;
   }
 }

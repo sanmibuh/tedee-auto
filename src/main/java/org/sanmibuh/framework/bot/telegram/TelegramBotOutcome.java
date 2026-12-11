@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import org.sanmibuh.ddd.port.Command;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.InlineButton;
 
 public sealed interface TelegramBotOutcome {
 

@@ -24,7 +24,7 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
 
   private static final int MAX_TRACKED_ALERTS = 256;
 
-  private final TelegramBotGateway gateway;
+  private final TelegramGateway gateway;
   private final TelegramLoggingProperties properties;
   private final Clock clock;
   private final Map<AlertKey, Instant> nextAllowedAt =

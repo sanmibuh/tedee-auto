@@ -45,7 +45,7 @@ class DeviceDisconnectionAlertManagerTest {
   private static final Duration THRESHOLD = Duration.ofMinutes(5);
 
   @Mock private TaskScheduler taskScheduler;
-  @Mock private TelegramBotGateway gateway;
+  @Mock private TelegramGateway gateway;
   @Mock private ScheduledFuture<?> scheduledFuture;
 
   @Captor private ArgumentCaptor<Runnable> taskCaptor;

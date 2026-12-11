@@ -8,7 +8,7 @@ import org.springframework.util.StringUtils;
 @RequiredArgsConstructor
 public final class TelegramHealthIndicator extends IntegrationHealthIndicator {
 
-  private final TelegramBotGateway gateway;
+  private final TelegramGateway gateway;
 
   @Override
   protected Health check() {

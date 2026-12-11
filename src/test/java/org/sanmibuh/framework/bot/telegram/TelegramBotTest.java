@@ -21,13 +21,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.sanmibuh.ddd.domain.DomainException;
 import org.sanmibuh.ddd.port.Command;
 import org.sanmibuh.ddd.port.CommandBus;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.AwaitInput;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Execute;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Menu;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.InlineButton;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdate.CallbackUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdate.TextUpdate;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 import org.sanmibuh.framework.resilience.RetryProperties;
@@ -40,7 +40,7 @@ class TelegramBotTest {
   private static final long ADMIN_CHAT_ID = 123456L;
   private static final long UNAUTHORIZED_CHAT_ID = 999999L;
 
-  @Mock private TelegramBotGateway gateway;
+  @Mock private TelegramGateway gateway;
   @Mock private CommandBus commandBus;
   @Mock private TelegramWizard wizard;
 

@@ -44,7 +44,7 @@ class TelegramLogAppenderTest {
   private static final Logger LOGGER =
       (Logger) LoggerFactory.getLogger("org.sanmibuh.tedee.SampleLogger");
 
-  @Mock private TelegramBotGateway gateway;
+  @Mock private TelegramGateway gateway;
 
   @Mock(lenient = true)
   private Clock clock;

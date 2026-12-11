@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.validation.autoconfigure.ValidationAutoConfiguration;
@@ -19,7 +19,7 @@ class TelegramPropertiesTest {
   private final ApplicationContextRunner runner =
       new ApplicationContextRunner()
           .withConfiguration(AutoConfigurations.of(ValidationAutoConfiguration.class))
-          .withBean(TelegramBotGateway.class, () -> mock(TelegramBotGateway.class))
+          .withBean(TelegramGateway.class, () -> mock(TelegramGateway.class))
           .withUserConfiguration(TelegramNotificationConfiguration.class);
 
   @Test

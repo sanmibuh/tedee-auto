@@ -8,14 +8,14 @@ import org.jspecify.annotations.Nullable;
 import org.sanmibuh.ddd.domain.DomainException;
 import org.sanmibuh.ddd.port.Command;
 import org.sanmibuh.ddd.port.CommandBus;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.AwaitInput;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.CallbackOutcome;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Execute;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Menu;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdate.CallbackUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdate.TextUpdate;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 
@@ -25,7 +25,7 @@ public final class TelegramBot {
 
   private static final String COMMAND_PREFIX = "/";
 
-  private final TelegramBotGateway gateway;
+  private final TelegramGateway gateway;
   private final TelegramProperties properties;
   private final CommandBus commandBus;
   private final LocalizedMessages messages;

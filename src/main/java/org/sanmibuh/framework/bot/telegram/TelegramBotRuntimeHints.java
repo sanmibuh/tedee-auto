@@ -1,13 +1,13 @@
 package org.sanmibuh.framework.bot.telegram;
 
 import org.jspecify.annotations.Nullable;
-import org.sanmibuh.framework.bot.telegram.TelegramBotClient.AnswerCallbackQueryRequest;
-import org.sanmibuh.framework.bot.telegram.TelegramBotClient.GetMeResponse;
-import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SendMessageRequest;
-import org.sanmibuh.framework.bot.telegram.TelegramBotClient.SetMyCommandsRequest;
-import org.sanmibuh.framework.bot.telegram.TelegramBotClient.UpdatesResponse;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotCommand;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.InlineButton;
+import org.sanmibuh.framework.bot.telegram.TelegramClient.AnswerCallbackQueryRequest;
+import org.sanmibuh.framework.bot.telegram.TelegramClient.GetMeResponse;
+import org.sanmibuh.framework.bot.telegram.TelegramClient.SendMessageRequest;
+import org.sanmibuh.framework.bot.telegram.TelegramClient.SetMyCommandsRequest;
+import org.sanmibuh.framework.bot.telegram.TelegramClient.UpdatesResponse;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.BotCommand;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.InlineButton;
 import org.springframework.aot.hint.BindingReflectionHintsRegistrar;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
