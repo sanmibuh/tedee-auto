@@ -95,6 +95,8 @@ Use the `tdd` skill for any implementation task: load it with the `skill` tool a
 
 Apply TDD for all implementation work: domain logic, use cases, services, and adapters.
 
+When evolving an existing API, do not introduce temporary overloads or compatibility methods solely to make a RED test compile. If the desired behavior cannot be tested against the existing API without such artificial scaffolding, update the tests, signature, and consumers together in one self-contained change; verify the new behavior with focused tests. Pure refactors preserve behavior and use existing tests without requiring a new failing test. Retain compatibility only when it is an actual requirement.
+
 Skip TDD for pure configuration that contains no logic and no decision that can break silently: Spring `@Configuration` classes, `application.yml`, static GraalVM hint files (`reflect-config.json`), Dockerfile, and build descriptors.
 
 Do apply TDD when configuration encodes an explicit decision that can break silently — for example, a `RuntimeHintsRegistrar` that lists specific types to register: if a type is missing the native binary fails at runtime, not at compile time. A test using `RuntimeHintsPredicates` makes that contract explicit and catches omissions early.

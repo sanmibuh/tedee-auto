@@ -9,13 +9,17 @@ compatibility: opencode
 
 ## Core principle
 
-Work in the **smallest possible steps**. Each mini-step must be **independently committable**. Never write implementation before a failing test exists.
+Work in the **smallest possible steps**. Each mini-step must be **independently committable**. For new behavior, write a failing test before the implementation whenever it can be expressed against the existing API without artificial compatibility scaffolding.
+
+When an existing API must change and a runtime RED test cannot express the new behavior without temporary overloads or compatibility methods, update the tests, signature, and consumers together in one self-contained change. Verify the new behavior with focused tests and stop for review. Do not retain old APIs solely for TDD or hypothetical compatibility; retain them only when compatibility is an actual requirement. Pure refactors preserve behavior and use existing tests without requiring a new failing test.
 
 ---
 
 ## The three phases
 
 ### 🔴 RED — Write a failing test
+
+Use this phase for new behavior when the test can be expressed against the current API without artificial compatibility scaffolding. For the API migration exception described above, update the contract and its tests together instead.
 
 1. Identify the **single next behavior** to implement (one assertion, one case).
 2. Write the test **and the minimal compilation stubs** needed for it to compile:
