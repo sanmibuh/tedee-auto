@@ -12,27 +12,21 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.context.SmartLifecycle;
 
+@RequiredArgsConstructor
 public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
     implements SmartLifecycle {
 
   private static final int MAX_TRACKED_ALERTS = 256;
 
+  private final TelegramMessageDispatcher dispatcher;
   private final TelegramLoggingProperties properties;
   private final Clock clock;
-
-  public TelegramLogAppender(
-      final TelegramMessageDispatcher dispatcher,
-      final TelegramLoggingProperties properties,
-      final Clock clock) {
-    this.properties = properties;
-    this.clock = clock;
-  }
-
   private final Map<AlertKey, Instant> nextAllowedAt =
       new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -40,7 +34,6 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
           return size() > MAX_TRACKED_ALERTS;
         }
       };
-  private final ThreadLocal<Boolean> sending = ThreadLocal.withInitial(() -> false);
   private AsyncAppender asyncAppender = new AsyncAppender();
 
   @Override
@@ -56,7 +49,9 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
         new Filter<>() {
           @Override
           public FilterReply decide(final ILoggingEvent event) {
-            return sending.get() ? FilterReply.DENY : FilterReply.NEUTRAL;
+            return TelegramMessageDispatcher.class.getName().equals(event.getLoggerName())
+                ? FilterReply.DENY
+                : FilterReply.NEUTRAL;
           }
         });
     asyncAppender.addAppender(this);
@@ -80,19 +75,13 @@ public final class TelegramLogAppender extends AppenderBase<ILoggingEvent>
 
   @Override
   protected void append(final ILoggingEvent event) {
-    if (sending.get() || !event.getLevel().isGreaterOrEqual(toLogbackLevel())) {
+    if (!event.getLevel().isGreaterOrEqual(toLogbackLevel())) {
       return;
     }
     if (!tryAcquire(event)) {
       return;
     }
-    final var _ = format(event);
-    sending.set(true);
-    try {
-      // No-op
-    } finally {
-      sending.remove();
-    }
+    dispatcher.sendMessage(format(event));
   }
 
   private Level toLogbackLevel() {
