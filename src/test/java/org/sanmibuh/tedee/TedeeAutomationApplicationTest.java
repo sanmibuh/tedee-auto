@@ -16,6 +16,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.SneakyThrows;
@@ -30,6 +31,7 @@ import org.sanmibuh.ddd.adapter.TransactionalCommandBus;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.framework.bot.telegram.TelegramBotCommandRegistrar;
 import org.sanmibuh.framework.bot.telegram.TelegramBotPoller;
+import org.sanmibuh.framework.bot.telegram.TelegramCommand;
 import org.sanmibuh.framework.bot.telegram.TelegramGateway;
 import org.sanmibuh.framework.bot.telegram.TelegramGateway.BotProfile;
 import org.sanmibuh.framework.bot.telegram.TelegramLifecycleNotifier;
@@ -82,6 +84,8 @@ class TedeeAutomationApplicationTest {
 
   @Autowired private HealthTelegramCommand healthTelegramCommand;
 
+  @Autowired private List<TelegramCommand> telegramCommands;
+
   @Autowired private TaskScheduler taskScheduler;
 
   @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
@@ -129,6 +133,11 @@ class TedeeAutomationApplicationTest {
   @Test
   void should_wireHealthTelegramCommand_whenApplicationStarts() {
     then(healthTelegramCommand).isNotNull();
+  }
+
+  @Test
+  void should_discoverMetricsTelegramCommand_whenApplicationStarts() {
+    then(telegramCommands.stream().map(TelegramCommand::command).toList()).contains("metrics");
   }
 
   @Test
