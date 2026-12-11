@@ -30,6 +30,7 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Menu;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
+import org.sanmibuh.framework.resilience.RetryProperties;
 import org.springframework.boot.autoconfigure.web.WebProperties;
 import org.springframework.context.support.StaticMessageSource;
 
@@ -51,7 +52,11 @@ class TelegramBotTest {
     messageSource.addMessage("error.invalid", Locale.ENGLISH, "Invalid value: {0}");
     final var properties =
         new TelegramProperties(
-            "http://telegram.local", "bot-token", "-100123", String.valueOf(ADMIN_CHAT_ID));
+            "http://telegram.local",
+            "bot-token",
+            "-100123",
+            String.valueOf(ADMIN_CHAT_ID),
+            new RetryProperties(2, 500, 2.0, 5000));
     sut =
         new TelegramBot(
             gateway,

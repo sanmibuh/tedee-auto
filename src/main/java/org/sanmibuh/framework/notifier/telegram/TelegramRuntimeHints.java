@@ -20,10 +20,6 @@ final class TelegramRuntimeHints implements RuntimeHintsRegistrar {
             MemberCategory.ACCESS_DECLARED_FIELDS,
             MemberCategory.INVOKE_DECLARED_METHODS)
         .registerType(
-            TelegramNotificationProperties.class,
-            MemberCategory.ACCESS_DECLARED_FIELDS,
-            MemberCategory.INVOKE_DECLARED_METHODS)
-        .registerType(
             SummaryProperties.class,
             MemberCategory.ACCESS_DECLARED_FIELDS,
             MemberCategory.INVOKE_DECLARED_METHODS);

@@ -60,8 +60,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       "sanmibuh.telegram.bot-token=bot-token",
       "sanmibuh.telegram.chat-id=chat-id",
       "sanmibuh.telegram.admin-chat-id=admin-chat-id",
-      "sanmibuh.bot.telegram.retry.max-retries=0",
-      "sanmibuh.notification.telegram.retry.max-retries=0"
+      "sanmibuh.telegram.retry.max-retries=0"
     })
 @ExtendWith(SoftAssertionsExtension.class)
 class TedeeAutomationApplicationTest {

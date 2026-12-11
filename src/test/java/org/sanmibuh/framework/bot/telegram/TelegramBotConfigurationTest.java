@@ -11,11 +11,20 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
+import org.sanmibuh.framework.resilience.RetryProperties;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.web.client.RestClient;
 
 class TelegramBotConfigurationTest {
+
+  private static final TelegramProperties TELEGRAM_PROPERTIES =
+      new TelegramProperties(
+          "http://telegram.local",
+          "bot-token",
+          "chat-id",
+          "admin-chat-id",
+          new RetryProperties(2, 500, 2.0, 5000));
 
   private final TelegramBotConfiguration sut = new TelegramBotConfiguration();
 
@@ -33,11 +42,7 @@ class TelegramBotConfigurationTest {
 
   @Test
   void should_createTelegramBotGateway_whenConfigured() {
-    final var gateway =
-        sut.telegramBotGateway(
-            RestClient.builder(),
-            new TelegramProperties(
-                "http://telegram.local", "bot-token", "chat-id", "admin-chat-id"));
+    final var gateway = sut.telegramBotGateway(RestClient.builder(), TELEGRAM_PROPERTIES);
 
     then(gateway).isInstanceOf(TelegramBotClient.class);
   }
@@ -47,8 +52,7 @@ class TelegramBotConfigurationTest {
     final var bot =
         sut.telegramBot(
             mock(TelegramBotGateway.class),
-            new TelegramProperties(
-                "http://telegram.local", "bot-token", "chat-id", "admin-chat-id"),
+            TELEGRAM_PROPERTIES,
             mock(CommandBus.class),
             localizedMessages(Locale.ENGLISH),
             List.of(),
@@ -63,8 +67,7 @@ class TelegramBotConfigurationTest {
     final var bot =
         new TelegramBot(
             gateway,
-            new TelegramProperties(
-                "http://telegram.local", "bot-token", "chat-id", "admin-chat-id"),
+            TELEGRAM_PROPERTIES,
             mock(CommandBus.class),
             localizedMessages(Locale.ENGLISH),
             List.of(),

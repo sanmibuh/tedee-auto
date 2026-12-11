@@ -40,10 +40,10 @@ import org.springframework.test.web.client.MockRestServiceServer;
       "sanmibuh.telegram.bot-token=bot-token",
       "sanmibuh.telegram.chat-id=chat-id",
       "sanmibuh.telegram.admin-chat-id=administrator-chat-id",
-      "sanmibuh.notification.telegram.retry.max-retries=2",
-      "sanmibuh.notification.telegram.retry.initial-interval=1",
-      "sanmibuh.notification.telegram.retry.multiplier=1",
-      "sanmibuh.notification.telegram.retry.max-interval=1"
+      "sanmibuh.telegram.retry.max-retries=2",
+      "sanmibuh.telegram.retry.initial-interval=1",
+      "sanmibuh.telegram.retry.multiplier=1",
+      "sanmibuh.telegram.retry.max-interval=1"
     })
 class TelegramNotifierTest {
 

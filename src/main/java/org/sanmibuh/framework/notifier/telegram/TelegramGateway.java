@@ -11,9 +11,9 @@ interface TelegramGateway extends Notifier {
   @Override
   @Retryable(
       includes = TransientIntegrationException.class,
-      maxRetriesString = "${sanmibuh.notification.telegram.retry.max-retries}",
-      delayString = "${sanmibuh.notification.telegram.retry.initial-interval}",
-      multiplierString = "${sanmibuh.notification.telegram.retry.multiplier}",
-      maxDelayString = "${sanmibuh.notification.telegram.retry.max-interval}")
+      maxRetriesString = "${sanmibuh.telegram.retry.max-retries}",
+      delayString = "${sanmibuh.telegram.retry.initial-interval}",
+      multiplierString = "${sanmibuh.telegram.retry.multiplier}",
+      maxDelayString = "${sanmibuh.telegram.retry.max-interval}")
   void notify(String message);
 }
