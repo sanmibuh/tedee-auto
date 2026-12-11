@@ -28,6 +28,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
@@ -74,6 +76,47 @@ class DeviceDisconnectionAlertManagerTest {
 
   @Nested
   class DisconnectingDevice {
+
+    @ParameterizedTest
+    @ValueSource(strings = {"stopped", "full"})
+    void should_scheduleAnotherAlert_whenEscalationIsRejected(final String condition) {
+      dispatcher.stop();
+      dispatcher = new TelegramMessageDispatcher(gateway, 1, Duration.ofSeconds(1));
+      if (condition.equals("stopped")) {
+        dispatcher.start();
+        dispatcher.stop();
+      } else {
+        dispatcher.notify("Queue occupied");
+      }
+      sut =
+          new DeviceDisconnectionAlertManager(
+              taskScheduler,
+              Clock.fixed(NOW, ZoneOffset.UTC),
+              new DisconnectionProperties(THRESHOLD),
+              dispatcher);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+      verify(taskScheduler).schedule(taskCaptor.capture(), eq(NOW.plus(THRESHOLD)));
+
+      taskCaptor.getValue().run();
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+
+      verify(taskScheduler, times(2)).schedule(any(Runnable.class), any(Instant.class));
+    }
+
+    @Test
+    void should_scheduleAnotherAlert_whenEscalationDeliveryFails() {
+      willThrow(new RuntimeException("Telegram down"))
+          .given(gateway)
+          .sendMessage(DISCONNECTED_MESSAGE);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+      verify(taskScheduler).schedule(taskCaptor.capture(), eq(NOW.plus(THRESHOLD)));
+      taskCaptor.getValue().run();
+      dispatcher.stop();
+
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+
+      verify(taskScheduler, times(2)).schedule(any(Runnable.class), any(Instant.class));
+    }
 
     @Test
     void should_scheduleAdminAlertAtThreshold_whenDeviceDisconnects() {
