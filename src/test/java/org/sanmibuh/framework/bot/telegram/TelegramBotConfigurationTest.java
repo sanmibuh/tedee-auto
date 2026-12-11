@@ -35,7 +35,7 @@ class TelegramBotConfigurationTest {
             mock(TaskScheduler.class),
             Clock.systemUTC(),
             new DisconnectionProperties(Duration.ofMinutes(5)),
-            mock(TelegramGateway.class));
+            new TelegramMessageDispatcher(mock(TelegramGateway.class)));
 
     then(alertManager).isNotNull();
   }

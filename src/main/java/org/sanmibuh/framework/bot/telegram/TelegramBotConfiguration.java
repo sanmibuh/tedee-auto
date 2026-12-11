@@ -32,8 +32,13 @@ public class TelegramBotConfiguration {
       final TaskScheduler taskScheduler,
       final Clock clock,
       final DisconnectionProperties properties,
-      final TelegramGateway gateway) {
-    return new DeviceDisconnectionAlertManager(taskScheduler, clock, properties, gateway);
+      final TelegramMessageDispatcher dispatcher) {
+    return new DeviceDisconnectionAlertManager(taskScheduler, clock, properties, dispatcher);
+  }
+
+  @Bean
+  TelegramMessageDispatcher telegramMessageDispatcher(final TelegramGateway gateway) {
+    return new TelegramMessageDispatcher(gateway);
   }
 
   @Bean
