@@ -3,6 +3,7 @@ package org.sanmibuh.framework.bot.telegram;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -25,7 +26,11 @@ final class TelegramBotClient implements TelegramBotGateway {
 
   TelegramBotClient(final RestClient.Builder builder, final TelegramProperties properties) {
     this.properties = properties;
-    client = builder.baseUrl(properties.baseUrl() + "/bot" + properties.botToken()).build();
+    client =
+        builder
+            .baseUrl(properties.baseUrl() + "/bot{botToken}")
+            .defaultUriVariables(Map.of("botToken", properties.botToken()))
+            .build();
   }
 
   @Override
@@ -34,8 +39,7 @@ final class TelegramBotClient implements TelegramBotGateway {
       final var response =
           client
               .get()
-              .uri(
-                  uriBuilder -> uriBuilder.path("/getUpdates").queryParam("offset", offset).build())
+              .uri("/getUpdates?offset={offset}", Map.of("offset", offset))
               .retrieve()
               .body(UpdatesResponse.class);
       final var rawUpdates = Objects.requireNonNull(response).result();

@@ -273,13 +273,13 @@ class TedeeAutomationApplicationTest {
     thenThrownBy(() -> notifier.notify("Lock closed"))
         .isInstanceOf(TelegramTemporarilyUnavailableException.class);
 
-    final var metricsList = get("/actuator/metrics");
     final var httpClientMetrics = get("/actuator/metrics/http.client.requests");
 
-    softly.then(metricsList.statusCode()).isEqualTo(200);
-    softly.then(metricsList.body()).doesNotContain("http.client.requests");
-    softly.then(httpClientMetrics.statusCode()).isEqualTo(404);
-    softly.then(httpClientMetrics.body()).doesNotContain("bot-token");
+    softly.then(httpClientMetrics.statusCode()).isEqualTo(200);
+    softly
+        .then(httpClientMetrics.body())
+        .contains("/bot{botToken}/sendMessage")
+        .doesNotContain("bot-token");
   }
 
   @SneakyThrows

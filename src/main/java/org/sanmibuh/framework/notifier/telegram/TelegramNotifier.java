@@ -1,5 +1,6 @@
 package org.sanmibuh.framework.notifier.telegram;
 
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -12,7 +13,11 @@ final class TelegramNotifier implements TelegramGateway {
 
   TelegramNotifier(final RestClient.Builder builder, final TelegramProperties properties) {
     this.properties = properties;
-    client = builder.baseUrl(properties.baseUrl() + "/bot" + properties.botToken()).build();
+    client =
+        builder
+            .baseUrl(properties.baseUrl() + "/bot{botToken}")
+            .defaultUriVariables(Map.of("botToken", properties.botToken()))
+            .build();
   }
 
   @Override
