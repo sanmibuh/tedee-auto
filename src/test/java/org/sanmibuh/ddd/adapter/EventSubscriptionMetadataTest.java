@@ -24,7 +24,18 @@ class EventSubscriptionMetadataTest {
     then(sut.hasSubscribers(StubEvent.class)).isTrue();
   }
 
+  @Test
+  void should_notFindSubscriber_whenHandlerSubscribesToAnotherEvent() {
+    beanFactory.registerBeanDefinition(
+        "stubEventHandler", new RootBeanDefinition(StubEventHandler.class));
+    final var sut = new EventSubscriptionMetadata(beanFactory);
+
+    then(sut.hasSubscribers(AnotherEvent.class)).isFalse();
+  }
+
   record StubEvent() implements DomainEvent {}
+
+  record AnotherEvent() implements DomainEvent {}
 
   static final class StubEventHandler implements DomainEventHandler<StubEvent> {
 
