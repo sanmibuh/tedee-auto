@@ -170,6 +170,36 @@ class TelegramMessageDispatcherTest {
 
   @Test
   @SneakyThrows
+  void should_notLaunchSecondWorker_whenStartIsCalledWhilePreviousWorkerOutlivesStopTimeout() {
+    final var shortTimeoutDispatcher =
+        new TelegramMessageDispatcher(gateway, 10, Duration.ofMillis(20));
+    shortTimeoutDispatcher.start();
+    final var firstStarted = new CountDownLatch(1);
+    final var releaseFirst = new CountDownLatch(1);
+    willAnswer(
+            _ -> {
+              firstStarted.countDown();
+              try {
+                releaseFirst.await(200, TimeUnit.MILLISECONDS);
+              } catch (final InterruptedException _) {
+                releaseFirst.await(200, TimeUnit.MILLISECONDS);
+              }
+              return null;
+            })
+        .given(gateway)
+        .notify("Slow message");
+
+    shortTimeoutDispatcher.notify("Slow message");
+    softly.then(firstStarted.await(200, TimeUnit.MILLISECONDS)).isTrue();
+    shortTimeoutDispatcher.stop();
+    shortTimeoutDispatcher.start();
+
+    softly.then(shortTimeoutDispatcher.isRunning()).isFalse();
+    releaseFirst.countDown();
+  }
+
+  @Test
+  @SneakyThrows
   void should_dropMessageAndLogWarningWithoutBlocking_whenQueueCapacityIsExceeded() {
     final var boundedDispatcher = new TelegramMessageDispatcher(gateway, 1, Duration.ofSeconds(1));
     boundedDispatcher.start();

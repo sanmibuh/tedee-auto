@@ -4,10 +4,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willAnswer;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -210,6 +212,28 @@ class DeviceDisconnectionAlertManagerTest {
       final var order = inOrder(gateway);
       order.verify(gateway).sendMessage(DISCONNECTED_MESSAGE);
       order.verify(gateway).sendMessage(CONNECTED_MESSAGE);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void should_notSendRecovery_whenAlertDeliveryFailsAndDeviceLaterReconnects() {
+      given(taskScheduler.schedule(taskCaptor.capture(), any(Instant.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+      willThrow(new RuntimeException("Telegram down"))
+          .given(gateway)
+          .sendMessage(DISCONNECTED_MESSAGE);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+
+      taskCaptor.getValue().run();
+      dispatcher.stop();
+      dispatcher.start();
+      sut.onConnected(DEVICE_ID, CONNECTED_MESSAGE);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+      dispatcher.stop();
+
+      verify(gateway, times(1)).sendMessage(DISCONNECTED_MESSAGE);
+      verifyNoMoreInteractions(gateway);
+      verify(taskScheduler, times(2)).schedule(any(Runnable.class), any(Instant.class));
     }
   }
 

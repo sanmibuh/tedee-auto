@@ -46,6 +46,10 @@ public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle
     enqueue(telegram -> telegram.sendMessage(text));
   }
 
+  public void sendMessage(final String text, final Runnable onSuccess, final Runnable onFailure) {
+    enqueue(telegram -> telegram.sendMessage(text));
+  }
+
   public void sendMessage(final String text, final List<List<InlineButton>> inlineKeyboard) {
     enqueue(telegram -> telegram.sendMessage(text, inlineKeyboard));
   }
