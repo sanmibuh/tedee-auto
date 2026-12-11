@@ -211,6 +211,65 @@ class TelegramBotClientTest {
   }
 
   @Nested
+  class Notifying {
+
+    @Test
+    void should_postMessageToConfiguredChat_whenNotifying() {
+      server
+          .expect(requestTo(SEND_MESSAGE_URL))
+          .andExpect(method(HttpMethod.POST))
+          .andExpect(
+              content()
+                  .json(
+                      """
+                      {
+                        "chat_id": "chat-id",
+                        "text": "Lock closed"
+                      }
+                      """,
+                      STRICT))
+          .andRespond(withNoContent());
+
+      sut.notify("Lock closed");
+
+      server.verify();
+      thenIntegrationMetrics(meterRegistry, TelegramProperties.INTEGRATION, "notify")
+          .hasAttempts(1)
+          .hasRetries(0)
+          .hasSuccesses(1)
+          .hasTransientFailures(0)
+          .hasPermanentFailures(0);
+    }
+
+    @ParameterizedTest
+    @MethodSource(
+        "org.sanmibuh.framework.bot.telegram.TelegramBotClientTest$SendingMessage#overlongMessages")
+    void
+        should_truncateTextWithoutSplittingSurrogatePair_whenNotifyingMessageExceedingTelegramLimit(
+            final String input, final String expectedText) {
+      server
+          .expect(requestTo(SEND_MESSAGE_URL))
+          .andExpect(method(HttpMethod.POST))
+          .andExpect(
+              content()
+                  .json(
+                      """
+                      {
+                        "chat_id": "chat-id",
+                        "text": "%s"
+                      }
+                      """
+                          .formatted(expectedText),
+                      STRICT))
+          .andRespond(withNoContent());
+
+      sut.notify(input);
+
+      server.verify();
+    }
+  }
+
+  @Nested
   class SendingMessage {
 
     @Test
@@ -266,7 +325,7 @@ class TelegramBotClientTest {
       server.verify();
     }
 
-    private static Stream<Arguments> overlongMessages() {
+    static Stream<Arguments> overlongMessages() {
       return Stream.of(
           Arguments.of(Named.of("ASCII text", "x".repeat(5000)), "x".repeat(4096)),
           Arguments.of(
@@ -544,6 +603,11 @@ class TelegramBotClientTest {
         HttpMethod.GET,
         TelegramBotClientTest.GET_UPDATES_URL,
         gateway -> gateway.getUpdates(10L)),
+    NOTIFY(
+        "notify",
+        HttpMethod.POST,
+        TelegramBotClientTest.SEND_MESSAGE_URL,
+        gateway -> gateway.notify("Lock closed")),
     SEND_MESSAGE(
         "sendMessage",
         HttpMethod.POST,

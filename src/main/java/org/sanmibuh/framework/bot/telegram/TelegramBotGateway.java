@@ -19,6 +19,8 @@ public interface TelegramBotGateway {
 
   TelegramUpdates getUpdates(long offset);
 
+  void notify(String message);
+
   void sendMessage(String text);
 
   void sendMessage(String text, List<List<InlineButton>> inlineKeyboard);
