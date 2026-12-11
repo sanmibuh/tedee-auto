@@ -3,6 +3,7 @@ package org.sanmibuh.framework.observability;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.CommandOutcome;
+import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
 import org.sanmibuh.framework.bot.telegram.TelegramCommand;
 import org.sanmibuh.framework.i18n.LocalizedMessages;
 
@@ -24,6 +25,6 @@ final class MetricsTelegramCommand implements TelegramCommand {
 
   @Override
   public CommandOutcome onCommand() {
-    throw new UnsupportedOperationException();
+    return new Reply(messages.get("metrics.summary.empty"));
   }
 }
