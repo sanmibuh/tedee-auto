@@ -1,6 +1,17 @@
 package org.sanmibuh.framework.observability;
 
+import static org.sanmibuh.framework.observability.IntegrationMetricsInterceptor.ATTEMPTS_METRIC;
+import static org.sanmibuh.framework.observability.IntegrationMetricsInterceptor.INTEGRATION_TAG;
+import static org.sanmibuh.framework.observability.IntegrationMetricsInterceptor.OPERATION_TAG;
+import static org.sanmibuh.framework.observability.IntegrationMetricsInterceptor.PERMANENT_FAILURES_METRIC;
+import static org.sanmibuh.framework.observability.IntegrationMetricsInterceptor.RETRIES_METRIC;
+import static org.sanmibuh.framework.observability.IntegrationMetricsInterceptor.SUCCESS_METRIC;
+import static org.sanmibuh.framework.observability.IntegrationMetricsInterceptor.TRANSIENT_FAILURES_METRIC;
+
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.CommandOutcome;
 import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
@@ -25,6 +36,29 @@ final class MetricsTelegramCommand implements TelegramCommand {
 
   @Override
   public CommandOutcome onCommand() {
-    return new Reply(messages.get("metrics.summary.empty"));
+    final var attempts = registry.find(ATTEMPTS_METRIC).counters();
+    if (attempts.isEmpty()) {
+      return new Reply(messages.get("metrics.summary.empty"));
+    }
+    final var operations =
+        attempts.stream().map(this::renderOperation).collect(Collectors.joining("\n"));
+    return new Reply(messages.get("metrics.summary.header") + "\n" + operations);
+  }
+
+  private String renderOperation(final Counter attempts) {
+    final var id = attempts.getId();
+    return messages.get(
+        "metrics.summary.operation",
+        Objects.requireNonNull(id.getTag(INTEGRATION_TAG)),
+        Objects.requireNonNull(id.getTag(OPERATION_TAG)),
+        (long) attempts.count(),
+        count(RETRIES_METRIC, attempts),
+        count(SUCCESS_METRIC, attempts),
+        count(TRANSIENT_FAILURES_METRIC, attempts),
+        count(PERMANENT_FAILURES_METRIC, attempts));
+  }
+
+  private long count(final String name, final Counter attempts) {
+    return (long) registry.get(name).tags(attempts.getId().getTags()).counter().count();
   }
 }
