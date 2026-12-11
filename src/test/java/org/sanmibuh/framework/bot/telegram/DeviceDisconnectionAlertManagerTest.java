@@ -215,6 +215,37 @@ class DeviceDisconnectionAlertManagerTest {
     }
 
     @Test
+    @SneakyThrows
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void should_notSendRecovery_whenDeviceReconnectsBeforeAlertDeliveryFails() {
+      given(taskScheduler.schedule(taskCaptor.capture(), any(Instant.class)))
+          .willReturn((ScheduledFuture) scheduledFuture);
+      final var sendingStarted = new CountDownLatch(1);
+      final var allowFailure = new CountDownLatch(1);
+      willAnswer(
+              _ -> {
+                sendingStarted.countDown();
+                allowFailure.await(5, TimeUnit.SECONDS);
+                throw new RuntimeException("Telegram down");
+              })
+          .given(gateway)
+          .sendMessage(DISCONNECTED_MESSAGE);
+      sut.onDisconnected(DEVICE_ID, DISCONNECTED_MESSAGE);
+      taskCaptor.getValue().run();
+
+      try {
+        softly.then(sendingStarted.await(5, TimeUnit.SECONDS)).isTrue();
+        sut.onConnected(DEVICE_ID, CONNECTED_MESSAGE);
+      } finally {
+        allowFailure.countDown();
+        dispatcher.stop();
+      }
+
+      verify(gateway).sendMessage(DISCONNECTED_MESSAGE);
+      verifyNoMoreInteractions(gateway);
+    }
+
+    @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
     void should_notSendRecovery_whenAlertDeliveryFailsAndDeviceLaterReconnects() {
       given(taskScheduler.schedule(taskCaptor.capture(), any(Instant.class)))

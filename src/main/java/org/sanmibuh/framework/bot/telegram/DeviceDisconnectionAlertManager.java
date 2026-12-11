@@ -23,7 +23,12 @@ public final class DeviceDisconnectionAlertManager {
   }
 
   public void onConnected(final AggregateRootId<?> deviceId, final String message) {
-    outages.computeIfPresent(deviceId, (_, state) -> state.onConnected(dispatcher, message));
+    outages.computeIfPresent(
+        deviceId,
+        (_, state) -> {
+          state.onConnected(dispatcher, message);
+          return null;
+        });
   }
 
   private OutageState.Pending scheduleAlert(
@@ -41,47 +46,37 @@ public final class DeviceDisconnectionAlertManager {
     outages.computeIfPresent(
         deviceId,
         (_, state) ->
-            state instanceof OutageState.Pending pending && pending.token().equals(token)
+            state instanceof OutageState.Pending(final var pendingToken, _)
+                    && pendingToken.equals(token)
                 ? escalate(deviceId, token, message)
                 : state);
   }
 
-  private OutageState.Alerted escalate(
+  private @Nullable OutageState escalate(
       final AggregateRootId<?> deviceId, final Object token, final String message) {
-    dispatcher.sendMessage(message, () -> onAlertFailed(deviceId, token));
-    return new OutageState.Alerted(token);
-  }
-
-  private void onAlertFailed(final AggregateRootId<?> deviceId, final Object token) {
-    outages.computeIfPresent(
-        deviceId,
-        (_, state) ->
-            state instanceof OutageState.Alerted alerted && alerted.token().equals(token)
-                ? null
-                : state);
+    final var alerted = new OutageState.Alerted(token);
+    return dispatcher.sendMessage(message, () -> outages.remove(deviceId, alerted))
+        ? alerted
+        : null;
   }
 
   private sealed interface OutageState {
 
-    @Nullable OutageState onConnected(TelegramMessageDispatcher dispatcher, String message);
+    void onConnected(TelegramMessageDispatcher dispatcher, String message);
 
     record Pending(Object token, ScheduledFuture<?> future) implements OutageState {
 
       @Override
-      public @Nullable OutageState onConnected(
-          final TelegramMessageDispatcher dispatcher, final String message) {
+      public void onConnected(final TelegramMessageDispatcher dispatcher, final String message) {
         future.cancel(false);
-        return null;
       }
     }
 
     record Alerted(Object token) implements OutageState {
 
       @Override
-      public @Nullable OutageState onConnected(
-          final TelegramMessageDispatcher dispatcher, final String message) {
+      public void onConnected(final TelegramMessageDispatcher dispatcher, final String message) {
         dispatcher.sendMessage(message);
-        return null;
       }
     }
   }

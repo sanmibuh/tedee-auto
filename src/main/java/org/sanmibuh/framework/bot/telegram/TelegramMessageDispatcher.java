@@ -2,6 +2,7 @@ package org.sanmibuh.framework.bot.telegram;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import lombok.extern.slf4j.Slf4j;
@@ -38,43 +39,42 @@ public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle
 
   @Override
   public void notify(final String message) {
-    enqueue(telegram -> telegram.notify(message));
+    var _ = enqueue(telegram -> telegram.notify(message), TelegramMessageDispatcher::noOp);
   }
 
   public void sendMessage(final String text) {
-    enqueue(telegram -> telegram.sendMessage(text));
+    var _ = enqueue(telegram -> telegram.sendMessage(text), TelegramMessageDispatcher::noOp);
   }
 
-  public void sendMessage(final String text, final Runnable onFailure) {
-    enqueue(telegram -> telegram.sendMessage(text), onFailure);
+  public boolean sendMessage(final String text, final Runnable onDeliveryFailure) {
+    return enqueue(telegram -> telegram.sendMessage(text), onDeliveryFailure);
   }
 
   public void sendMessage(final String text, final List<List<InlineButton>> inlineKeyboard) {
-    enqueue(telegram -> telegram.sendMessage(text, inlineKeyboard));
+    var _ =
+        enqueue(
+            telegram -> telegram.sendMessage(text, inlineKeyboard),
+            TelegramMessageDispatcher::noOp);
   }
 
-  private void enqueue(final OutboundMessage message) {
-    enqueue(message, TelegramMessageDispatcher::noOp);
-  }
-
-  private synchronized void enqueue(final OutboundMessage message, final Runnable onFailure) {
+  private synchronized boolean enqueue(
+      final OutboundMessage message, final Runnable onDeliveryFailure) {
     if (!accepting) {
-      onFailure.run();
-      return;
+      return false;
     }
     if (queue.size() >= queueCapacity) {
       log.warn("Telegram outbound message queue is full; dropping message");
-      onFailure.run();
-      return;
+      return false;
     }
     queue.add(telegram -> {
       try {
         message.deliver(telegram);
       } catch (final RuntimeException exception) {
         log.warn("Failed to deliver Telegram message", exception);
-        onFailure.run();
+        onDeliveryFailure.run();
       }
     });
+    return true;
   }
 
   private static void noOp() {
@@ -147,20 +147,20 @@ public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle
   private void processQueue(final BlockingQueue<OutboundMessage> activeQueue) {
     while (true) {
       final var message = takePITEquivalent(activeQueue);
-      if (message == null || message == POISON_PILL) {
+      if (message.isEmpty() || message.get() == POISON_PILL) {
         return;
       }
-      message.deliver(gateway);
+      message.get().deliver(gateway);
     }
   }
 
-  private @Nullable OutboundMessage takePITEquivalent(
+  private Optional<OutboundMessage> takePITEquivalent(
       final BlockingQueue<OutboundMessage> activeQueue) {
     try {
-      return activeQueue.take();
+      return Optional.of(activeQueue.take());
     } catch (final InterruptedException _) {
       Thread.currentThread().interrupt();
-      return null;
+      return Optional.empty();
     }
   }
 
