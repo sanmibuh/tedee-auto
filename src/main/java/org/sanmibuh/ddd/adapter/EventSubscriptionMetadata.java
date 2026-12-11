@@ -3,6 +3,7 @@ package org.sanmibuh.ddd.adapter;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.port.DomainEventHandler;
+import org.springframework.beans.factory.BeanFactoryUtils;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.core.ResolvableType;
 
@@ -18,6 +19,7 @@ final class EventSubscriptionMetadata {
   String[] subscriberNames(final Class<? extends DomainEvent> eventType) {
     final var handlerType =
         ResolvableType.forClassWithGenerics(DomainEventHandler.class, eventType);
-    return beanFactory.getBeanNamesForType(handlerType, true, false);
+    return BeanFactoryUtils.beanNamesForTypeIncludingAncestors(
+        beanFactory, handlerType, true, false);
   }
 }
