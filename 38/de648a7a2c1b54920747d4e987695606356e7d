@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/framework/observability/MetricsTelegramCommandTest.java
+  h_4840abb1b8d9a8 26-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "38de648a7a2c1b54920747d4e987695606356e7d",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
