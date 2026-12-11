@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.CallbackUpdate;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdate.CallbackUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdate.TextUpdate;
 import org.sanmibuh.framework.notifier.telegram.TelegramNotificationFailedException;
 import org.sanmibuh.framework.notifier.telegram.TelegramProperties;
 import org.sanmibuh.framework.notifier.telegram.TelegramTemporarilyUnavailableException;
@@ -17,14 +17,15 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
-final class TelegramBotClient implements TelegramBotGateway {
+final class TelegramClient implements TelegramGateway {
 
   private static final int MAX_MESSAGE_LENGTH = 4096;
+  private static final String SEND_MESSAGE_ENDPOINT = "/sendMessage";
 
   private final TelegramProperties properties;
   private final RestClient client;
 
-  TelegramBotClient(final RestClient.Builder builder, final TelegramProperties properties) {
+  TelegramClient(final RestClient.Builder builder, final TelegramProperties properties) {
     this.properties = properties;
     client =
         builder
@@ -53,14 +54,23 @@ final class TelegramBotClient implements TelegramBotGateway {
   }
 
   @Override
+  public void notify(final String message) {
+    post(
+        SEND_MESSAGE_ENDPOINT,
+        new SendMessageRequest(properties.chatId(), truncate(message), null));
+  }
+
+  @Override
   public void sendMessage(final String text) {
-    post("/sendMessage", new SendMessageRequest(properties.adminChatId(), truncate(text), null));
+    post(
+        SEND_MESSAGE_ENDPOINT,
+        new SendMessageRequest(properties.adminChatId(), truncate(text), null));
   }
 
   @Override
   public void sendMessage(final String text, final List<List<InlineButton>> inlineKeyboard) {
     post(
-        "/sendMessage",
+        SEND_MESSAGE_ENDPOINT,
         new SendMessageRequest(
             properties.adminChatId(), truncate(text), new InlineKeyboardMarkup(inlineKeyboard)));
   }

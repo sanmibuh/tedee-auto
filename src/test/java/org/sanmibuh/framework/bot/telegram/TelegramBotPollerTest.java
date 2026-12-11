@@ -14,13 +14,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.sanmibuh.ddd.domain.IntegrationException;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate.TextUpdate;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdates;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdate.TextUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdates;
 
 @ExtendWith(MockitoExtension.class)
 class TelegramBotPollerTest {
 
-  @Mock private TelegramBotGateway gateway;
+  @Mock private TelegramGateway gateway;
   @Mock private TelegramBot bot;
 
   private TelegramBotPoller sut;

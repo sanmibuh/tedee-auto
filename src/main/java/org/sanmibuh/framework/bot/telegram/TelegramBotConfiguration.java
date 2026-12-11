@@ -32,55 +32,62 @@ public class TelegramBotConfiguration {
       final TaskScheduler taskScheduler,
       final Clock clock,
       final DisconnectionProperties properties,
-      final TelegramBotGateway gateway) {
-    return new DeviceDisconnectionAlertManager(taskScheduler, clock, properties, gateway);
+      final TelegramMessageDispatcher dispatcher) {
+    return new DeviceDisconnectionAlertManager(taskScheduler, clock, properties, dispatcher);
+  }
+
+  @Bean
+  TelegramMessageDispatcher telegramMessageDispatcher(final TelegramGateway gateway) {
+    return new TelegramMessageDispatcher(gateway);
   }
 
   @Bean
   TelegramLogAppender telegramLogAppender(
-      final TelegramBotGateway gateway,
+      final TelegramMessageDispatcher dispatcher,
       final TelegramLoggingProperties properties,
       final Clock clock) {
-    return new TelegramLogAppender(gateway, properties, clock);
+    return new TelegramLogAppender(dispatcher, properties, clock);
   }
 
   @Bean
-  TelegramBotGateway telegramBotGateway(
+  TelegramGateway telegramGateway(
       final RestClient.Builder builder, final TelegramProperties properties) {
-    return new TelegramBotClient(builder, properties);
+    return new TelegramClient(builder, properties);
   }
 
   @Bean
   TelegramBot telegramBot(
-      final TelegramBotGateway gateway,
+      final TelegramGateway gateway,
+      final TelegramMessageDispatcher dispatcher,
       final TelegramProperties properties,
       final CommandBus commandBus,
       final LocalizedMessages messages,
       final List<TelegramCommand> commands,
       final List<TelegramWizard> wizards) {
-    return new TelegramBot(gateway, properties, commandBus, messages, commands, wizards);
+    return new TelegramBot(
+        gateway, dispatcher, properties, commandBus, messages, commands, wizards);
   }
 
   @Bean
   TelegramBotPoller telegramBotPoller(
-      final TelegramBotGateway gateway, final TelegramBot telegramBot) {
+      final TelegramGateway gateway, final TelegramBot telegramBot) {
     return new TelegramBotPoller(gateway, telegramBot);
   }
 
   @Bean
   TelegramBotCommandRegistrar telegramBotCommandRegistrar(
-      final TelegramBotGateway gateway, final List<TelegramCommand> commands) {
+      final TelegramGateway gateway, final List<TelegramCommand> commands) {
     return new TelegramBotCommandRegistrar(gateway, commands);
   }
 
   @Bean
-  TelegramHealthIndicator telegramHealthIndicator(final TelegramBotGateway gateway) {
+  TelegramHealthIndicator telegramHealthIndicator(final TelegramGateway gateway) {
     return new TelegramHealthIndicator(gateway);
   }
 
   @Bean
   TelegramLifecycleNotifier telegramLifecycleNotifier(
-      final TelegramBotGateway gateway, final LocalizedMessages messages) {
-    return new TelegramLifecycleNotifier(gateway, messages);
+      final TelegramMessageDispatcher dispatcher, final LocalizedMessages messages) {
+    return new TelegramLifecycleNotifier(dispatcher, messages);
   }
 }

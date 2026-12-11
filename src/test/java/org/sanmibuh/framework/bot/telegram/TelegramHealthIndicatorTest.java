@@ -44,10 +44,10 @@ import org.springframework.test.web.client.MockRestServiceServer;
       "sanmibuh.telegram.bot-token=" + TelegramHealthIndicatorTest.BOT_TOKEN,
       "sanmibuh.telegram.chat-id=chat-id",
       "sanmibuh.telegram.admin-chat-id=administrator-chat-id",
-      "sanmibuh.bot.telegram.retry.max-retries=2",
-      "sanmibuh.bot.telegram.retry.initial-interval=1",
-      "sanmibuh.bot.telegram.retry.multiplier=1",
-      "sanmibuh.bot.telegram.retry.max-interval=1"
+      "sanmibuh.telegram.retry.max-retries=2",
+      "sanmibuh.telegram.retry.initial-interval=1",
+      "sanmibuh.telegram.retry.multiplier=1",
+      "sanmibuh.telegram.retry.max-interval=1"
     })
 @ExtendWith(SoftAssertionsExtension.class)
 class TelegramHealthIndicatorTest {

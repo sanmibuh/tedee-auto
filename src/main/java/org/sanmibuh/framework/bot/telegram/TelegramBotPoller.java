@@ -3,14 +3,14 @@ package org.sanmibuh.framework.bot.telegram;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.sanmibuh.ddd.domain.IntegrationException;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.TelegramUpdate;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.TelegramUpdate;
 import org.springframework.scheduling.annotation.Scheduled;
 
 @Slf4j
 @RequiredArgsConstructor
 public final class TelegramBotPoller {
 
-  private final TelegramBotGateway gateway;
+  private final TelegramGateway gateway;
   private final TelegramBot bot;
 
   private long offset;

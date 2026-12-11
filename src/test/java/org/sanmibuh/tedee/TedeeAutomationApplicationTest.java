@@ -29,9 +29,9 @@ import org.mockito.BDDMockito;
 import org.sanmibuh.ddd.adapter.TransactionalCommandBus;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.framework.bot.telegram.TelegramBotCommandRegistrar;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotProfile;
 import org.sanmibuh.framework.bot.telegram.TelegramBotPoller;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.BotProfile;
 import org.sanmibuh.framework.bot.telegram.TelegramLifecycleNotifier;
 import org.sanmibuh.framework.bot.telegram.TelegramLogAppender;
 import org.sanmibuh.framework.health.HealthTelegramCommand;
@@ -48,6 +48,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.test.context.bean.override.mockito.MockReset;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @SpringBootTest(
     webEnvironment = RANDOM_PORT,
@@ -60,8 +61,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       "sanmibuh.telegram.bot-token=bot-token",
       "sanmibuh.telegram.chat-id=chat-id",
       "sanmibuh.telegram.admin-chat-id=admin-chat-id",
-      "sanmibuh.bot.telegram.retry.max-retries=0",
-      "sanmibuh.notification.telegram.retry.max-retries=0"
+      "sanmibuh.telegram.retry.max-retries=0"
     })
 @ExtendWith(SoftAssertionsExtension.class)
 class TedeeAutomationApplicationTest {
@@ -90,8 +90,7 @@ class TedeeAutomationApplicationTest {
   @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
   private CallbackCommandApi callbackCommandApi;
 
-  @MockitoBean(answers = Answers.RETURNS_MOCKS, reset = MockReset.NONE)
-  private TelegramBotGateway telegramBotGateway;
+  @MockitoSpyBean private TelegramGateway telegramGateway;
 
   @MockitoBean private BridgeGateway bridgeGateway;
 
@@ -154,7 +153,7 @@ class TedeeAutomationApplicationTest {
   void should_returnUpForLiveness_whenExternalDependenciesAreUnavailable() {
     given(bridgeGateway.getDetails())
         .willThrow(new BridgeTemporarilyUnavailableException(new IOException("down")));
-    willThrow(new TelegramTemporarilyUnavailableException()).given(telegramBotGateway).getMe();
+    willThrow(new TelegramTemporarilyUnavailableException()).given(telegramGateway).getMe();
 
     final var response = get("/actuator/health/liveness");
 
@@ -175,7 +174,7 @@ class TedeeAutomationApplicationTest {
   void should_returnUpForReadiness_whenDependenciesAreHealthy() {
     given(bridgeGateway.getDetails())
         .willReturn(new BridgeDetails().name("Bridge-8C14").isConnected(IsConnectedEnum.NUMBER_1));
-    willReturn(new BotProfile(123456L, "tedee_auto_bot")).given(telegramBotGateway).getMe();
+    willReturn(new BotProfile(123456L, "tedee_auto_bot")).given(telegramGateway).getMe();
 
     final var response = get("/actuator/health/readiness");
 
@@ -204,7 +203,7 @@ class TedeeAutomationApplicationTest {
   void should_return503OutOfServiceForReadiness_whenDependencyHasTransientFailure() {
     given(bridgeGateway.getDetails())
         .willThrow(new BridgeTemporarilyUnavailableException(new IOException("down")));
-    willReturn(new BotProfile(123456L, "tedee_auto_bot")).given(telegramBotGateway).getMe();
+    willReturn(new BotProfile(123456L, "tedee_auto_bot")).given(telegramGateway).getMe();
 
     final var response = get("/actuator/health/readiness");
 
@@ -224,7 +223,7 @@ class TedeeAutomationApplicationTest {
   void should_return503DownForReadiness_whenDependencyHasPermanentFailure() {
     given(bridgeGateway.getDetails())
         .willReturn(new BridgeDetails().name("Bridge-8C14").isConnected(IsConnectedEnum.NUMBER_1));
-    willThrow(new TelegramNotificationFailedException()).given(telegramBotGateway).getMe();
+    willThrow(new TelegramNotificationFailedException()).given(telegramGateway).getMe();
 
     final var response = get("/actuator/health/readiness");
 
@@ -242,7 +241,7 @@ class TedeeAutomationApplicationTest {
 
   @Test
   void should_exposeIntegrationMetricsThroughActuator_whenIntegrationsAreInvoked() {
-    thenThrownBy(() -> notifier.notify("Lock closed"))
+    thenThrownBy(() -> telegramGateway.notify("Lock closed"))
         .isInstanceOf(TelegramTemporarilyUnavailableException.class);
 
     final var metricsList = get("/actuator/metrics");
@@ -270,7 +269,7 @@ class TedeeAutomationApplicationTest {
 
   @Test
   void should_notExposeHttpClientMetricsWithBotToken_whenTelegramIsInvoked() {
-    thenThrownBy(() -> notifier.notify("Lock closed"))
+    thenThrownBy(() -> telegramGateway.notify("Lock closed"))
         .isInstanceOf(TelegramTemporarilyUnavailableException.class);
 
     final var httpClientMetrics = get("/actuator/metrics/http.client.requests");

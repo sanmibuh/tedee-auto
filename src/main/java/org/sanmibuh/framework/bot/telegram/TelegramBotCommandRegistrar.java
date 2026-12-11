@@ -4,14 +4,14 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.sanmibuh.ddd.domain.IntegrationException;
-import org.sanmibuh.framework.bot.telegram.TelegramBotGateway.BotCommand;
+import org.sanmibuh.framework.bot.telegram.TelegramGateway.BotCommand;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 
 @Slf4j
 @RequiredArgsConstructor
 public final class TelegramBotCommandRegistrar implements SmartInitializingSingleton {
 
-  private final TelegramBotGateway gateway;
+  private final TelegramGateway gateway;
   private final List<TelegramCommand> commands;
 
   @Override

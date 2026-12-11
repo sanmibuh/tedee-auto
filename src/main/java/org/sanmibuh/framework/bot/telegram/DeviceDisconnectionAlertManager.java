@@ -2,10 +2,9 @@ package org.sanmibuh.framework.bot.telegram;
 
 import java.time.Clock;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.ddd.domain.AggregateRootId;
@@ -17,18 +16,18 @@ public final class DeviceDisconnectionAlertManager {
   private final TaskScheduler taskScheduler;
   private final Clock clock;
   private final DisconnectionProperties properties;
-  private final TelegramBotGateway gateway;
+  private final TelegramMessageDispatcher dispatcher;
   private final Map<AggregateRootId<?>, OutageState> outages = new ConcurrentHashMap<>();
 
   public void onDisconnected(final AggregateRootId<?> deviceId, final String message) {
-    outages.compute(deviceId, (key, state) -> state != null ? state : scheduleAlert(key, message));
+    outages.computeIfAbsent(deviceId, key -> scheduleAlert(key, message));
   }
 
   public void onConnected(final AggregateRootId<?> deviceId, final String message) {
-    updateOutage(
+    outages.computeIfPresent(
         deviceId,
-        state -> {
-          state.onConnected(gateway, message);
+        (_, state) -> {
+          state.onConnected(dispatcher, message);
           return null;
         });
   }
@@ -45,64 +44,41 @@ public final class DeviceDisconnectionAlertManager {
 
   private void sendAlert(
       final AggregateRootId<?> deviceId, final Object token, final String message) {
-    updateOutage(
+    outages.computeIfPresent(
         deviceId,
-        state ->
-            state instanceof OutageState.Pending pending
-                ? pending.onThresholdElapsed(token, gateway, message)
+        (_, state) ->
+            state instanceof OutageState.Pending(final var pendingToken, _)
+                    && pendingToken.equals(token)
+                ? escalate(deviceId, token, message)
                 : state);
   }
 
-  private void updateOutage(final AggregateRootId<?> deviceId, final OutageTransition transition) {
-    final var failure = new AtomicReference<RuntimeException>();
-    outages.computeIfPresent(
-        deviceId,
-        (_, state) -> {
-          try {
-            return transition.apply(state);
-          } catch (final RuntimeException exception) {
-            failure.set(exception);
-            return null;
-          }
-        });
-    Optional.ofNullable(failure.get())
-        .ifPresent(exception -> {
-          throw exception;
-        });
-  }
-
-  @FunctionalInterface
-  private interface OutageTransition {
-
-    @Nullable OutageState apply(OutageState state);
+  private @Nullable OutageState escalate(
+      final AggregateRootId<?> deviceId, final Object token, final String message) {
+    final var alerted = new OutageState.Alerted(token, new AtomicBoolean());
+    return dispatcher.sendMessage(
+            message, () -> alerted.delivered().set(true), () -> outages.remove(deviceId, alerted))
+        ? alerted
+        : null;
   }
 
   private sealed interface OutageState {
 
-    void onConnected(TelegramBotGateway gateway, String message);
+    void onConnected(TelegramMessageDispatcher dispatcher, String message);
 
     record Pending(Object token, ScheduledFuture<?> future) implements OutageState {
 
       @Override
-      public void onConnected(final TelegramBotGateway gateway, final String message) {
+      public void onConnected(final TelegramMessageDispatcher dispatcher, final String message) {
         future.cancel(false);
-      }
-
-      OutageState onThresholdElapsed(
-          final Object elapsedToken, final TelegramBotGateway gateway, final String message) {
-        if (!token.equals(elapsedToken)) {
-          return this;
-        }
-        gateway.sendMessage(message);
-        return new Alerted();
       }
     }
 
-    record Alerted() implements OutageState {
+    record Alerted(Object token, AtomicBoolean delivered) implements OutageState {
 
       @Override
-      public void onConnected(final TelegramBotGateway gateway, final String message) {
-        gateway.sendMessage(message);
+      public void onConnected(final TelegramMessageDispatcher dispatcher, final String message) {
+        dispatcher.sendMessageIf(message, delivered::get);
       }
     }
   }
