@@ -71,5 +71,37 @@ class MetricsTelegramCommandTest {
                   Attempts: 0, retries: 0, successes: 0, transient failures: 0, permanent failures: 0\
                   """));
     }
+
+    @Test
+    void should_orderOperationsByIntegrationAndName_whenMultipleOperationsAreRecorded() {
+      registry
+          .counter(
+              IntegrationMetricsInterceptor.ATTEMPTS_METRIC,
+              Tags.of("integration", "telegram", "operation", "sendMessage"))
+          .increment(3);
+      registry
+          .counter(
+              IntegrationMetricsInterceptor.ATTEMPTS_METRIC,
+              Tags.of("integration", "tedee", "operation", "lock"))
+          .increment(2);
+      registry
+          .counter(
+              IntegrationMetricsInterceptor.ATTEMPTS_METRIC,
+              Tags.of("integration", "tedee", "operation", "get"))
+          .increment();
+
+      then(sut.onCommand())
+          .isEqualTo(
+              new Reply(
+                  """
+                  Integration metrics:
+                  tedee / get
+                  Attempts: 1, retries: 0, successes: 0, transient failures: 0, permanent failures: 0
+                  tedee / lock
+                  Attempts: 2, retries: 0, successes: 0, transient failures: 0, permanent failures: 0
+                  telegram / sendMessage
+                  Attempts: 3, retries: 0, successes: 0, transient failures: 0, permanent failures: 0\
+                  """));
+    }
   }
 }
