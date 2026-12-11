@@ -1,0 +1,24 @@
+src/main/java/org/sanmibuh/ddd/adapter/InMemoryCommandBus.java
+  h_4840abb1b8d9a8 27
+src/test/java/org/sanmibuh/ddd/port/CommandHandlerTest.java
+  h_4840abb1b8d9a8 17
+src/test/java/org/sanmibuh/tedee/bridge/application/ReportBridgeDisconnectedHandlerTest.java
+  h_4840abb1b8d9a8 14
+src/test/java/org/sanmibuh/tedee/bridge/application/ReportBridgeConnectedHandlerTest.java
+  h_4840abb1b8d9a8 14
+src/main/java/org/sanmibuh/ddd/port/CommandHandler.java
+  h_4840abb1b8d9a8 9-10
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b6c8f0bf1a9b6443588a65ce24071109fd8397d0",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
