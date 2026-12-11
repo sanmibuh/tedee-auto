@@ -46,6 +46,18 @@ class InMemoryEventBusTest {
   }
 
   @Test
+  void should_deliverEvent_whenHandlerIsRegisteredInParentBeanFactory() {
+    final var parent = new DefaultListableBeanFactory();
+    final var handler = new StubEventHandler();
+    parent.registerSingleton("handler", handler);
+    beanFactory.setParentBeanFactory(parent);
+
+    sut.publish(new StubEvent());
+
+    then(handler.handled).isTrue();
+  }
+
+  @Test
   void should_warn_whenEventHasNoHandlerAndIsNotOptedOut() {
     try (final var logCaptor = LogCaptor.forClass(InMemoryEventBus.class)) {
       sut.publish(new StubEvent());
