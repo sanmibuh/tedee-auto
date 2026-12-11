@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/framework/observability/MetricsMessageCatalogTest.java
+  s_cd0e0169e972ec::t_45ddafba0385e7 1-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c3e4320624b7f2a29d985dff86d638a1169a4d02",
+  "prompts": {},
+  "sessions": {
+    "s_cd0e0169e972ec": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9af1b9c5ffeec69v5LjFO5x50",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
