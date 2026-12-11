@@ -77,7 +77,7 @@ class MetricsTelegramCommandTest {
       registry
           .counter(
               IntegrationMetricsInterceptor.ATTEMPTS_METRIC,
-              Tags.of("integration", "telegram", "operation", "sendMessage"))
+              Tags.of("integration", "telegram", "operation", "answerCallbackQuery"))
           .increment(3);
       registry
           .counter(
@@ -99,7 +99,7 @@ class MetricsTelegramCommandTest {
                   Attempts: 1, retries: 0, successes: 0, transient failures: 0, permanent failures: 0
                   tedee / lock
                   Attempts: 2, retries: 0, successes: 0, transient failures: 0, permanent failures: 0
-                  telegram / sendMessage
+                  telegram / answerCallbackQuery
                   Attempts: 3, retries: 0, successes: 0, transient failures: 0, permanent failures: 0\
                   """));
     }
