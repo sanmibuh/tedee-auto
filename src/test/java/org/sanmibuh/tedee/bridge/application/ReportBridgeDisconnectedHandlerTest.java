@@ -11,7 +11,7 @@ class ReportBridgeDisconnectedHandlerTest {
 
   @Test
   void should_recordBridgeDisconnected_whenReportingDisconnectedBridge() {
-    final var events = sut.handle(new ReportBridgeDisconnectedCommand());
+    final var events = sut.handle(new ReportBridgeDisconnectedCommand()).domainEvents();
 
     then(events).containsExactly(new BridgeDisconnected());
   }
