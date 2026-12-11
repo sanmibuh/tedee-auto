@@ -51,9 +51,12 @@ class MetricsTelegramCommandTest {
           .isEqualTo(
               new Reply(
                   """
-                  Integration metrics:
-                  tedee / getLock
-                  Attempts: 2, retries: 0, successes: 2, transient failures: 0, permanent failures: 0\
+                  📊 Integration metrics:
+
+                  🔹 tedee / getLock
+                  📥 Attempts: 2 · ✅ Successes: 2
+                  🔄 Retries: 0
+                  ⚠️ Transient failures: 0 · ❌ Permanent failures: 0\
                   """));
     }
 
