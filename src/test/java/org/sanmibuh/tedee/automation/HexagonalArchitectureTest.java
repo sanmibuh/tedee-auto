@@ -287,18 +287,6 @@ class HexagonalArchitectureTest {
           "java.net.URI",
           "java.util.UUID");
 
-  private static DescribedPredicate<JavaClass> resideInProductionCode() {
-    return new DescribedPredicate<>("reside in production code") {
-      @Override
-      public boolean test(final JavaClass javaClass) {
-        return javaClass
-            .getSource()
-            .map(source -> !source.getUri().toString().contains("/test-classes/"))
-            .orElse(false);
-      }
-    };
-  }
-
   private static ArchCondition<JavaClass> haveUniqueMethodNamesPerIntegration() {
     return new ArchCondition<>("have unique method names per monitored integration") {
       private java.util.Collection<JavaClass> monitoredTypes = java.util.List.of();

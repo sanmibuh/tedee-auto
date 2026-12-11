@@ -7,7 +7,11 @@ import static org.sanmibuh.framework.observability.IntegrationMetricsAssert.then
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
+import org.assertj.core.api.BDDSoftAssertions;
+import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
+import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -15,6 +19,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.resilience.annotation.EnableResilientMethods;
 import org.springframework.resilience.annotation.Retryable;
 
+@ExtendWith(SoftAssertionsExtension.class)
 class IntegrationMetricsConfigurationTest {
 
   private static final String STUB_INTEGRATION = "stub";
@@ -22,6 +27,8 @@ class IntegrationMetricsConfigurationTest {
   private final ApplicationContextRunner sut =
       new ApplicationContextRunner()
           .withUserConfiguration(IntegrationMetricsConfiguration.class, TestConfiguration.class);
+
+  @InjectSoftAssertions private BDDSoftAssertions softly;
 
   @Test
   void should_recordAttemptAndSuccess_whenMonitoredOperationSucceeds() {
@@ -106,6 +113,18 @@ class IntegrationMetricsConfigurationTest {
               .hasSuccesses(0)
               .hasTransientFailures(3)
               .hasPermanentFailures(0);
+        });
+  }
+
+  @Test
+  void should_delegateWithoutRecordingMetrics_whenObjectMethodIsInvokedOnProxy() {
+    sut.withBean(StubGateway.class, () -> () -> "ok")
+        .run(context -> {
+          final var gateway = context.getBean(StubGateway.class);
+          final var registry = context.getBean(MeterRegistry.class);
+
+          softly.then(gateway.toString()).isNotBlank();
+          softly.then(registry.getMeters()).isEmpty();
         });
   }
 
