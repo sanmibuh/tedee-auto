@@ -1,0 +1,40 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotGateway.java
+  h_4840abb1b8d9a8 13-16
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBotProperties.java
+  h_4840abb1b8d9a8 10
+src/main/java/org/sanmibuh/framework/notifier/telegram/TelegramGateway.java
+  h_4840abb1b8d9a8 14-17
+src/main/java/org/sanmibuh/framework/notifier/telegram/TelegramNotificationConfiguration.java
+  h_4840abb1b8d9a8 13
+src/main/java/org/sanmibuh/framework/notifier/telegram/TelegramProperties.java
+  h_4840abb1b8d9a8 3,5-6,16-17
+src/main/resources/application.yml
+  h_4840abb1b8d9a8 37-42
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotClientTest.java
+  h_4840abb1b8d9a8 67-70
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotConfigurationTest.java
+  h_4840abb1b8d9a8 14,21-28,45,55,70
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotTest.java
+  h_4840abb1b8d9a8 33,55-59
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramHealthIndicatorTest.java
+  h_4840abb1b8d9a8 47-50
+src/test/java/org/sanmibuh/framework/notifier/telegram/TelegramNotificationConfigurationTest.java
+  h_4840abb1b8d9a8 6,19-23
+src/test/java/org/sanmibuh/framework/notifier/telegram/TelegramNotifierTest.java
+  h_4840abb1b8d9a8 43-46
+src/test/java/org/sanmibuh/framework/notifier/telegram/TelegramRuntimeHintsTest.java
+  h_4840abb1b8d9a8 31
+src/test/java/org/sanmibuh/tedee/TedeeAutomationApplicationTest.java
+  h_4840abb1b8d9a8 63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5a54c77cc67ca383f44c44b8e4fae1c73ea6e635",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
