@@ -26,7 +26,7 @@ class MetricsTelegramCommandTest {
 
     @Test
     void should_returnLocalizedDescription_whenConfigured() {
-      then(sut.description()).isEqualTo("Inspect integration reliability metrics");
+      then(sut.description()).isEqualTo("View integration metrics");
     }
   }
 
