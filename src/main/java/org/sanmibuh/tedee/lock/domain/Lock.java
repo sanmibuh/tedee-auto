@@ -10,6 +10,7 @@ import org.sanmibuh.tedee.lock.domain.event.LockConnected;
 import org.sanmibuh.tedee.lock.domain.event.LockCronExpressionAdded;
 import org.sanmibuh.tedee.lock.domain.event.LockCronExpressionRemoved;
 import org.sanmibuh.tedee.lock.domain.event.LockDisconnected;
+import org.sanmibuh.tedee.lock.domain.event.LockEvent;
 import org.sanmibuh.tedee.lock.domain.event.LockRequested;
 import org.sanmibuh.tedee.lock.domain.event.LockSettingsChanged;
 import org.sanmibuh.tedee.lock.domain.event.LockStatusReported;
@@ -20,7 +21,7 @@ import org.sanmibuh.tedee.lock.domain.vo.LockId;
 import org.sanmibuh.tedee.lock.domain.vo.LockJamStatus;
 import org.sanmibuh.tedee.lock.domain.vo.LockState;
 
-public final class Lock extends AggregateRoot<LockId, Integer, LockSnapshot> {
+public final class Lock extends AggregateRoot<LockId, Integer, LockSnapshot, LockEvent> {
 
   private final String name;
   private final Set<CronExpression> cronExpressions;

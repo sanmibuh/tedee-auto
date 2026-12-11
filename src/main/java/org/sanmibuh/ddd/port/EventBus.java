@@ -4,5 +4,5 @@ import org.sanmibuh.ddd.domain.AggregateRoot;
 
 public interface EventBus {
 
-  void publish(AggregateRoot<?, ?, ?> aggregate);
+  void publish(AggregateRoot<?, ?, ?, ?> aggregate);
 }

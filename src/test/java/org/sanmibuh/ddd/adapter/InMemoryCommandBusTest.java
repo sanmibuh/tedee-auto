@@ -81,7 +81,8 @@ class InMemoryCommandBusTest {
 
   record StubId(Integer value) implements AggregateRootId<Integer> {}
 
-  static final class StubAggregate extends AggregateRoot<StubId, Integer, StubSnapshot> {
+  static final class StubAggregate
+      extends AggregateRoot<StubId, Integer, StubSnapshot, DomainEvent<Integer>> {
 
     StubAggregate(final int id, final List<DomainEvent<Integer>> events) {
       super(new StubId(id));

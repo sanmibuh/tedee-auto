@@ -32,7 +32,8 @@ class CommandHandlerTest {
 
   record StubId(Integer value) implements AggregateRootId<Integer> {}
 
-  static final class StubAggregate extends AggregateRoot<StubId, Integer, StubSnapshot> {
+  static final class StubAggregate
+      extends AggregateRoot<StubId, Integer, StubSnapshot, TestDomainEvent> {
 
     StubAggregate() {
       super(new StubId(1));

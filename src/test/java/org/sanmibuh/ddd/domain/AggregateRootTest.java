@@ -58,12 +58,13 @@ class AggregateRootTest {
     then(sut).isNotEqualTo(new OtherAggregate(new TestId(42)));
   }
 
-  private static final class TestAggregate extends AggregateRoot<TestId, Integer, TestSnapshot> {
+  private static final class TestAggregate
+      extends AggregateRoot<TestId, Integer, TestSnapshot, TestEvent> {
     TestAggregate(final TestId id) {
       super(id);
     }
 
-    void emit(final DomainEvent<Integer> event) {
+    void emit(final TestEvent event) {
       recordEvent(event);
     }
 
@@ -73,7 +74,8 @@ class AggregateRootTest {
     }
   }
 
-  private static final class OtherAggregate extends AggregateRoot<TestId, Integer, OtherSnapshot> {
+  private static final class OtherAggregate
+      extends AggregateRoot<TestId, Integer, OtherSnapshot, TestEvent> {
     OtherAggregate(final TestId id) {
       super(id);
     }

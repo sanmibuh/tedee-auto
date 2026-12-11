@@ -302,7 +302,7 @@ class DddAutoConfigurationTest {
   record TestAggregateSnapshot(Integer id) implements EntitySnapshot<Integer> {}
 
   static final class TestAggregate
-      extends AggregateRoot<TestAggregateId, Integer, TestAggregateSnapshot> {
+      extends AggregateRoot<TestAggregateId, Integer, TestAggregateSnapshot, TestEvent> {
 
     TestAggregate() {
       super(new TestAggregateId(1));
@@ -323,7 +323,7 @@ class DddAutoConfigurationTest {
   }
 
   static final class EventPublishingAggregate
-      extends AggregateRoot<TestAggregateId, Integer, TestAggregateSnapshot> {
+      extends AggregateRoot<TestAggregateId, Integer, TestAggregateSnapshot, TestEvent> {
 
     EventPublishingAggregate() {
       super(new TestAggregateId(2));

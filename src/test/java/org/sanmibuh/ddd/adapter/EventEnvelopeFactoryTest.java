@@ -26,7 +26,8 @@ class EventEnvelopeFactoryTest {
 
   record StubSnapshot(Integer id) implements EntitySnapshot<Integer> {}
 
-  static final class StubAggregate extends AggregateRoot<StubId, Integer, StubSnapshot> {
+  static final class StubAggregate
+      extends AggregateRoot<StubId, Integer, StubSnapshot, TestDomainEvent> {
 
     StubAggregate(final StubEvent event) {
       super(new StubId(1));
