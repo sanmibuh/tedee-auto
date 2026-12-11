@@ -65,6 +65,13 @@ class DddAutoConfigurationTest {
   }
 
   @Test
+  void should_start_whenEventHandlerDependsOnCommandBus() {
+    contextRunner
+        .withUserConfiguration(CommandBusDependentEventHandlerConfiguration.class)
+        .run(context -> then(context).hasNotFailed());
+  }
+
+  @Test
   void should_returnTransactionalCommandBus_whenTransactionManagerProvided() {
     contextRunner
         .withUserConfiguration(TransactionalConfiguration.class)
@@ -235,6 +242,15 @@ class DddAutoConfigurationTest {
     @Bean
     DomainEventHandler<TestEvent> failingEventHandler() {
       return new FailingEventHandler();
+    }
+  }
+
+  @Configuration
+  static class CommandBusDependentEventHandlerConfiguration {
+
+    @Bean
+    DomainEventHandler<TestEvent> commandBusDependentEventHandler(final CommandBus commandBus) {
+      return event -> commandBus.dispatch(new TestCommand());
     }
   }
 
