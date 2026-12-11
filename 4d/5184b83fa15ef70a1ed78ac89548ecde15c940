@@ -1,0 +1,21 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramLifecycleNotifier.java
+  s_6b0018d7e917eb::t_c76b2ebdd2c7bc 3,7,10-15,19-20,25-26,31
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramMessageDispatcher.java
+  s_6b0018d7e917eb::t_6b398dd212c5a6 77-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4d5184b83fa15ef70a1ed78ac89548ecde15c940",
+  "prompts": {},
+  "sessions": {
+    "s_6b0018d7e917eb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9c0ba915ffeIknRmyuHYy6Il3",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
