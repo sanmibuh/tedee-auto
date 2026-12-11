@@ -1,5 +1,6 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -12,22 +13,28 @@ import org.springframework.context.SmartLifecycle;
 @Slf4j
 public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle {
 
+  private static final int DEFAULT_QUEUE_CAPACITY = 256;
+  private static final Duration DEFAULT_DRAIN_TIMEOUT = Duration.ofSeconds(5);
   private static final OutboundMessage POISON_PILL = _ -> {};
 
   private final TelegramGateway gateway;
-  private final BlockingQueue<OutboundMessage> queue = new LinkedBlockingQueue<>();
+  private final int queueCapacity;
+  private final Duration drainTimeout;
+  private BlockingQueue<OutboundMessage> queue;
   private @Nullable Thread worker;
+  private boolean accepting = true;
   private boolean running;
 
   public TelegramMessageDispatcher(final TelegramGateway gateway) {
-    this.gateway = gateway;
+    this(gateway, DEFAULT_QUEUE_CAPACITY, DEFAULT_DRAIN_TIMEOUT);
   }
 
   TelegramMessageDispatcher(
-      final TelegramGateway gateway,
-      final int queueCapacity,
-      final java.time.Duration drainTimeout) {
+      final TelegramGateway gateway, final int queueCapacity, final Duration drainTimeout) {
     this.gateway = gateway;
+    this.queueCapacity = queueCapacity;
+    this.drainTimeout = drainTimeout;
+    this.queue = new LinkedBlockingQueue<>();
   }
 
   @Override
@@ -44,36 +51,62 @@ public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle
   }
 
   private synchronized void enqueue(final OutboundMessage message) {
-    if (running) {
-      queue.add(message);
+    if (!accepting) {
+      return;
     }
+    if (queue.size() >= queueCapacity) {
+      log.warn("Telegram outbound message queue is full; dropping message");
+      return;
+    }
+    queue.add(message);
   }
 
   @Override
   public synchronized void start() {
+    if (running) {
+      return;
+    }
+    if (!accepting) {
+      queue = new LinkedBlockingQueue<>();
+      accepting = true;
+    }
     running = true;
-    worker = Thread.ofVirtual().start(this::processQueue);
+    final var activeQueue = queue;
+    worker = Thread.ofVirtual().start(() -> processQueue(activeQueue));
   }
 
   @Override
   public void stop() {
     final Thread currentWorker;
     synchronized (this) {
+      if (!running) {
+        return;
+      }
+      accepting = false;
       running = false;
       queue.add(POISON_PILL);
       currentWorker = worker;
       worker = null;
     }
-    joinPITEquivalent(currentWorker);
+    awaitWorkerPITEquivalent(currentWorker);
   }
 
-  private void joinPITEquivalent(final @Nullable Thread currentWorker) {
+  @Override
+  public void stop(final Runnable callback) {
+    stop();
+    callback.run();
+  }
+
+  private void awaitWorkerPITEquivalent(final @Nullable Thread currentWorker) {
     if (currentWorker == null) {
       return;
     }
     try {
-      currentWorker.join();
+      if (!currentWorker.join(drainTimeout)) {
+        currentWorker.interrupt();
+      }
     } catch (final InterruptedException _) {
+      currentWorker.interrupt();
       Thread.currentThread().interrupt();
     }
   }
@@ -88,9 +121,9 @@ public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle
     return 0;
   }
 
-  private void processQueue() {
+  private void processQueue(final BlockingQueue<OutboundMessage> activeQueue) {
     while (true) {
-      final var message = takePITEquivalent();
+      final var message = takePITEquivalent(activeQueue);
       if (message == null || message == POISON_PILL) {
         return;
       }
@@ -98,9 +131,10 @@ public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle
     }
   }
 
-  private @Nullable OutboundMessage takePITEquivalent() {
+  private @Nullable OutboundMessage takePITEquivalent(
+      final BlockingQueue<OutboundMessage> activeQueue) {
     try {
-      return queue.take();
+      return activeQueue.take();
     } catch (final InterruptedException _) {
       Thread.currentThread().interrupt();
       return null;
