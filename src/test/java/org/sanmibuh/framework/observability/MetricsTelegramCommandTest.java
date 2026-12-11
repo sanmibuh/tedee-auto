@@ -3,6 +3,7 @@ package org.sanmibuh.framework.observability;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
+import io.micrometer.core.instrument.Tags;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
@@ -10,11 +11,31 @@ import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
 
 class MetricsTelegramCommandTest {
 
+  private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
   private final MetricsTelegramCommand sut =
-      new MetricsTelegramCommand(new SimpleMeterRegistry(), localizedMessages(Locale.ENGLISH));
+      new MetricsTelegramCommand(registry, localizedMessages(Locale.ENGLISH));
 
   @Test
   void should_returnEmptySummary_whenNoIntegrationCallsAreRecorded() {
     then(sut.onCommand()).isEqualTo(new Reply("No integration calls have been recorded yet."));
+  }
+
+  @Test
+  void should_returnOperationCounters_whenIntegrationCallsSucceed() {
+    final var tags = Tags.of("integration", "tedee", "operation", "getLock");
+    registry.counter(IntegrationMetricsInterceptor.ATTEMPTS_METRIC, tags).increment(2);
+    registry.counter(IntegrationMetricsInterceptor.RETRIES_METRIC, tags);
+    registry.counter(IntegrationMetricsInterceptor.SUCCESS_METRIC, tags).increment(2);
+    registry.counter(IntegrationMetricsInterceptor.TRANSIENT_FAILURES_METRIC, tags);
+    registry.counter(IntegrationMetricsInterceptor.PERMANENT_FAILURES_METRIC, tags);
+
+    then(sut.onCommand())
+        .isEqualTo(
+            new Reply(
+                """
+                Integration metrics:
+                tedee / getLock
+                Attempts: 2, retries: 0, successes: 2, transient failures: 0, permanent failures: 0\
+                """));
   }
 }
