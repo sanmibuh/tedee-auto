@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/DeviceDisconnectionAlertManager.java
+  h_4840abb1b8d9a8 26-31,49-50,55,57-60,65,70,78
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramMessageDispatcher.java
+  h_4840abb1b8d9a8 5,42,46,49-50,54-57,60-61,63,67,74,77,150,153,157,160,163
+src/test/java/org/sanmibuh/framework/bot/telegram/DeviceDisconnectionAlertManagerTest.java
+  h_4840abb1b8d9a8 217-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "28019632e63525029b1b13c5d7e3bdbda375a9c5",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
