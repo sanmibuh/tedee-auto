@@ -1,0 +1,16 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 34-35
+src/main/java/org/sanmibuh/framework/observability/IntegrationMetricsConfiguration.java
+  h_4840abb1b8d9a8 5-6,9,14-15,29-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b8e90e2acbc2151cecaac33961b0d4bde13a9bd4",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
