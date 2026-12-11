@@ -295,7 +295,7 @@ class DddAutoConfigurationTest {
 
   record EventPublishingCommand() implements Command {}
 
-  record TestEvent() implements DomainEvent {}
+  record TestEvent(Integer aggregateId) implements DomainEvent<Integer> {}
 
   record TestAggregateId(Integer value) implements AggregateRootId<Integer> {}
 
@@ -327,7 +327,7 @@ class DddAutoConfigurationTest {
 
     EventPublishingAggregate() {
       super(new TestAggregateId(2));
-      recordEvent(new TestEvent());
+      recordEvent(new TestEvent(2));
     }
 
     @Override

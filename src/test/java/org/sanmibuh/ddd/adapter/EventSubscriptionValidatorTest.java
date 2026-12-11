@@ -4,7 +4,7 @@ import static org.assertj.core.api.BDDAssertions.thenCode;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
 import org.junit.jupiter.api.Test;
-import org.sanmibuh.ddd.domain.DomainEvent;
+import org.sanmibuh.ddd.TestDomainEvent;
 import org.sanmibuh.ddd.domain.NoSubscribersRequired;
 
 class EventSubscriptionValidatorTest {
@@ -23,8 +23,8 @@ class EventSubscriptionValidatorTest {
     thenCode(() -> sut.validate(new OptedOutEvent())).doesNotThrowAnyException();
   }
 
-  record StubEvent() implements DomainEvent {}
+  record StubEvent() implements TestDomainEvent {}
 
   @NoSubscribersRequired
-  record OptedOutEvent() implements DomainEvent {}
+  record OptedOutEvent() implements TestDomainEvent {}
 }

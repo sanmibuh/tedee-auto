@@ -12,6 +12,7 @@ import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.sanmibuh.ddd.TestDomainEvent;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.sanmibuh.ddd.domain.DomainEvent;
@@ -103,10 +104,10 @@ class InMemoryEventBusTest {
     }
   }
 
-  record StubEvent(int position) implements DomainEvent {}
+  record StubEvent(int position) implements TestDomainEvent {}
 
   @NoSubscribersRequired
-  record OptedOutEvent() implements DomainEvent {}
+  record OptedOutEvent() implements TestDomainEvent {}
 
   record StubId(Integer value) implements AggregateRootId<Integer> {}
 
@@ -114,7 +115,8 @@ class InMemoryEventBusTest {
 
   static final class StubAggregate extends AggregateRoot<StubId, Integer, StubSnapshot> {
 
-    StubAggregate(final DomainEvent... events) {
+    @SafeVarargs
+    StubAggregate(final DomainEvent<Integer>... events) {
       super(new StubId(1));
       Arrays.stream(events).forEach(this::recordEvent);
     }

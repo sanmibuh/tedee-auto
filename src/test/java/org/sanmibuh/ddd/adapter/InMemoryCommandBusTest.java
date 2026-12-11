@@ -40,7 +40,7 @@ class InMemoryCommandBusTest {
     softly.then(aggregate.getValue().id().value()).isEqualTo(42);
     softly
         .then(aggregate.getValue().domainEvents())
-        .containsExactly(new StubEvent(1), new StubEvent(2));
+        .containsExactly(new StubEvent(1, 42), new StubEvent(2, 42));
   }
 
   @Test
@@ -77,13 +77,13 @@ class InMemoryCommandBusTest {
 
   record EmptyCommand() implements Command {}
 
-  record StubEvent(int position) implements DomainEvent {}
+  record StubEvent(int position, Integer aggregateId) implements DomainEvent<Integer> {}
 
   record StubId(Integer value) implements AggregateRootId<Integer> {}
 
   static final class StubAggregate extends AggregateRoot<StubId, Integer, StubSnapshot> {
 
-    StubAggregate(final int id, final List<DomainEvent> events) {
+    StubAggregate(final int id, final List<DomainEvent<Integer>> events) {
       super(new StubId(id));
       events.forEach(this::recordEvent);
     }
@@ -100,7 +100,9 @@ class InMemoryCommandBusTest {
 
     @Override
     protected StubAggregate execute(final StubCommand command) {
-      return new StubAggregate(command.deviceId(), List.of(new StubEvent(1), new StubEvent(2)));
+      return new StubAggregate(
+          command.deviceId(),
+          List.of(new StubEvent(1, command.deviceId()), new StubEvent(2, command.deviceId())));
     }
   }
 

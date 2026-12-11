@@ -1,7 +1,6 @@
 package org.sanmibuh.ddd.domain;
 
 import static org.assertj.core.api.BDDAssertions.then;
-import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
@@ -23,8 +22,8 @@ class AggregateRootTest {
 
   @Test
   void should_exposeRecordedEvents_whenEventsAreRecordedInOrder() {
-    final var first = new TestEvent();
-    final var second = new TestEvent();
+    final var first = new TestEvent(42);
+    final var second = new TestEvent(42);
 
     sut.emit(first);
     sut.emit(second);
@@ -33,15 +32,14 @@ class AggregateRootTest {
   }
 
   @Test
-  void should_returnUnmodifiableEvents_whenExposingDomainEvents() {
-    thenThrownBy(() -> sut.domainEvents().add(new TestEvent()))
-        .isInstanceOf(UnsupportedOperationException.class);
+  void should_exposeUnmodifiableEvents_whenExposingDomainEvents() {
+    then(sut.domainEvents()).isUnmodifiable();
   }
 
   @Test
   void should_beEqualIgnoringEvents_whenSameTypeAndSameId() {
     final var other = new TestAggregate(new TestId(42));
-    other.emit(new TestEvent());
+    other.emit(new TestEvent(42));
 
     softly.then(sut).isEqualTo(other);
     softly.then(sut).hasSameHashCodeAs(other);
@@ -65,7 +63,7 @@ class AggregateRootTest {
       super(id);
     }
 
-    void emit(final DomainEvent event) {
+    void emit(final DomainEvent<Integer> event) {
       recordEvent(event);
     }
 
@@ -92,5 +90,5 @@ class AggregateRootTest {
 
   private record TestId(Integer value) implements AggregateRootId<Integer> {}
 
-  private record TestEvent() implements DomainEvent {}
+  private record TestEvent(Integer aggregateId) implements DomainEvent<Integer> {}
 }

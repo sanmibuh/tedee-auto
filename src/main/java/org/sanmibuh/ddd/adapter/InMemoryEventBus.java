@@ -21,10 +21,9 @@ public final class InMemoryEventBus implements EventBus {
     aggregate.domainEvents().forEach(this::publishEvent);
   }
 
-  @SuppressWarnings("unchecked")
-  private void publishEvent(final DomainEvent event) {
+  private void publishEvent(final DomainEvent<?> event) {
     log.info("Dispatching domain event {}", event);
-    final var handlers = resolver.handlersFor(event.getClass());
+    final var handlers = resolver.handlersFor(event);
     if (isDropped(event, handlers)) {
       log.warn(
           "No handler registered for domain event {}; the event was dropped and not delivered.",
@@ -32,12 +31,12 @@ public final class InMemoryEventBus implements EventBus {
       return;
     }
     for (final var handler : handlers) {
-      ((DomainEventHandler<DomainEvent>) handler).handle(event);
+      handler.handle(event);
     }
   }
 
   private static boolean isDropped(
-      final DomainEvent event, final List<DomainEventHandler<?>> handlers) {
+      final DomainEvent<?> event, final List<DomainEventHandler<DomainEvent<?>>> handlers) {
     return handlers.isEmpty() && !event.getClass().isAnnotationPresent(NoSubscribersRequired.class);
   }
 }

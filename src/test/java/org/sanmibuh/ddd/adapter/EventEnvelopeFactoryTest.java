@@ -3,9 +3,9 @@ package org.sanmibuh.ddd.adapter;
 import static org.assertj.core.api.BDDAssertions.then;
 
 import org.junit.jupiter.api.Test;
+import org.sanmibuh.ddd.TestDomainEvent;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
-import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.domain.EntitySnapshot;
 
 class EventEnvelopeFactoryTest {
@@ -20,7 +20,7 @@ class EventEnvelopeFactoryTest {
     then(sut.create(aggregate, event, "payload").eventType()).isEqualTo("StubAggregate.StubEvent");
   }
 
-  record StubEvent() implements DomainEvent {}
+  record StubEvent() implements TestDomainEvent {}
 
   record StubId(Integer value) implements AggregateRootId<Integer> {}
 

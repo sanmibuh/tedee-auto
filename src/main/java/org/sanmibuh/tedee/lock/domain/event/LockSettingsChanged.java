@@ -1,3 +1,3 @@
 package org.sanmibuh.tedee.lock.domain.event;
 
-public record LockSettingsChanged(int deviceId, String name) implements LockEvent {}
+public record LockSettingsChanged(Integer aggregateId, String name) implements LockEvent {}

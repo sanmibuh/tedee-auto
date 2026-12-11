@@ -1,3 +1,3 @@
 package org.sanmibuh.tedee.lock.domain.event;
 
-public record LockDisconnected(int deviceId, String name) implements LockEvent {}
+public record LockDisconnected(Integer aggregateId, String name) implements LockEvent {}

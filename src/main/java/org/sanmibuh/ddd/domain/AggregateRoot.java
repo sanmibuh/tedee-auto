@@ -7,17 +7,17 @@ import java.util.List;
 public abstract class AggregateRoot<I extends AggregateRootId<T>, T, S extends EntitySnapshot<T>>
     extends Entity<I, T, S> {
 
-  private final List<DomainEvent> domainEvents = new ArrayList<>();
+  private final List<DomainEvent<T>> domainEvents = new ArrayList<>();
 
   protected AggregateRoot(final I id) {
     super(id);
   }
 
-  protected final void recordEvent(final DomainEvent event) {
+  protected final void recordEvent(final DomainEvent<T> event) {
     domainEvents.add(event);
   }
 
-  public final List<DomainEvent> domainEvents() {
+  public final List<DomainEvent<T>> domainEvents() {
     return Collections.unmodifiableList(domainEvents);
   }
 }
