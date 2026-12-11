@@ -1,15 +1,17 @@
 package org.sanmibuh.ddd.adapter;
 
 import java.util.function.Predicate;
+import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.domain.DomainEvent;
 
+@RequiredArgsConstructor
 final class EventSubscriptionValidator {
 
-  EventSubscriptionValidator(final Predicate<Class<? extends DomainEvent>> hasSubscribers) {
-    // No-op
-  }
+  private final Predicate<Class<? extends DomainEvent>> hasSubscribers;
 
   void validate(final DomainEvent event) {
-    // No-op
+    if (!hasSubscribers.test(event.getClass())) {
+      throw new IllegalStateException("No handler registered for: " + event.getClass().getName());
+    }
   }
 }
