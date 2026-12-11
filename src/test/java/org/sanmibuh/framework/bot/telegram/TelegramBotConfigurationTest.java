@@ -29,6 +29,13 @@ class TelegramBotConfigurationTest {
   private final TelegramBotConfiguration sut = new TelegramBotConfiguration();
 
   @Test
+  void should_createTelegramMessageDispatcher_whenConfigured() {
+    final var dispatcher = sut.telegramMessageDispatcher(mock(TelegramGateway.class));
+
+    then(dispatcher).isNotNull();
+  }
+
+  @Test
   void should_createDeviceDisconnectionAlertManager_whenConfigured() {
     final var alertManager =
         sut.deviceDisconnectionAlertManager(
@@ -107,7 +114,8 @@ class TelegramBotConfigurationTest {
   void should_createTelegramLifecycleNotifier_whenConfigured() {
     final var notifier =
         sut.telegramLifecycleNotifier(
-            mock(TelegramGateway.class), localizedMessages(Locale.ENGLISH));
+            new TelegramMessageDispatcher(mock(TelegramGateway.class)),
+            localizedMessages(Locale.ENGLISH));
 
     then(notifier).isNotNull();
   }

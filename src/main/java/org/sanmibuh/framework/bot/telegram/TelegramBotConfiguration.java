@@ -85,7 +85,7 @@ public class TelegramBotConfiguration {
 
   @Bean
   TelegramLifecycleNotifier telegramLifecycleNotifier(
-      final TelegramGateway gateway, final LocalizedMessages messages) {
-    return new TelegramLifecycleNotifier(gateway, messages);
+      final TelegramMessageDispatcher dispatcher, final LocalizedMessages messages) {
+    return new TelegramLifecycleNotifier(dispatcher, messages);
   }
 }
