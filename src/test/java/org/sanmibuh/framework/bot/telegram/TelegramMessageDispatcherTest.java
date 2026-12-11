@@ -3,8 +3,10 @@ package org.sanmibuh.framework.bot.telegram;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -140,5 +142,96 @@ class TelegramMessageDispatcherTest {
     order.verify(gateway).notify("In-flight message");
     order.verify(gateway).sendMessage("Queued before stop");
     verifyNoMoreInteractions(gateway);
+  }
+
+  @Test
+  void should_deliverMessagesQueuedBeforeInitialStart_whenStartedLater() {
+    final var unstartedDispatcher = new TelegramMessageDispatcher(gateway);
+
+    unstartedDispatcher.notify("Queued before start");
+    unstartedDispatcher.start();
+    unstartedDispatcher.stop();
+
+    verify(gateway).notify("Queued before start");
+  }
+
+  @Test
+  void should_ignoreRepeatedStartAndStopCallsAndDeliverAfterRestart_whenLifecycleRepeats() {
+    sut.start();
+    sut.stop();
+    sut.stop();
+    sut.start();
+    sut.notify("Message after restart");
+    sut.stop();
+
+    softly.then(sut.isRunning()).isFalse();
+    verify(gateway).notify("Message after restart");
+  }
+
+  @Test
+  @SneakyThrows
+  void should_dropMessageAndLogWarningWithoutBlocking_whenQueueCapacityIsExceeded() {
+    final var boundedDispatcher = new TelegramMessageDispatcher(gateway, 1, Duration.ofSeconds(1));
+    boundedDispatcher.start();
+    final var firstStarted = new CountDownLatch(1);
+    final var releaseFirst = new CountDownLatch(1);
+    willAnswer(
+            _ -> {
+              firstStarted.countDown();
+              releaseFirst.await(200, TimeUnit.MILLISECONDS);
+              return null;
+            })
+        .given(gateway)
+        .notify("In-flight");
+
+    try (final var logCaptor = LogCaptor.forClass(TelegramMessageDispatcher.class)) {
+      boundedDispatcher.notify("In-flight");
+      softly.then(firstStarted.await(200, TimeUnit.MILLISECONDS)).isTrue();
+      boundedDispatcher.notify("Queued in single slot");
+      boundedDispatcher.notify("Dropped overflow");
+      releaseFirst.countDown();
+      boundedDispatcher.stop();
+
+      softly
+          .then(logCaptor.getWarnLogs())
+          .anyMatch(log -> log.contains("Telegram outbound message queue is full"));
+    }
+
+    final var order = inOrder(gateway);
+    order.verify(gateway).notify("In-flight");
+    order.verify(gateway).notify("Queued in single slot");
+    verifyNoMoreInteractions(gateway);
+  }
+
+  @Test
+  @SneakyThrows
+  void should_interruptWorkerAndInvokeCallback_whenStopExceedsDrainTimeout() {
+    final var shortTimeoutDispatcher =
+        new TelegramMessageDispatcher(gateway, 10, Duration.ofMillis(20));
+    shortTimeoutDispatcher.start();
+    final var firstStarted = new CountDownLatch(1);
+    final var neverReleased = new CountDownLatch(1);
+    final var interrupted = new CountDownLatch(1);
+    final var callbackCalled = new AtomicBoolean();
+    willAnswer(
+            _ -> {
+              firstStarted.countDown();
+              try {
+                neverReleased.await(200, TimeUnit.MILLISECONDS);
+              } catch (final InterruptedException _) {
+                interrupted.countDown();
+              }
+              return null;
+            })
+        .given(gateway)
+        .notify("Blocked message");
+
+    shortTimeoutDispatcher.notify("Blocked message");
+    softly.then(firstStarted.await(200, TimeUnit.MILLISECONDS)).isTrue();
+    shortTimeoutDispatcher.stop(() -> callbackCalled.set(true));
+
+    softly.then(interrupted.await(200, TimeUnit.MILLISECONDS)).isTrue();
+    softly.then(callbackCalled.get()).isTrue();
+    softly.then(shortTimeoutDispatcher.isRunning()).isFalse();
   }
 }

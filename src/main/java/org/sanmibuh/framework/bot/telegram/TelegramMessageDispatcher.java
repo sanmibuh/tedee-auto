@@ -3,7 +3,6 @@ package org.sanmibuh.framework.bot.telegram;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.framework.bot.telegram.TelegramGateway.InlineButton;
@@ -11,7 +10,6 @@ import org.sanmibuh.framework.notifier.Notifier;
 import org.springframework.context.SmartLifecycle;
 
 @Slf4j
-@RequiredArgsConstructor
 public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle {
 
   private static final OutboundMessage POISON_PILL = _ -> {};
@@ -20,6 +18,17 @@ public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle
   private final BlockingQueue<OutboundMessage> queue = new LinkedBlockingQueue<>();
   private @Nullable Thread worker;
   private boolean running;
+
+  public TelegramMessageDispatcher(final TelegramGateway gateway) {
+    this.gateway = gateway;
+  }
+
+  TelegramMessageDispatcher(
+      final TelegramGateway gateway,
+      final int queueCapacity,
+      final java.time.Duration drainTimeout) {
+    this.gateway = gateway;
+  }
 
   @Override
   public void notify(final String message) {
