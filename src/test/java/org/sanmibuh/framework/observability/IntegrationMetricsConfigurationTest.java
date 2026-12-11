@@ -3,8 +3,10 @@ package org.sanmibuh.framework.observability;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.sanmibuh.framework.observability.IntegrationMetricsAssert.thenIntegrationMetrics;
+import static org.sanmibuh.tedee.NotificationTestSupport.localizedMessages;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.assertj.core.api.BDDSoftAssertions;
@@ -14,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.sanmibuh.ddd.domain.IntegrationException;
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
+import org.sanmibuh.framework.bot.telegram.TelegramBotOutcome.Reply;
+import org.sanmibuh.framework.i18n.LocalizedMessages;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.resilience.annotation.EnableResilientMethods;
@@ -29,6 +33,14 @@ class IntegrationMetricsConfigurationTest {
           .withUserConfiguration(IntegrationMetricsConfiguration.class, TestConfiguration.class);
 
   @InjectSoftAssertions private BDDSoftAssertions softly;
+
+  @Test
+  void should_createMetricsCommand_whenLocalizedMessagesAreAvailable() {
+    sut.withBean(LocalizedMessages.class, () -> localizedMessages(Locale.ENGLISH))
+        .run(context ->
+            then(context.getBean(MetricsTelegramCommand.class).onCommand())
+                .isEqualTo(new Reply("No integration calls have been recorded yet.")));
+  }
 
   @Test
   void should_recordAttemptAndSuccess_whenMonitoredOperationSucceeds() {
