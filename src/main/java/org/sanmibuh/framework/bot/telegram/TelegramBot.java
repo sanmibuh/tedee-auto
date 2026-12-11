@@ -26,27 +26,14 @@ public final class TelegramBot {
   private static final String COMMAND_PREFIX = "/";
 
   private final TelegramGateway gateway;
+  private final TelegramMessageDispatcher dispatcher;
   private final TelegramProperties properties;
   private final CommandBus commandBus;
+  private final LocalizedMessages messages;
   private final List<TelegramCommand> commands;
   private final List<TelegramWizard> wizards;
 
   private @Nullable AwaitInput pendingInput;
-
-  public TelegramBot(
-      final TelegramGateway gateway,
-      final TelegramMessageDispatcher dispatcher,
-      final TelegramProperties properties,
-      final CommandBus commandBus,
-      final LocalizedMessages messages,
-      final List<TelegramCommand> commands,
-      final List<TelegramWizard> wizards) {
-    this.gateway = gateway;
-    this.properties = properties;
-    this.commandBus = commandBus;
-    this.commands = commands;
-    this.wizards = wizards;
-  }
 
   public void handle(final TelegramUpdate update) {
     if (!isAuthorized(update.chatId())) {
@@ -57,8 +44,8 @@ public final class TelegramBot {
         case TextUpdate message -> handleMessage(message.text());
         case CallbackUpdate callback -> handleCallback(callback);
       }
-    } catch (final DomainException _) {
-      // No-op
+    } catch (final DomainException exception) {
+      dispatcher.sendMessage(messages.get(exception));
     }
   }
 
@@ -87,7 +74,8 @@ public final class TelegramBot {
     if (awaiting != null) {
       clearPendingInput();
       final var trimmed = text.trim();
-      executeCommand(awaiting.commandBuilder().apply(trimmed));
+      executeCommand(
+          awaiting.commandBuilder().apply(trimmed), awaiting.confirmationText().apply(trimmed));
     }
   }
 
@@ -119,14 +107,19 @@ public final class TelegramBot {
 
   private void processOutcome(final TelegramBotOutcome outcome) {
     switch (outcome) {
-      case Reply _ -> {}
-      case Menu _ -> {}
-      case Execute(final var command, _) -> executeCommand(command);
-      case AwaitInput awaiting -> pendingInput = awaiting;
+      case Reply(final var text) -> dispatcher.sendMessage(text);
+      case Menu(final var text, final var keyboard) -> dispatcher.sendMessage(text, keyboard);
+      case Execute(final var command, final var confirmationText) ->
+          executeCommand(command, confirmationText);
+      case AwaitInput awaiting -> {
+        pendingInput = awaiting;
+        dispatcher.sendMessage(awaiting.promptText());
+      }
     }
   }
 
-  private void executeCommand(final Command command) {
+  private void executeCommand(final Command command, final String confirmationText) {
     commandBus.dispatch(command);
+    dispatcher.sendMessage(confirmationText);
   }
 }
