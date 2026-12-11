@@ -19,6 +19,13 @@ class CommandHandlerTest {
     then(events).containsExactly(new StubEvent());
   }
 
+  @Test
+  void should_returnAggregate_whenCommandIsHandled() {
+    final var sut = new StubCommandHandler();
+
+    then(sut.handle(new StubCommand())).isInstanceOf(StubAggregate.class);
+  }
+
   record StubCommand() implements Command {}
 
   record StubEvent() implements DomainEvent {}
