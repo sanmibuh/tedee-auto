@@ -1,6 +1,7 @@
 package org.sanmibuh.tedee;
 
 import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willReturn;
@@ -59,7 +60,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       "sanmibuh.telegram.bot-token=bot-token",
       "sanmibuh.telegram.chat-id=chat-id",
       "sanmibuh.telegram.admin-chat-id=admin-chat-id",
-      "sanmibuh.bot.telegram.retry.max-retries=0"
+      "sanmibuh.bot.telegram.retry.max-retries=0",
+      "sanmibuh.notification.telegram.retry.max-retries=0"
     })
 @ExtendWith(SoftAssertionsExtension.class)
 class TedeeAutomationApplicationTest {
@@ -236,6 +238,48 @@ class TedeeAutomationApplicationTest {
             """
             "telegram"\
             """);
+  }
+
+  @Test
+  void should_exposeIntegrationMetricsThroughActuator_whenIntegrationsAreInvoked() {
+    thenThrownBy(() -> notifier.notify("Lock closed"))
+        .isInstanceOf(TelegramTemporarilyUnavailableException.class);
+
+    final var metricsList = get("/actuator/metrics");
+    final var telegramAttempts =
+        get(
+            "/actuator/metrics/sanmibuh.integration.attempts?tag=integration:telegram&tag=operation:notify");
+
+    softly.then(metricsList.statusCode()).isEqualTo(200);
+    softly
+        .then(metricsList.body())
+        .contains(
+            "sanmibuh.integration.attempts",
+            "sanmibuh.integration.retries",
+            "sanmibuh.integration.success",
+            "sanmibuh.integration.failures.transient",
+            "sanmibuh.integration.failures.permanent");
+    softly.then(telegramAttempts.statusCode()).isEqualTo(200);
+    softly
+        .then(telegramAttempts.body())
+        .contains(
+            """
+            "name":"sanmibuh.integration.attempts"\
+            """);
+  }
+
+  @Test
+  void should_notExposeHttpClientMetricsWithBotToken_whenTelegramIsInvoked() {
+    thenThrownBy(() -> notifier.notify("Lock closed"))
+        .isInstanceOf(TelegramTemporarilyUnavailableException.class);
+
+    final var httpClientMetrics = get("/actuator/metrics/http.client.requests");
+
+    softly.then(httpClientMetrics.statusCode()).isEqualTo(200);
+    softly
+        .then(httpClientMetrics.body())
+        .contains("/bot{botToken}/sendMessage")
+        .doesNotContain("bot-token");
   }
 
   @SneakyThrows

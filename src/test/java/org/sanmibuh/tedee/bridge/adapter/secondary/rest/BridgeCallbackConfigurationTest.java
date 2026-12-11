@@ -1,9 +1,10 @@
 package org.sanmibuh.tedee.bridge.adapter.secondary.rest;
 
-import static org.assertj.core.api.BDDAssertions.then;
+import static org.sanmibuh.framework.observability.IntegrationMetricsAssert.thenIntegrationMetrics;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
@@ -14,7 +15,12 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.SneakyThrows;
+import org.assertj.core.api.BDDSoftAssertions;
+import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
+import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.sanmibuh.framework.observability.IntegrationMetricsConfiguration;
 import org.sanmibuh.framework.resilience.RetryProperties;
 import org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration;
 import org.sanmibuh.tedee.rest.TedeeProperties;
@@ -24,14 +30,18 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 
+@ExtendWith(SoftAssertionsExtension.class)
 class BridgeCallbackConfigurationTest {
 
-  private final ApplicationContextRunner runner =
+  private final ApplicationContextRunner sut =
       new ApplicationContextRunner()
           .withUserConfiguration(
               TedeeInfrastructureConfiguration.class,
               BridgeCallbackConfiguration.class,
+              IntegrationMetricsConfiguration.class,
               TestConfiguration.class);
+
+  @InjectSoftAssertions private BDDSoftAssertions softly;
 
   private static void respond(final HttpExchange exchange, final int request) throws IOException {
     final var response =
@@ -70,8 +80,7 @@ class BridgeCallbackConfigurationTest {
             "callback-secret",
             new RetryProperties(2, 500L, 2.0, 5000L));
     try {
-      runner
-          .withPropertyValues(
+      sut.withPropertyValues(
               "sanmibuh.rest.tedee.base-url=" + properties.baseUrl(),
               "sanmibuh.rest.tedee.api-key=" + properties.apiKey(),
               "sanmibuh.rest.tedee.callback-secret=" + properties.callbackSecret(),
@@ -84,10 +93,24 @@ class BridgeCallbackConfigurationTest {
             context
                 .getBean(CallbackCommandApi.class)
                 .createCallback(new com.tedee.bridge.client.model.CallbackDetailsNoId());
+
+            final var meterRegistry = context.getBean(MeterRegistry.class);
+            thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "getCallbacks")
+                .hasAttempts(1)
+                .hasRetries(0)
+                .hasSuccesses(1)
+                .hasTransientFailures(0)
+                .hasPermanentFailures(0);
+            thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, "createCallback")
+                .hasAttempts(1)
+                .hasRetries(0)
+                .hasSuccesses(1)
+                .hasTransientFailures(0)
+                .hasPermanentFailures(0);
           });
 
-      then(requests.get()).isEqualTo(2);
-      then(sourcePorts).hasSize(2);
+      softly.then(requests.get()).isEqualTo(2);
+      softly.then(sourcePorts).hasSize(2);
     } finally {
       server.stop(0);
     }

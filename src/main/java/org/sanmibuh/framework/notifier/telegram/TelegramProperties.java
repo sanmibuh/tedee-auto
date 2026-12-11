@@ -10,4 +10,7 @@ public record TelegramProperties(
     @NotBlank String baseUrl,
     @NotBlank String botToken,
     @NotBlank String chatId,
-    @NotBlank String adminChatId) {}
+    @NotBlank String adminChatId) {
+
+  public static final String INTEGRATION = "telegram";
+}

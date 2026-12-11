@@ -1,6 +1,7 @@
 package org.sanmibuh.tedee.bridge.adapter.secondary.rest;
 
 import static org.mockito.BDDMockito.given;
+import static org.sanmibuh.framework.observability.IntegrationMetricsAssert.thenIntegrationMetrics;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -9,21 +10,25 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.stream.Stream;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.sanmibuh.framework.observability.IntegrationMetricsConfiguration;
 import org.sanmibuh.tedee.bridge.domain.exception.BridgeOperationFailedException;
 import org.sanmibuh.tedee.bridge.domain.exception.BridgeTemporarilyUnavailableException;
 import org.sanmibuh.tedee.rest.TedeeInfrastructureConfiguration;
+import org.sanmibuh.tedee.rest.TedeeProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.health.contributor.Status;
 import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
@@ -37,7 +42,11 @@ import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 
 @RestClientTest
-@Import({TedeeBridgeHealthConfiguration.class, TedeeInfrastructureConfiguration.class})
+@Import({
+  TedeeBridgeHealthConfiguration.class,
+  TedeeInfrastructureConfiguration.class,
+  IntegrationMetricsConfiguration.class
+})
 @TestPropertySource(
     properties = {
       "sanmibuh.rest.tedee.base-url=" + TedeeBridgeHealthIndicatorTest.BASE_URL,
@@ -59,14 +68,22 @@ class TedeeBridgeHealthIndicatorTest {
   private static final String EXPECTED_API_TOKEN =
       "e59d9763edc6e59f2faccf9a769e5cf170d68439c3fd67afae5e3e72d0463a711691058833000";
   private static final String BRIDGE_URL = BASE_URL + "/bridge";
+  private static final String GET_DETAILS = "getDetails";
 
   @Autowired private TedeeBridgeHealthIndicator sut;
 
   @Autowired private MockRestServiceServer server;
 
+  @Autowired private MeterRegistry meterRegistry;
+
   @MockitoBean private Clock clock;
 
   @InjectSoftAssertions private BDDSoftAssertions softly;
+
+  @BeforeEach
+  void clearMetrics() {
+    meterRegistry.clear();
+  }
 
   @Test
   void should_reportUpWithBridgeDetails_whenBridgeIsConnected() {
@@ -91,6 +108,12 @@ class TedeeBridgeHealthIndicatorTest {
     softly.then(health.getStatus()).isEqualTo(Status.UP);
     softly.then(health.getDetails()).containsEntry("name", "Bridge-8C14");
     softly.then(health.getDetails()).containsEntry("connected", true);
+    thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, GET_DETAILS)
+        .hasAttempts(1)
+        .hasRetries(0)
+        .hasSuccesses(1)
+        .hasTransientFailures(0)
+        .hasPermanentFailures(0);
   }
 
   @ParameterizedTest
@@ -199,6 +222,12 @@ class TedeeBridgeHealthIndicatorTest {
         .then(health.getDetails().get("error"))
         .asString()
         .contains(BridgeTemporarilyUnavailableException.class.getName());
+    thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, GET_DETAILS)
+        .hasAttempts(EXPECTED_ATTEMPTS)
+        .hasRetries(MAX_RETRIES)
+        .hasSuccesses(0)
+        .hasTransientFailures(EXPECTED_ATTEMPTS)
+        .hasPermanentFailures(0);
   }
 
   @Test
@@ -216,6 +245,12 @@ class TedeeBridgeHealthIndicatorTest {
         .then(health.getDetails().get("error"))
         .asString()
         .contains(BridgeTemporarilyUnavailableException.class.getName());
+    thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, GET_DETAILS)
+        .hasAttempts(EXPECTED_ATTEMPTS)
+        .hasRetries(MAX_RETRIES)
+        .hasSuccesses(0)
+        .hasTransientFailures(EXPECTED_ATTEMPTS)
+        .hasPermanentFailures(0);
   }
 
   @Test
@@ -242,6 +277,12 @@ class TedeeBridgeHealthIndicatorTest {
     server.verify();
     softly.then(health.getStatus()).isEqualTo(Status.UP);
     softly.then(health.getDetails()).containsEntry("connected", true);
+    thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, GET_DETAILS)
+        .hasAttempts(2)
+        .hasRetries(1)
+        .hasSuccesses(1)
+        .hasTransientFailures(1)
+        .hasPermanentFailures(0);
   }
 
   @ParameterizedTest
@@ -261,6 +302,12 @@ class TedeeBridgeHealthIndicatorTest {
         .then(health.getDetails().get("error"))
         .asString()
         .contains(BridgeOperationFailedException.class.getName());
+    thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, GET_DETAILS)
+        .hasAttempts(1)
+        .hasRetries(0)
+        .hasSuccesses(0)
+        .hasTransientFailures(0)
+        .hasPermanentFailures(1);
   }
 
   @Test
@@ -278,5 +325,11 @@ class TedeeBridgeHealthIndicatorTest {
         .then(health.getDetails().get("error"))
         .asString()
         .contains(BridgeOperationFailedException.class.getName());
+    thenIntegrationMetrics(meterRegistry, TedeeProperties.INTEGRATION, GET_DETAILS)
+        .hasAttempts(1)
+        .hasRetries(0)
+        .hasSuccesses(0)
+        .hasTransientFailures(0)
+        .hasPermanentFailures(1);
   }
 }

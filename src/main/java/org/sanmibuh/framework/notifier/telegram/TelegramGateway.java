@@ -2,8 +2,10 @@ package org.sanmibuh.framework.notifier.telegram;
 
 import org.sanmibuh.ddd.domain.TransientIntegrationException;
 import org.sanmibuh.framework.notifier.Notifier;
+import org.sanmibuh.framework.observability.MonitoredIntegration;
 import org.springframework.resilience.annotation.Retryable;
 
+@MonitoredIntegration(TelegramProperties.INTEGRATION)
 interface TelegramGateway extends Notifier {
 
   @Override

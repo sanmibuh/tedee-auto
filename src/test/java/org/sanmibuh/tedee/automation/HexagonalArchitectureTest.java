@@ -33,6 +33,7 @@ import org.sanmibuh.ddd.port.CommandHandler;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.sanmibuh.ddd.port.Query;
 import org.sanmibuh.ddd.port.QueryHandler;
+import org.sanmibuh.framework.observability.MonitoredIntegration;
 import org.sanmibuh.framework.persistence.RepositoryTest;
 import org.springframework.dao.OptimisticLockingFailureException;
 
@@ -252,6 +253,25 @@ class HexagonalArchitectureTest {
           .areDeclaredInClassesThat(belongToRepositoryTest())
           .should(assertSqlCountOrExpectOptimisticLockFailure());
 
+  @ArchTest
+  static final ArchRule
+      should_haveUniqueMethodNamesPerIntegration_whenAnnotatedWithMonitoredIntegration =
+          classes()
+              .that(resideInProductionCode())
+              .and()
+              .areAnnotatedWith(MonitoredIntegration.class)
+              .should(haveUniqueMethodNamesPerIntegration());
+
+  @ArchTest
+  static final ArchRule should_forbidTedeeDependencies_whenInDddOrFrameworkPackage =
+      noClasses()
+          .that(resideInProductionCode())
+          .and()
+          .resideInAnyPackage("org.sanmibuh.ddd..", "org.sanmibuh.framework..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("org.sanmibuh.tedee..");
+
   private static final Set<String> ALLOWED_SCALAR_PACKAGES = Set.of("java.time", "java.math");
   private static final Set<String> ALLOWED_SCALAR_TYPES =
       Set.of(
@@ -266,6 +286,45 @@ class HexagonalArchitectureTest {
           "java.lang.Character",
           "java.net.URI",
           "java.util.UUID");
+
+  private static ArchCondition<JavaClass> haveUniqueMethodNamesPerIntegration() {
+    return new ArchCondition<>("have unique method names per monitored integration") {
+      private java.util.Collection<JavaClass> monitoredTypes = java.util.List.of();
+
+      @Override
+      public void init(final java.util.Collection<JavaClass> allObjectsToTest) {
+        monitoredTypes = allObjectsToTest;
+      }
+
+      @Override
+      public void check(final JavaClass javaClass, final ConditionEvents events) {
+        final var integration = javaClass.getAnnotationOfType(MonitoredIntegration.class).value();
+        final var methodNames =
+            javaClass.getMethods().stream()
+                .map(com.tngtech.archunit.core.domain.JavaMember::getName)
+                .collect(java.util.stream.Collectors.toSet());
+        monitoredTypes.stream()
+            .filter(other -> !other.equals(javaClass))
+            .filter(other ->
+                other.getAnnotationOfType(MonitoredIntegration.class).value().equals(integration))
+            .forEach(other ->
+                other.getMethods().stream()
+                    .map(com.tngtech.archunit.core.domain.JavaMember::getName)
+                    .filter(methodNames::contains)
+                    .distinct()
+                    .forEach(collidingName ->
+                        events.add(
+                            SimpleConditionEvent.violated(
+                                javaClass,
+                                "%s and %s both declare operation '%s' for integration '%s'"
+                                    .formatted(
+                                        javaClass.getName(),
+                                        other.getName(),
+                                        collidingName,
+                                        integration)))));
+      }
+    };
+  }
 
   private static ArchCondition<JavaClass> beProjectionOrMatchingProjectionRepository() {
     return new ArchCondition<>(

@@ -25,11 +25,14 @@ Work in the **smallest possible steps**. Each mini-step must be **independently 
 3. Run the test suite and confirm the new test **fails at runtime** (and only that test).
 4. Show the failure output to the developer.
 5. Run `make format` to auto-format the code.
-6. **STOP.** Suggest a commit message and wait:
+6. **STOP.** Suggest a commit message in a fenced `text` code block and wait:
 
-   > **Suggested commit:** `test: <describe the behavior being tested>`
-   >
-   > Please review the test and stubs, commit them, and tell me to continue.
+   **Suggested commit:**
+   ```text
+   test: <describe the behavior being tested>
+   ```
+
+   Please review the test and stubs, commit them, and tell me to continue.
 
 ---
 
@@ -41,11 +44,14 @@ Work in the **smallest possible steps**. Each mini-step must be **independently 
 2. **Always run `./mvnw spotless:apply` before running the tests.** Never try to apply formatting rules manually from the XML config — the linter is the source of truth.
 3. Run the full test suite and confirm **all tests pass**.
 4. Run `make format` to auto-format the code.
-5. **STOP.** Suggest a commit message and wait:
+5. **STOP.** Suggest a commit message in a fenced `text` code block and wait:
 
-   > **Suggested commit:** `feat: <describe the behavior implemented>`
-   >
-   > Please review the implementation, commit it, and tell me to continue.
+   **Suggested commit:**
+   ```text
+   feat: <describe the behavior implemented>
+   ```
+
+   Please review the implementation, commit it, and tell me to continue.
 
 ---
 
@@ -63,11 +69,32 @@ Steps:
 3. Apply the refactor. **All tests must stay green.**
 4. Run the full test suite and confirm nothing broke.
 5. Run `make format` to auto-format the code.
-6. **STOP.** Suggest a commit message and wait:
+6. **STOP.** Suggest a commit message in a fenced `text` code block and wait:
 
-   > **Suggested commit:** `refactor: <describe what was cleaned up>`
-   >
-   > Please review the refactor, commit it, and tell me to continue.
+   **Suggested commit:**
+   ```text
+   refactor: <describe what was cleaned up>
+   ```
+
+   Please review the refactor, commit it, and tell me to continue.
+
+---
+
+### 🧠 RETROSPECTIVE — Continuous improvement after completion
+
+Trigger this phase once **all** RED → GREEN → REFACTOR steps for the task are committed and `./mvnw verify` + `make pitest` pass:
+
+1. Explicitly announce to the developer that the implementation of the task/issue is complete.
+2. Review all developer feedback, corrections, and design refinements from the session to determine whether any project rules (`AGENTS.md`), skills (`.opencode/skills/**`), or ArchUnit tests should be added or refined so the lesson is preserved permanently.
+3. If no rule updates are needed, state that briefly and finish.
+4. If updates are needed, apply them as a clean, separate change, run `make format` (and `./mvnw test` if tests changed), and **STOP** with a suggested commit message:
+
+   **Suggested commit:**
+   ```text
+   chore(agents): <describe the guideline or skill improvement>
+   ```
+
+   Waiting for your review and commit.
 
 ---
 
