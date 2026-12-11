@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.function.BooleanSupplier;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.framework.bot.telegram.TelegramGateway.InlineButton;
@@ -46,8 +47,25 @@ public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle
     var _ = enqueue(telegram -> telegram.sendMessage(text), TelegramMessageDispatcher::noOp);
   }
 
-  public boolean sendMessage(final String text, final Runnable onDeliveryFailure) {
-    return enqueue(telegram -> telegram.sendMessage(text), onDeliveryFailure);
+  boolean sendMessage(
+      final String text, final Runnable onDeliverySuccess, final Runnable onDeliveryFailure) {
+    return enqueue(
+        telegram -> {
+          telegram.sendMessage(text);
+          onDeliverySuccess.run();
+        },
+        onDeliveryFailure);
+  }
+
+  void sendMessageIf(final String text, final BooleanSupplier condition) {
+    var _ =
+        enqueue(
+            telegram -> {
+              if (condition.getAsBoolean()) {
+                telegram.sendMessage(text);
+              }
+            },
+            TelegramMessageDispatcher::noOp);
   }
 
   public void sendMessage(final String text, final List<List<InlineButton>> inlineKeyboard) {

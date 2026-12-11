@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.sanmibuh.ddd.domain.AggregateRootId;
@@ -54,8 +55,9 @@ public final class DeviceDisconnectionAlertManager {
 
   private @Nullable OutageState escalate(
       final AggregateRootId<?> deviceId, final Object token, final String message) {
-    final var alerted = new OutageState.Alerted(token);
-    return dispatcher.sendMessage(message, () -> outages.remove(deviceId, alerted))
+    final var alerted = new OutageState.Alerted(token, new AtomicBoolean());
+    return dispatcher.sendMessage(
+            message, () -> alerted.delivered().set(true), () -> outages.remove(deviceId, alerted))
         ? alerted
         : null;
   }
@@ -72,11 +74,11 @@ public final class DeviceDisconnectionAlertManager {
       }
     }
 
-    record Alerted(Object token) implements OutageState {
+    record Alerted(Object token, AtomicBoolean delivered) implements OutageState {
 
       @Override
       public void onConnected(final TelegramMessageDispatcher dispatcher, final String message) {
-        dispatcher.sendMessage(message);
+        dispatcher.sendMessageIf(message, delivered::get);
       }
     }
   }
