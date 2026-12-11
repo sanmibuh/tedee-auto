@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/framework/observability/MetricsTelegramCommandTest.java
+  s_00926d9e7e2cde::t_947dfb32c0e5b3 9,19-20,22-25,28-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e32056eed62d3acb0186b441920ca33735dfcdae",
+  "prompts": {},
+  "sessions": {
+    "s_00926d9e7e2cde": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9b579804ffeywBQeMHYhkxYi3",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
