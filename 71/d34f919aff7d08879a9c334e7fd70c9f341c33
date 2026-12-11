@@ -1,0 +1,21 @@
+src/main/java/org/sanmibuh/ddd/adapter/EventEnvelopeFactory.java
+  s_a92aa442662bbb::t_e2e8c71274a4e4 7-8
+src/test/java/org/sanmibuh/ddd/adapter/EventEnvelopeFactoryTest.java
+  s_a92aa442662bbb::t_7b0005e2c390cb 6,14-15,18,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "71d34f919aff7d08879a9c334e7fd70c9f341c33",
+  "prompts": {},
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "inditex/KAIA/deepseek-v4.1-flash_high"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
