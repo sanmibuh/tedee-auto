@@ -1,0 +1,25 @@
+src/main/java/org/sanmibuh/framework/bot/telegram/TelegramBot.java
+  s_6b0018d7e917eb::t_2e46049ed7f892 16-18,28
+src/main/java/org/sanmibuh/tedee/lock/adapter/primary/bot/ScheduleTelegramWizard.java
+  s_6b0018d7e917eb::t_4fab9d169490df 19
+src/test/java/org/sanmibuh/framework/bot/telegram/TelegramBotTest.java
+  s_6b0018d7e917eb::t_520d87154af498 28-30,43
+src/test/java/org/sanmibuh/tedee/lock/adapter/primary/bot/ScheduleTelegramWizardTest.java
+  s_6b0018d7e917eb::t_891f7eb0da80c0 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "cf3bcdb09994aa83c023a3a2e1d9d5632ff0521b",
+  "prompts": {},
+  "sessions": {
+    "s_6b0018d7e917eb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9c0ba915ffeIknRmyuHYy6Il3",
+        "model": "gemini-4-argon"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
