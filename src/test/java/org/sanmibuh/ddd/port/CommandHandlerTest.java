@@ -14,7 +14,7 @@ class CommandHandlerTest {
   void should_returnRecordedEvents_whenHandleIsCalled() {
     final var sut = new StubCommandHandler();
 
-    final var events = sut.handle(new StubCommand());
+    final var events = sut.handle(new StubCommand()).domainEvents();
 
     then(events).containsExactly(new StubEvent());
   }

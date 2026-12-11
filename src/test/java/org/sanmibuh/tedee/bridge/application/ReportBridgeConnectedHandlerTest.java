@@ -11,7 +11,7 @@ class ReportBridgeConnectedHandlerTest {
 
   @Test
   void should_recordBridgeConnected_whenReportingConnectedBridge() {
-    final var events = sut.handle(new ReportBridgeConnectedCommand());
+    final var events = sut.handle(new ReportBridgeConnectedCommand()).domainEvents();
 
     then(events).containsExactly(new BridgeConnected());
   }
