@@ -59,6 +59,7 @@ final class MetricsTelegramCommand implements TelegramCommand {
   }
 
   private long count(final String name, final Counter attempts) {
-    return (long) registry.get(name).tags(attempts.getId().getTags()).counter().count();
+    final var counter = registry.find(name).tags(attempts.getId().getTags()).counter();
+    return counter == null ? 0 : (long) counter.count();
   }
 }
