@@ -54,8 +54,8 @@ class DddAutoConfigurationTest {
   }
 
   @Test
-  void should_returnEventBus_whenDomainEventHandlersProvided() {
-    then(sut.eventBus(List.of())).isInstanceOf(InMemoryEventBus.class);
+  void should_returnEventBus_whenBeanFactoryProvided() {
+    then(sut.eventBus(new DefaultListableBeanFactory())).isInstanceOf(InMemoryEventBus.class);
   }
 
   @Test

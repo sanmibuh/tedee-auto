@@ -1,11 +1,11 @@
 package org.sanmibuh.ddd.adapter;
 
 import java.util.List;
-import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.sanmibuh.ddd.port.EventBus;
 import org.sanmibuh.ddd.port.QueryBus;
 import org.sanmibuh.ddd.port.QueryHandler;
 import org.springframework.beans.factory.BeanFactory;
+import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -39,8 +39,8 @@ public class DddAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean(EventBus.class)
-  public InMemoryEventBus eventBus(final List<DomainEventHandler<?>> handlers) {
-    return new InMemoryEventBus(handlers);
+  public InMemoryEventBus eventBus(final ListableBeanFactory beanFactory) {
+    return new InMemoryEventBus(new EventSubscriberResolver(beanFactory));
   }
 
   @Bean
