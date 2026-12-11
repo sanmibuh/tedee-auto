@@ -1,0 +1,44 @@
+src/main/java/org/sanmibuh/ddd/domain/DomainContext.java
+  h_4840abb1b8d9a8 1-5
+src/main/java/org/sanmibuh/ddd/adapter/SystemActorProvider.java
+  h_4840abb1b8d9a8 1-13
+src/main/java/org/sanmibuh/ddd/adapter/DddAutoConfiguration.java
+  h_4840abb1b8d9a8 3,5,42-53
+pom.xml
+  h_4840abb1b8d9a8 26,85-91
+src/test/java/org/sanmibuh/ddd/adapter/DddAutoConfigurationTest.java
+  s_a92aa442662bbb::t_ec7af0b6f66d83 7-9,18,63-84
+src/test/java/org/sanmibuh/ddd/adapter/UuidV7IdGeneratorTest.java
+  h_4840abb1b8d9a8 1-20
+src/main/java/org/sanmibuh/ddd/domain/IdGenerator.java
+  h_4840abb1b8d9a8 1-8
+src/main/java/org/sanmibuh/tedee/scheduling/SchedulingConfiguration.java
+  h_4840abb1b8d9a8 8
+src/main/java/org/sanmibuh/ddd/domain/ActorProvider.java
+  h_4840abb1b8d9a8 1-6
+src/main/java/org/sanmibuh/ddd/adapter/UuidV7IdGenerator.java
+  h_4840abb1b8d9a8 1-13
+src/test/java/org/sanmibuh/ddd/adapter/SystemActorProviderTest.java
+  h_4840abb1b8d9a8 1,7,9,12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "19cece638b86fac939387a15584cc087ee067b4f",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  },
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "inditex/KAIA/deepseek-v4.1-flash_high"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
