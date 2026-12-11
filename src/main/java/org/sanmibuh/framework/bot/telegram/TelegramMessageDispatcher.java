@@ -81,17 +81,20 @@ public final class TelegramMessageDispatcher implements Notifier, SmartLifecycle
 
   private void processQueue() {
     while (true) {
-      final OutboundMessage message;
-      try {
-        message = queue.take();
-      } catch (final InterruptedException _) {
-        Thread.currentThread().interrupt();
-        return;
-      }
-      if (message == POISON_PILL) {
+      final var message = takePITEquivalent();
+      if (message == null || message == POISON_PILL) {
         return;
       }
       deliver(message);
+    }
+  }
+
+  private @Nullable OutboundMessage takePITEquivalent() {
+    try {
+      return queue.take();
+    } catch (final InterruptedException _) {
+      Thread.currentThread().interrupt();
+      return null;
     }
   }
 

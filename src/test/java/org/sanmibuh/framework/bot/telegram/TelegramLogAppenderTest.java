@@ -1,7 +1,9 @@
 package org.sanmibuh.framework.bot.telegram;
 
+import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -14,6 +16,9 @@ import ch.qos.logback.classic.spi.LoggingEvent;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import lombok.SneakyThrows;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
@@ -216,13 +221,23 @@ class TelegramLogAppenderTest {
     }
 
     @Test
+    @SneakyThrows
     void should_notReEnqueueDeliveryFailureAndSendSubsequentEvent_whenGatewayFailsDuringSend() {
+      final var secondDelivered = new CountDownLatch(1);
       willThrow(new RuntimeException("Telegram unreachable"))
           .given(gateway)
           .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - First warning");
+      willAnswer(
+              _ -> {
+                secondDelivered.countDown();
+                return null;
+              })
+          .given(gateway)
+          .sendMessage("[WARN] org.sanmibuh.tedee.SampleLogger - Second warning");
 
       LOGGER.warn("First warning");
       LOGGER.warn("Second warning");
+      then(secondDelivered.await(200, TimeUnit.MILLISECONDS)).isTrue();
       sut.stop();
       dispatcher.stop();
 

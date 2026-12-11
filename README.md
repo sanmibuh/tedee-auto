@@ -170,17 +170,13 @@ All properties can be set in `config/application.yml` or overridden through envi
 | `sanmibuh.timezone` | `SANMIBUH_TIMEZONE` | `UTC` | Timezone ID used to evaluate lock and summary cron expressions and format log timestamps while keeping the JVM in UTC. |
 | `spring.datasource.url` | `DB_PATH` (or `SPRING_DATASOURCE_URL`) | `jdbc:h2:file:/home/nonroot/data/tedee` | H2 file database JDBC URL. `DB_PATH` overrides the file path without the `.mv.db` suffix (default `/home/nonroot/data/tedee`). |
 | `sanmibuh.telegram.base-url` | `TELEGRAM_BASE_URL` | `https://api.telegram.org` | Telegram Bot API base URL. |
+| `sanmibuh.telegram.retry.max-retries` | `SANMIBUH_TELEGRAM_RETRY_MAXRETRIES` | `2` | Maximum retry attempts after an initial transient Telegram Bot API failure. |
+| `sanmibuh.telegram.retry.initial-interval` | `SANMIBUH_TELEGRAM_RETRY_INITIALINTERVAL` | `500` | Initial backoff interval in milliseconds for Telegram Bot API retries. |
+| `sanmibuh.telegram.retry.multiplier` | `SANMIBUH_TELEGRAM_RETRY_MULTIPLIER` | `2.0` | Exponential backoff multiplier (`>= 1.0`) for Telegram Bot API retries. |
+| `sanmibuh.telegram.retry.max-interval` | `SANMIBUH_TELEGRAM_RETRY_MAXINTERVAL` | `5000` | Maximum backoff interval in milliseconds for Telegram Bot API retries. |
 | `sanmibuh.bot.telegram.poll-delay` | `TELEGRAM_POLL_DELAY` | `2000` | Delay in milliseconds between Telegram `getUpdates` long-polling cycles. |
-| `sanmibuh.bot.telegram.retry.max-retries` | `SANMIBUH_BOT_TELEGRAM_RETRY_MAXRETRIES` | `2` | Maximum retry attempts after an initial transient Telegram Bot API failure. |
-| `sanmibuh.bot.telegram.retry.initial-interval` | `SANMIBUH_BOT_TELEGRAM_RETRY_INITIALINTERVAL` | `500` | Initial backoff interval in milliseconds for Telegram Bot API retries. |
-| `sanmibuh.bot.telegram.retry.multiplier` | `SANMIBUH_BOT_TELEGRAM_RETRY_MULTIPLIER` | `2.0` | Exponential backoff multiplier (`>= 1.0`) for Telegram Bot API retries. |
-| `sanmibuh.bot.telegram.retry.max-interval` | `SANMIBUH_BOT_TELEGRAM_RETRY_MAXINTERVAL` | `5000` | Maximum backoff interval in milliseconds for Telegram Bot API retries. |
 | `sanmibuh.notification.summary.cron` | `NOTIFICATION_SUMMARY_CRON` | `""` *(disabled)* | Spring 6-field cron expression (evaluated in `sanmibuh.timezone`) for sending a combined Bridge and lock status summary to `chat-id`. Disabled when blank. |
 | `sanmibuh.notification.disconnection.threshold` | `SANMIBUH_NOTIFICATION_DISCONNECTION_THRESHOLD` | `5m` | Duration a Bridge or lock must remain disconnected before sending an escalation alert to `admin-chat-id`. |
-| `sanmibuh.notification.telegram.retry.max-retries` | `SANMIBUH_NOTIFICATION_TELEGRAM_RETRY_MAXRETRIES` | `2` | Maximum retry attempts after an initial transient Telegram notification failure. |
-| `sanmibuh.notification.telegram.retry.initial-interval` | `SANMIBUH_NOTIFICATION_TELEGRAM_RETRY_INITIALINTERVAL` | `500` | Initial backoff interval in milliseconds for Telegram notification retries. |
-| `sanmibuh.notification.telegram.retry.multiplier` | `SANMIBUH_NOTIFICATION_TELEGRAM_RETRY_MULTIPLIER` | `2.0` | Exponential backoff multiplier (`>= 1.0`) for Telegram notification retries. |
-| `sanmibuh.notification.telegram.retry.max-interval` | `SANMIBUH_NOTIFICATION_TELEGRAM_RETRY_MAXINTERVAL` | `5000` | Maximum backoff interval in milliseconds for Telegram notification retries. |
 | `sanmibuh.logging.telegram.min-level` | `TELEGRAM_LOG_MIN_LEVEL` | `WARN` | Minimum log level forwarded to `admin-chat-id`. |
 | `sanmibuh.logging.telegram.cooldown` | `TELEGRAM_LOG_COOLDOWN` | `60s` | Cooldown window for deduplicating identical log alerts sent to `admin-chat-id`. |
 | `sanmibuh.rest.tedee.retry.max-retries` | `SANMIBUH_REST_TEDEE_RETRY_MAXRETRIES` | `3` | Maximum retry attempts after an initial transient Tedee Bridge API failure. |
