@@ -26,7 +26,7 @@ final class MetricsTelegramCommand implements TelegramCommand {
 
   @Override
   public String command() {
-    throw new UnsupportedOperationException();
+    return "metrics";
   }
 
   @Override
