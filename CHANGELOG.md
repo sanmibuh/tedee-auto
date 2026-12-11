@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.5.0] - 2026-12-11
+
+### Features
+- feat(telegram): add admin /metrics command to inspect integration metrics ([#381](https://github.com/sanmibuh/tedee-auto/pull/381))
+- feat(telegram): send outbound Telegram notifications asynchronously preserving FIFO order ([#379](https://github.com/sanmibuh/tedee-auto/pull/379))
+- feat(observability): publish integration retry and failure metrics ([#375](https://github.com/sanmibuh/tedee-auto/pull/375))
+- feat(telegram): notify admin chat on application startup and graceful shutdown ([#376](https://github.com/sanmibuh/tedee-auto/pull/376))
+- feat(telegram): add admin /health command to inspect dependency health ([#374](https://github.com/sanmibuh/tedee-auto/pull/374))
+- feat(notification): send a daily lock status summary ([#369](https://github.com/sanmibuh/tedee-auto/pull/369))
+- feat(notification): alert when a device remains disconnected ([#367](https://github.com/sanmibuh/tedee-auto/pull/367))
+- feat(actuator): expose dependency health indicators ([#366](https://github.com/sanmibuh/tedee-auto/pull/366))
+- feat(telegram): auto-discover and register bot commands via setMyCommands on startup ([#361](https://github.com/sanmibuh/tedee-auto/pull/361))
+
+### Code Quality
+- refactor(docker): align Liquibase image data path and default UID with application image ([#372](https://github.com/sanmibuh/tedee-auto/pull/372))
+
+### Build & CI
+- ci(release): skip push workflows on mechanical release and snapshot commits ([#363](https://github.com/sanmibuh/tedee-auto/pull/363))
+- chore(build): add run target to Makefile for local execution ([#358](https://github.com/sanmibuh/tedee-auto/pull/358))
+
+### Other
+- docs(readme): simplify config/application.yml example and document required vs default properties ([#373](https://github.com/sanmibuh/tedee-auto/pull/373))
+- perf(runtime): enable virtual threads for web requests and scheduled tasks ([#371](https://github.com/sanmibuh/tedee-auto/pull/371))
+
 ## [0.4.0] - 2026-12-09
 
 ### Features
