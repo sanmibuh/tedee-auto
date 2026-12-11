@@ -1,0 +1,14 @@
+src/main/java/org/sanmibuh/ddd/adapter/EventSubscriptionValidator.java
+  h_4840abb1b8d9a8 6,14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "71e4f803d7ad3c37a0427e3e6aa5717d2a7ee837",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
