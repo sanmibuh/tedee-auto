@@ -3,7 +3,7 @@ package org.sanmibuh.ddd.adapter;
 import static org.assertj.core.api.BDDAssertions.then;
 
 import org.junit.jupiter.api.Test;
-import org.sanmibuh.ddd.domain.DomainEvent;
+import org.sanmibuh.ddd.TestDomainEvent;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.support.RootBeanDefinition;
@@ -25,7 +25,7 @@ class EventSubscriptionMetadataTest {
     beanFactory.registerBeanDefinition("stubEventHandler", definition);
     final var sut = new EventSubscriptionMetadata(beanFactory);
 
-    then(sut.hasSubscribers(StubEvent.class)).isTrue();
+    then(sut.hasSubscribers(new StubEvent())).isTrue();
   }
 
   @Test
@@ -34,7 +34,7 @@ class EventSubscriptionMetadataTest {
         "stubEventHandler", new RootBeanDefinition(StubEventHandler.class));
     final var sut = new EventSubscriptionMetadata(beanFactory);
 
-    then(sut.hasSubscribers(AnotherEvent.class)).isFalse();
+    then(sut.hasSubscribers(new AnotherEvent())).isFalse();
   }
 
   @Test
@@ -44,13 +44,13 @@ class EventSubscriptionMetadataTest {
         .run(context -> {
           final var sut = new EventSubscriptionMetadata(context.getBeanFactory());
 
-          then(sut.hasSubscribers(StubEvent.class)).isTrue();
+          then(sut.hasSubscribers(new StubEvent())).isTrue();
         });
   }
 
-  record StubEvent() implements DomainEvent {}
+  record StubEvent() implements TestDomainEvent {}
 
-  record AnotherEvent() implements DomainEvent {}
+  record AnotherEvent() implements TestDomainEvent {}
 
   static final class StubEventHandler implements DomainEventHandler<StubEvent> {
 

@@ -8,10 +8,10 @@ import org.sanmibuh.ddd.domain.NoSubscribersRequired;
 @RequiredArgsConstructor
 final class EventSubscriptionValidator {
 
-  private final Predicate<Class<? extends DomainEvent>> hasSubscribers;
+  private final Predicate<DomainEvent<?>> hasSubscribers;
 
-  void validate(final DomainEvent event) {
-    if (!hasSubscribers.test(event.getClass())
+  void validate(final DomainEvent<?> event) {
+    if (!hasSubscribers.test(event)
         && !event.getClass().isAnnotationPresent(NoSubscribersRequired.class)) {
       throw new IllegalStateException("No handler registered for: " + event.getClass().getName());
     }

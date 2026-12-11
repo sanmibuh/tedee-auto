@@ -1,4 +1,4 @@
 package org.sanmibuh.tedee.lock.domain.event;
 
-public record LockCronExpressionRemoved(int deviceId, String name, String cronExpression)
+public record LockCronExpressionRemoved(Integer aggregateId, String name, String cronExpression)
     implements LockEvent {}

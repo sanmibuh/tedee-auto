@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.sanmibuh.ddd.domain.DomainEvent;
+import org.sanmibuh.ddd.TestDomainEvent;
 import org.sanmibuh.ddd.port.Command;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.ddd.port.DomainEventHandler;
@@ -25,13 +25,13 @@ class EventSubscriberResolverTest {
         .run(context -> {
           final var sut = new EventSubscriberResolver(context.getBeanFactory());
 
-          then(sut.handlersFor(StubEvent.class))
+          then(sut.handlersFor(new StubEvent()))
               .singleElement()
               .isInstanceOf(CommandDispatchingHandler.class);
         });
   }
 
-  record StubEvent() implements DomainEvent {}
+  record StubEvent() implements TestDomainEvent {}
 
   record StubCommand() implements Command {}
 

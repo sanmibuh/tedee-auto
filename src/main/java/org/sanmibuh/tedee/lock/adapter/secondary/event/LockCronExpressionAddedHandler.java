@@ -15,6 +15,6 @@ public final class LockCronExpressionAddedHandler
 
   @Override
   public void handle(final LockCronExpressionAdded event) {
-    lockScheduler.schedule(event.deviceId(), event.cronExpression());
+    lockScheduler.schedule(event.aggregateId(), event.cronExpression());
   }
 }

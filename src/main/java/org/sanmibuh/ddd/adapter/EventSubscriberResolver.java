@@ -12,10 +12,13 @@ final class EventSubscriberResolver {
 
   private final ListableBeanFactory beanFactory;
 
-  List<DomainEventHandler<?>> handlersFor(final Class<? extends DomainEvent> eventType) {
+  List<DomainEventHandler<DomainEvent<?>>> handlersFor(final DomainEvent<?> event) {
     final var metadata = new EventSubscriptionMetadata(beanFactory);
-    return Arrays.stream(metadata.subscriberNames(eventType))
-        .<DomainEventHandler<?>>map(name -> beanFactory.getBean(name, DomainEventHandler.class))
-        .toList();
+    return Arrays.stream(metadata.subscriberNames(event)).map(this::resolve).toList();
+  }
+
+  @SuppressWarnings("unchecked")
+  private DomainEventHandler<DomainEvent<?>> resolve(final String beanName) {
+    return beanFactory.getBean(beanName, DomainEventHandler.class);
   }
 }
