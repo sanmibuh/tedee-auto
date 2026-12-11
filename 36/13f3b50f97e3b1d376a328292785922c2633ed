@@ -1,0 +1,51 @@
+src/main/java/org/sanmibuh/ddd/adapter/EventEnvelopeFactory.java
+  s_a92aa442662bbb::t_f1267280a61253 10
+src/main/java/org/sanmibuh/ddd/adapter/InMemoryEventBus.java
+  s_a92aa442662bbb::t_31c253facba5dc 20
+src/main/java/org/sanmibuh/ddd/port/CommandHandler.java
+  s_a92aa442662bbb::t_9fc9e03f7a8bca 5
+src/main/java/org/sanmibuh/ddd/port/EventBus.java
+  s_a92aa442662bbb::t_1f2e43a4e99bfc 7
+src/main/java/org/sanmibuh/ddd/port/Repository.java
+  s_a92aa442662bbb::t_8f5bf78a180d44 7,11,14-15
+src/main/java/org/sanmibuh/tedee/bridge/domain/Bridge.java
+  s_a92aa442662bbb::t_35c869f38c5a64 10,13
+src/main/java/org/sanmibuh/tedee/bridge/domain/BridgeRepository.java
+  s_a92aa442662bbb::t_1235962f3eca4f 4,7-8
+src/main/java/org/sanmibuh/tedee/lock/domain/Lock.java
+  s_a92aa442662bbb::t_923cfe05260c37 13,24
+src/main/java/org/sanmibuh/tedee/lock/domain/LockRepository.java
+  s_a92aa442662bbb::t_2613e65b2cdba0 4,7-8
+src/test/java/com/example/StubAggregate.java
+  s_a92aa442662bbb::t_750ddbee4a2dd6 3,9-10
+src/test/java/org/sanmibuh/ddd/adapter/DddAutoConfigurationTest.java
+  s_a92aa442662bbb::t_1bda9870e25b45 305,326
+src/test/java/org/sanmibuh/ddd/adapter/EventEnvelopeFactoryTest.java
+  s_a92aa442662bbb::t_d6c32564236802 29-30
+src/test/java/org/sanmibuh/ddd/adapter/InMemoryCommandBusTest.java
+  s_a92aa442662bbb::t_df2d283f273822 84-85
+src/test/java/org/sanmibuh/ddd/adapter/InMemoryEventBusTest.java
+  s_a92aa442662bbb::t_a1a84d692ebfda 116-117
+src/test/java/org/sanmibuh/ddd/domain/AggregateRootTest.java
+  s_a92aa442662bbb::t_bc1e81c06f6365 61-62,67,77-78
+src/test/java/org/sanmibuh/ddd/domain/RepositoryTest.java
+  s_a92aa442662bbb::t_9d546e76818d7b 43,58,72-73,88,104-105
+src/test/java/org/sanmibuh/ddd/port/CommandHandlerTest.java
+  s_a92aa442662bbb::t_59297e2b1236b5 35-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3613f3b50f97e3b1d376a328292785922c2633ed",
+  "prompts": {},
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "inditex/KAIA/deepseek-v4.1-flash_high"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
