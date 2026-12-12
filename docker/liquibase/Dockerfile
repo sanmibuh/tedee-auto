@@ -1,5 +1,5 @@
 # Ephemeral migration image: applies db/changelog to the H2 database on the shared data volume, then exits.
-FROM liquibase/liquibase:5.0.4
+FROM liquibase/liquibase:5.0.5
 
 # Required: the H2 version from pom.xml, recorded as a label (see .github/scripts/build-liquibase-image.sh).
 ARG H2_VERSION
