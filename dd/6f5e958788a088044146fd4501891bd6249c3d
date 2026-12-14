@@ -1,0 +1,14 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 28-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "dd6f5e958788a088044146fd4501891bd6249c3d",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/ddd/adapter/EventEnvelopeFactory.java
+  s_a92aa442662bbb::t_e6e3dcc10119b3 3,11-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "235621d6b9f044f9a64127927d7cd3b29a2ac1b1",
+  "prompts": {},
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

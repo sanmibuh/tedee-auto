@@ -1,0 +1,115 @@
+ARCHITECTURE.md
+  s_a92aa442662bbb::t_db0c6a5f5001d2 32
+src/main/java/org/sanmibuh/tedee/bridge/adapter/secondary/persistence/TedeeBridgeRepository.java
+  s_a92aa442662bbb::t_5c98d546a84d04 8,21,31
+src/main/java/org/sanmibuh/tedee/bridge/application/ReportBridgeConnectedHandler.java
+  s_a92aa442662bbb::t_8b67f5a65539fe 3-4,8,12-13,16
+src/main/java/org/sanmibuh/tedee/bridge/application/ReportBridgeDisconnectedHandler.java
+  s_a92aa442662bbb::t_507c672fe50d5b 3-4,8,12-13,16
+src/main/java/org/sanmibuh/tedee/bridge/domain/Bridge.java
+  s_a92aa442662bbb::t_2404fc8eb35202 7,18-19,22-23,27-28,37,41,47
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockRepository.java
+  s_a92aa442662bbb::t_cbd92e548ca103 7,21,31
+src/main/java/org/sanmibuh/tedee/lock/domain/Lock.java
+  s_a92aa442662bbb::t_6e06f07c2bbe38 7,33,37,43,46,65,70-71,77-79,88-90,95,99,103,107,113
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockConnected.java
+  s_a92aa442662bbb::t_cfbb66adc81ed8 3-6
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockCronExpressionAdded.java
+  s_a92aa442662bbb::t_abca2f4b380d11 3-6
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockCronExpressionRemoved.java
+  s_a92aa442662bbb::t_ea4cb54cc870a6 3-6
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockDisconnected.java
+  s_a92aa442662bbb::t_e7c91a4182d054 3-6
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockRequested.java
+  s_a92aa442662bbb::t_4766412d7de658 3-6
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockSettingsChanged.java
+  s_a92aa442662bbb::t_3eeb9e72953eea 3-6
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockStatusReported.java
+  s_a92aa442662bbb::t_994af1f3df8cdf 3,8-12
+src/test/java/com/example/StubAggregate.java
+  s_a92aa442662bbb::t_613a961b595e23 3,14
+src/test/java/org/sanmibuh/ddd/DomainContextFixture.java
+  s_a92aa442662bbb::t_80428c4e479eee 1-34
+src/test/java/org/sanmibuh/ddd/adapter/DddAutoConfigurationTest.java
+  s_a92aa442662bbb::t_953df223e5fbc2 16,22,326,336,357-358
+src/test/java/org/sanmibuh/ddd/adapter/EventEnvelopeFactoryTest.java
+  s_a92aa442662bbb::t_9eb1628d3e906e 6,8,16-17,23
+src/test/java/org/sanmibuh/ddd/adapter/InMemoryCommandBusTest.java
+  s_a92aa442662bbb::t_914eea88d2dd2e 17,22,82-88,96
+src/test/java/org/sanmibuh/ddd/adapter/InMemoryEventBusTest.java
+  s_a92aa442662bbb::t_e4f1ee188dd93e 15,122
+src/test/java/org/sanmibuh/ddd/domain/AggregateRootTest.java
+  s_a92aa442662bbb::t_9d2c427291c417 10,26-27,40-48,52,74,81-84,94,109-110
+src/test/java/org/sanmibuh/ddd/domain/RepositoryTest.java
+  s_a92aa442662bbb::t_74149df567fda1 10,77,106-107
+src/test/java/org/sanmibuh/ddd/port/CommandHandlerTest.java
+  s_a92aa442662bbb::t_06e737c992d044 6,40
+src/test/java/org/sanmibuh/framework/persistence/RepositoryTest.java
+  s_a92aa442662bbb::t_ebbafad98b3311 11,26
+src/test/java/org/sanmibuh/tedee/bridge/adapter/secondary/event/BridgeCallbackAddedHandlerTest.java
+  s_a92aa442662bbb::t_b8deedb3d40bce 18,43
+src/test/java/org/sanmibuh/tedee/bridge/adapter/secondary/event/BridgeConnectedNotificationHandlerTest.java
+  s_a92aa442662bbb::t_5cdd8ff5812915 11,26
+src/test/java/org/sanmibuh/tedee/bridge/adapter/secondary/event/BridgeDisconnectedNotificationHandlerTest.java
+  s_a92aa442662bbb::t_935fdff781fec5 11,26
+src/test/java/org/sanmibuh/tedee/bridge/application/AddBridgeCallbackHandlerTest.java
+  s_a92aa442662bbb::t_63c5f93dd45091 19,40-41,48,60-62
+src/test/java/org/sanmibuh/tedee/bridge/application/ReportBridgeConnectedHandlerTest.java
+  s_a92aa442662bbb::t_0b19f46caa5f25 8,14-15,23
+src/test/java/org/sanmibuh/tedee/bridge/application/ReportBridgeDisconnectedHandlerTest.java
+  s_a92aa442662bbb::t_8216383533113e 6,11-12,18
+src/test/java/org/sanmibuh/tedee/bridge/domain/BridgeTest.java
+  s_a92aa442662bbb::t_46ffe61c508479 8,19
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/event/BatteryLevelReportedNotificationHandlerTest.java
+  s_a92aa442662bbb::t_24b90c8b3d0d8d 14,42-44
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockConnectedNotificationHandlerTest.java
+  s_a92aa442662bbb::t_d02d1a7c5a10ad 11,26
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockCronExpressionAddedHandlerTest.java
+  s_a92aa442662bbb::t_2da462134f70b4 10,23-25
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockCronExpressionRemovedHandlerTest.java
+  s_a92aa442662bbb::t_4845399660c135 10,23-25
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockDisconnectedNotificationHandlerTest.java
+  s_a92aa442662bbb::t_c97a3049a9f296 11,26
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockRequestedHandlerTest.java
+  s_a92aa442662bbb::t_5e0a88e70153d7 10,24
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockSettingsChangedNotificationHandlerTest.java
+  s_a92aa442662bbb::t_2466379ec0d85a 11,25
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/event/LockStatusReportedNotificationHandlerTest.java
+  s_a92aa442662bbb::t_022f0e09c115aa 17,53-58,69-75
+src/test/java/org/sanmibuh/tedee/lock/application/AddLockCronExpressionHandlerTest.java
+  s_a92aa442662bbb::t_c4d82fefee6093 19,42-43,58-59
+src/test/java/org/sanmibuh/tedee/lock/application/CloseLockHandlerTest.java
+  s_a92aa442662bbb::t_a8b30bb43df92f 17,35-36,41-42,47-48
+src/test/java/org/sanmibuh/tedee/lock/application/RemoveLockCronExpressionHandlerTest.java
+  s_a92aa442662bbb::t_4e8c4c83981a21 19,42-43,58-60
+src/test/java/org/sanmibuh/tedee/lock/application/ReportBatteryLevelHandlerTest.java
+  s_a92aa442662bbb::t_0d77b12dc05f96 21,59-60,66-68
+src/test/java/org/sanmibuh/tedee/lock/application/ReportLockConnectedHandlerTest.java
+  s_a92aa442662bbb::t_530a96fd616dfc 17,35-36,41-42
+src/test/java/org/sanmibuh/tedee/lock/application/ReportLockDisconnectedHandlerTest.java
+  s_a92aa442662bbb::t_ffda644a70b3cd 17,35-36,41-42
+src/test/java/org/sanmibuh/tedee/lock/application/ReportLockSettingsChangedHandlerTest.java
+  s_a92aa442662bbb::t_78b483da07cae5 17,35-36,41-42
+src/test/java/org/sanmibuh/tedee/lock/application/ReportLockStatusHandlerTest.java
+  s_a92aa442662bbb::t_f46f70ddbac419 25,63-64,70-72,78-79,87,96-97,107-108
+src/test/java/org/sanmibuh/tedee/lock/application/UpdateLockCronExpressionHandlerTest.java
+  s_a92aa442662bbb::t_88a1ad24425bd2 23,49-50,61-63,68-69
+src/test/java/org/sanmibuh/tedee/lock/domain/LockTest.java
+  s_a92aa442662bbb::t_d061aedef78b74 7,15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e551395bc72a260ca3116b6dd809fc59e6dd8903",
+  "prompts": {},
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "inditex/KAIA/deepseek-v4.1-flash_high"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

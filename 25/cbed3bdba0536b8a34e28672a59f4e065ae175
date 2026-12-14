@@ -1,0 +1,21 @@
+src/main/java/org/sanmibuh/ddd/adapter/EventSubscriptionMetadata.java
+  s_a92aa442662bbb::t_b8f5effb1a6f91 3,5,7,9,12,15-23
+src/test/java/org/sanmibuh/ddd/adapter/EventSubscriptionMetadataTest.java
+  s_a92aa442662bbb::t_17edfc34614855 27-35,38-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "25cbed3bdba0536b8a34e28672a59f4e065ae175",
+  "prompts": {},
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
