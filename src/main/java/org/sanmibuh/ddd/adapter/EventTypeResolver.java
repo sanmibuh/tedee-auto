@@ -29,12 +29,12 @@ final class EventTypeResolver {
     return eventClass;
   }
 
-  static String identifierOf(final DomainEvent<?> event) {
-    return identifierOfClass(event.getClass());
-  }
-
   static String identifierOf(final Class<? extends DomainEvent<?>> eventType) {
     return identifierOfClass(eventType);
+  }
+
+  static String identifierOf(final DomainEvent<?> event) {
+    return identifierOfClass(event.getClass());
   }
 
   private static String identifierOfClass(final Class<?> eventType) {
