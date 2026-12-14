@@ -1,59 +1,53 @@
 package org.sanmibuh.tedee.lock.domain.event;
 
-import com.tngtech.archunit.core.domain.JavaClass;
-import com.tngtech.archunit.core.domain.JavaModifier;
-import com.tngtech.archunit.core.importer.ClassFileImporter;
-import com.tngtech.archunit.core.importer.ImportOption;
-import java.util.List;
-import org.assertj.core.api.BDDSoftAssertions;
-import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
-import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.sanmibuh.ddd.domain.DomainEvent;
-import org.sanmibuh.ddd.event.EventPayloadFixture;
+import static org.sanmibuh.ddd.event.EventSerializationVerifier.forPackage;
 
-@ExtendWith(SoftAssertionsExtension.class)
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.sanmibuh.ddd.domain.EventMetadata;
+import org.sanmibuh.tedee.lock.domain.event.BatteryLevelReported.BatteryStatus;
+import org.sanmibuh.tedee.lock.domain.vo.BatteryLevelCategory;
+import org.sanmibuh.tedee.lock.domain.vo.LockJamStatus;
+import org.sanmibuh.tedee.lock.domain.vo.LockState;
+
 class LockEventSerializationTest {
 
-  private final List<Class<? extends DomainEvent<?>>> eventTypes =
-      new ClassFileImporter()
-              .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-              .importPackages("org.sanmibuh.tedee.lock.domain.event")
-              .stream()
-              .filter(eventType -> eventType.isAssignableTo(DomainEvent.class))
-              .filter(eventType -> !eventType.isInterface())
-              .filter(eventType -> !eventType.getModifiers().contains(JavaModifier.ABSTRACT))
-              .map(LockEventSerializationTest::reflect)
-              .toList();
-
-  @InjectSoftAssertions private BDDSoftAssertions softly;
+  private static final Instant OCCURRED_AT = Instant.parse("2026-12-11T10:15:30Z");
 
   @Test
-  void should_deserializeHistoricalPayloadOfEveryLockEvent_whenEventExists() {
-    for (final var eventType : eventTypes) {
-      final var restored =
-          EventPayloadFixture.deserialize(eventType, EventPayloadFixture.rawPayload(eventType));
-
-      softly.then(restored).as("historical payload of %s", eventType.getName()).isNotNull();
-    }
+  void should_serializeEveryLockEvent_whenRoundTrippingHistoricalPayloads() {
+    forPackage("org.sanmibuh.tedee.lock.domain.event")
+        .expecting(LockRequested.class, () -> new LockRequested(metadata(1), 42, "Front door"))
+        .expecting(
+            LockStatusReported.class,
+            () ->
+                new LockStatusReported(
+                    metadata(2), 42, "Front door", LockState.CLOSED, LockJamStatus.JAMMED))
+        .expecting(
+            BatteryLevelReported.class,
+            () ->
+                new BatteryLevelReported(
+                    metadata(3),
+                    42,
+                    "Front door",
+                    new BatteryStatus(55, BatteryLevelCategory.MEDIUM)))
+        .expecting(
+            LockCronExpressionAdded.class,
+            () -> new LockCronExpressionAdded(metadata(4), 42, "Front door", "0 30 23 * * *"))
+        .expecting(
+            LockCronExpressionRemoved.class,
+            () -> new LockCronExpressionRemoved(metadata(10), 42, "Front door", "0 30 23 * * *"))
+        .expecting(LockConnected.class, () -> new LockConnected(metadata(7), 42, "Front door"))
+        .expecting(
+            LockDisconnected.class, () -> new LockDisconnected(metadata(8), 42, "Front door"))
+        .expecting(
+            LockSettingsChanged.class, () -> new LockSettingsChanged(metadata(9), 42, "Front door"))
+        .verify();
   }
 
-  @Test
-  void should_roundTripEveryLockEvent_whenSerializingRestoredPayload() {
-    for (final var eventType : eventTypes) {
-      final var restored =
-          EventPayloadFixture.deserialize(eventType, EventPayloadFixture.rawPayload(eventType));
-
-      softly
-          .then(EventPayloadFixture.deserialize(eventType, EventPayloadFixture.serialize(restored)))
-          .as("round-trip of %s", eventType.getName())
-          .isEqualTo(restored);
-    }
-  }
-
-  @SuppressWarnings("unchecked")
-  private static Class<? extends DomainEvent<?>> reflect(final JavaClass eventType) {
-    return (Class<? extends DomainEvent<?>>) eventType.reflect();
+  private static EventMetadata metadata(final int eventId) {
+    return new EventMetadata(
+        UUID.fromString("00000000-0000-0000-0000-%012d".formatted(eventId)), OCCURRED_AT, "system");
   }
 }

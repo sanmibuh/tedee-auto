@@ -2,6 +2,7 @@ package org.sanmibuh.ddd.adapter;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.sanmibuh.ddd.domain.DomainEvent;
 
@@ -30,7 +31,7 @@ final class EventTypeResolver {
   }
 
   static String identifierOf(final Class<? extends DomainEvent<?>> eventType) {
-    return identifierOfClass(eventType);
+    return markerOf(eventType).getSimpleName() + "." + eventType.getSimpleName();
   }
 
   static String identifierOf(final DomainEvent<?> event) {
@@ -42,13 +43,19 @@ final class EventTypeResolver {
   }
 
   private static Class<?> markerOf(final Class<?> eventType) {
+    final var markers = markersOf(eventType);
+    if (markers.size() != 1) {
+      throw new IllegalStateException(
+          "Domain event %s must implement exactly one aggregate event marker but implements %d: %s"
+              .formatted(eventType.getName(), markers.size(), markers));
+    }
+    return markers.getFirst();
+  }
+
+  private static List<Class<?>> markersOf(final Class<?> eventType) {
     return Arrays.stream(eventType.getInterfaces())
         .filter(candidate -> candidate != DomainEvent.class)
         .filter(DomainEvent.class::isAssignableFrom)
-        .findFirst()
-        .orElseThrow(() ->
-            new IllegalStateException(
-                "Domain event %s must implement an aggregate event marker"
-                    .formatted(eventType.getName())));
+        .toList();
   }
 }

@@ -1,59 +1,32 @@
 package org.sanmibuh.tedee.bridge.domain.event;
 
-import com.tngtech.archunit.core.domain.JavaClass;
-import com.tngtech.archunit.core.domain.JavaModifier;
-import com.tngtech.archunit.core.importer.ClassFileImporter;
-import com.tngtech.archunit.core.importer.ImportOption;
-import java.util.List;
-import org.assertj.core.api.BDDSoftAssertions;
-import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
-import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.sanmibuh.ddd.domain.DomainEvent;
-import org.sanmibuh.ddd.event.EventPayloadFixture;
+import static org.sanmibuh.ddd.event.EventSerializationVerifier.forPackage;
 
-@ExtendWith(SoftAssertionsExtension.class)
+import java.net.URI;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.sanmibuh.ddd.domain.EventMetadata;
+
 class BridgeEventSerializationTest {
 
-  private final List<Class<? extends DomainEvent<?>>> eventTypes =
-      new ClassFileImporter()
-              .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-              .importPackages("org.sanmibuh.tedee.bridge.domain.event")
-              .stream()
-              .filter(eventType -> eventType.isAssignableTo(DomainEvent.class))
-              .filter(eventType -> !eventType.isInterface())
-              .filter(eventType -> !eventType.getModifiers().contains(JavaModifier.ABSTRACT))
-              .map(BridgeEventSerializationTest::reflect)
-              .toList();
-
-  @InjectSoftAssertions private BDDSoftAssertions softly;
+  private static final Instant OCCURRED_AT = Instant.parse("2026-12-11T10:15:30Z");
 
   @Test
-  void should_deserializeHistoricalPayloadOfEveryBridgeEvent_whenEventExists() {
-    for (final var eventType : eventTypes) {
-      final var restored =
-          EventPayloadFixture.deserialize(eventType, EventPayloadFixture.rawPayload(eventType));
-
-      softly.then(restored).as("historical payload of %s", eventType.getName()).isNotNull();
-    }
+  void should_serializeEveryBridgeEvent_whenRoundTrippingHistoricalPayloads() {
+    forPackage("org.sanmibuh.tedee.bridge.domain.event")
+        .expecting(
+            BridgeCallbackAdded.class,
+            () ->
+                new BridgeCallbackAdded(
+                    metadata(5), URI.create("https://automation.local/tedee/events")))
+        .expecting(BridgeConnected.class, () -> new BridgeConnected(metadata(6)))
+        .expecting(BridgeDisconnected.class, () -> new BridgeDisconnected(metadata(11)))
+        .verify();
   }
 
-  @Test
-  void should_roundTripEveryBridgeEvent_whenSerializingRestoredPayload() {
-    for (final var eventType : eventTypes) {
-      final var restored =
-          EventPayloadFixture.deserialize(eventType, EventPayloadFixture.rawPayload(eventType));
-
-      softly
-          .then(EventPayloadFixture.deserialize(eventType, EventPayloadFixture.serialize(restored)))
-          .as("round-trip of %s", eventType.getName())
-          .isEqualTo(restored);
-    }
-  }
-
-  @SuppressWarnings("unchecked")
-  private static Class<? extends DomainEvent<?>> reflect(final JavaClass eventType) {
-    return (Class<? extends DomainEvent<?>>) eventType.reflect();
+  private static EventMetadata metadata(final int eventId) {
+    return new EventMetadata(
+        UUID.fromString("00000000-0000-0000-0000-%012d".formatted(eventId)), OCCURRED_AT, "system");
   }
 }
