@@ -500,12 +500,17 @@ class HexagonalArchitectureTest {
   }
 
   private static boolean isAllowedPayload(final JavaClass type, final JavaClass event) {
-    return isScalar(type)
+    return isEventMetadata(type)
+        || isScalar(type)
         || (type.isRecord()
             && type.getName().startsWith(event.getName() + "$")
             && type.getFields().stream()
                 .filter(field -> !field.getModifiers().contains(JavaModifier.STATIC))
                 .allMatch(field -> isScalar(field.getRawType())));
+  }
+
+  private static boolean isEventMetadata(final JavaClass type) {
+    return "org.sanmibuh.ddd.domain.EventMetadata".equals(type.getName());
   }
 
   private static ArchCondition<JavaClass> haveOnlyAllowedSnapshotFields() {

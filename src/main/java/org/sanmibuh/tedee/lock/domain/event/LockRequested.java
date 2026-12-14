@@ -1,3 +1,6 @@
 package org.sanmibuh.tedee.lock.domain.event;
 
-public record LockRequested(Integer aggregateId, String name) implements LockEvent {}
+import org.sanmibuh.ddd.domain.EventMetadata;
+
+public record LockRequested(EventMetadata metadata, Integer aggregateId, String name)
+    implements LockEvent {}

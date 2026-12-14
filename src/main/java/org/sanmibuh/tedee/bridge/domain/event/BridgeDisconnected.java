@@ -1,3 +1,5 @@
 package org.sanmibuh.tedee.bridge.domain.event;
 
-public record BridgeDisconnected() implements BridgeEvent {}
+import org.sanmibuh.ddd.domain.EventMetadata;
+
+public record BridgeDisconnected(EventMetadata metadata) implements BridgeEvent {}

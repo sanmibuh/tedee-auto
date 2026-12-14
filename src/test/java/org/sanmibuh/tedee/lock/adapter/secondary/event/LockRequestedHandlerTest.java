@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.DomainContextFixture;
 import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockGateway;
 import org.sanmibuh.tedee.lock.domain.event.LockRequested;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
@@ -20,7 +21,7 @@ class LockRequestedHandlerTest {
 
   @Test
   void should_lockTheDevice_whenHandlingLockRequested() {
-    sut.handle(new LockRequested(42, "Front door"));
+    sut.handle(new LockRequested(DomainContextFixture.metadata(), 42, "Front door"));
 
     verify(lockGateway).lock(new LockId(42));
   }

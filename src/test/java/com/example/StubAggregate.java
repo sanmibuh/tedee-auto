@@ -1,5 +1,6 @@
 package com.example;
 
+import org.sanmibuh.ddd.DomainContextFixture;
 import org.sanmibuh.ddd.TestDomainEvent;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
@@ -10,7 +11,7 @@ public final class StubAggregate
         StubAggregate.StubId, Integer, StubAggregate.StubSnapshot, TestDomainEvent> {
 
   public StubAggregate() {
-    super(new StubId(1));
+    super(new StubId(1), DomainContextFixture.context());
   }
 
   @Override

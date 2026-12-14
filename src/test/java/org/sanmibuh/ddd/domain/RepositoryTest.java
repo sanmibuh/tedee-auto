@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.sanmibuh.ddd.DomainContextFixture;
 import org.sanmibuh.ddd.port.Repository;
 
 class RepositoryTest {
@@ -73,7 +74,7 @@ class RepositoryTest {
       extends AggregateRoot<TestId, Integer, TestSnapshot, TestEvent> {
 
     TestAggregate(final TestId id) {
-      super(id);
+      super(id, DomainContextFixture.context());
     }
 
     @Override
@@ -102,5 +103,6 @@ class RepositoryTest {
 
   private record TestId(Integer value) implements AggregateRootId<Integer> {}
 
-  private record TestEvent(Integer aggregateId) implements DomainEvent<Integer> {}
+  private record TestEvent(EventMetadata metadata, Integer aggregateId)
+      implements DomainEvent<Integer> {}
 }

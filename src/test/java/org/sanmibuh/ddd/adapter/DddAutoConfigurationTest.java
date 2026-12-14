@@ -13,11 +13,13 @@ import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.sanmibuh.ddd.DomainContextFixture;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.sanmibuh.ddd.domain.DomainContext;
 import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.domain.EntitySnapshot;
+import org.sanmibuh.ddd.domain.EventMetadata;
 import org.sanmibuh.ddd.port.Command;
 import org.sanmibuh.ddd.port.CommandBus;
 import org.sanmibuh.ddd.port.CommandHandler;
@@ -321,7 +323,7 @@ class DddAutoConfigurationTest {
 
   record EventPublishingCommand() implements Command {}
 
-  record TestEvent(Integer aggregateId) implements DomainEvent<Integer> {}
+  record TestEvent(EventMetadata metadata, Integer aggregateId) implements DomainEvent<Integer> {}
 
   record TestAggregateId(Integer value) implements AggregateRootId<Integer> {}
 
@@ -331,7 +333,7 @@ class DddAutoConfigurationTest {
       extends AggregateRoot<TestAggregateId, Integer, TestAggregateSnapshot, TestEvent> {
 
     TestAggregate() {
-      super(new TestAggregateId(1));
+      super(new TestAggregateId(1), DomainContextFixture.context());
     }
 
     @Override
@@ -352,8 +354,8 @@ class DddAutoConfigurationTest {
       extends AggregateRoot<TestAggregateId, Integer, TestAggregateSnapshot, TestEvent> {
 
     EventPublishingAggregate() {
-      super(new TestAggregateId(2));
-      recordEvent(new TestEvent(2));
+      super(new TestAggregateId(2), DomainContextFixture.context());
+      recordEvent(new TestEvent(DomainContextFixture.metadata(), 2));
     }
 
     @Override

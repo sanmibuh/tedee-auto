@@ -7,6 +7,7 @@ import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.sanmibuh.ddd.DomainContextFixture;
 
 @ExtendWith(SoftAssertionsExtension.class)
 class AggregateRootTest {
@@ -22,8 +23,8 @@ class AggregateRootTest {
 
   @Test
   void should_exposeRecordedEvents_whenEventsAreRecordedInOrder() {
-    final var first = new TestEvent(42);
-    final var second = new TestEvent(42);
+    final var first = new TestEvent(DomainContextFixture.metadata(), 42);
+    final var second = new TestEvent(DomainContextFixture.metadata(), 42);
 
     sut.emit(first);
     sut.emit(second);
@@ -37,9 +38,18 @@ class AggregateRootTest {
   }
 
   @Test
+  void should_generateEventMetadata_whenRequestingNewMetadata() {
+    final var metadata = sut.metadata();
+
+    softly.then(metadata.eventId()).isEqualTo(DomainContextFixture.EVENT_ID);
+    softly.then(metadata.occurredAt()).isEqualTo(DomainContextFixture.NOW);
+    softly.then(metadata.triggeredBy()).isEqualTo(DomainContextFixture.ACTOR);
+  }
+
+  @Test
   void should_beEqualIgnoringEvents_whenSameTypeAndSameId() {
     final var other = new TestAggregate(new TestId(42));
-    other.emit(new TestEvent(42));
+    other.emit(new TestEvent(DomainContextFixture.metadata(), 42));
 
     softly.then(sut).isEqualTo(other);
     softly.then(sut).hasSameHashCodeAs(other);
@@ -61,11 +71,15 @@ class AggregateRootTest {
   private static final class TestAggregate
       extends AggregateRoot<TestId, Integer, TestSnapshot, TestEvent> {
     TestAggregate(final TestId id) {
-      super(id);
+      super(id, DomainContextFixture.context());
     }
 
     void emit(final TestEvent event) {
       recordEvent(event);
+    }
+
+    EventMetadata metadata() {
+      return newEventMetadata();
     }
 
     @Override
@@ -77,7 +91,7 @@ class AggregateRootTest {
   private static final class OtherAggregate
       extends AggregateRoot<TestId, Integer, OtherSnapshot, TestEvent> {
     OtherAggregate(final TestId id) {
-      super(id);
+      super(id, DomainContextFixture.context());
     }
 
     @Override
@@ -92,5 +106,6 @@ class AggregateRootTest {
 
   private record TestId(Integer value) implements AggregateRootId<Integer> {}
 
-  private record TestEvent(Integer aggregateId) implements DomainEvent<Integer> {}
+  private record TestEvent(EventMetadata metadata, Integer aggregateId)
+      implements DomainEvent<Integer> {}
 }
