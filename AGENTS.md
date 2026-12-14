@@ -28,6 +28,7 @@ These standards apply to all code in this project and are the basis for any code
 - When tests assert a cohesive group of attributes repeatedly (such as custom metrics or complex domain/adapter outcomes), prefer a custom fluent AssertJ assertion (`extends AbstractAssert`, e.g. `thenIntegrationMetrics(...)`) over private helper methods with multiple positional parameters. Keep custom `AbstractAssert` classes direct and `final` without passing `BDDSoftAssertions` into them.
 - When a test method would declare checked exceptions, use Lombok's `@SneakyThrows` instead of adding `throws` to the signature.
 - The subject under test in every test class must be named `sut`.
+- Name the captured result of the operation under test `actual` (and the expected value `expected`), consistently across tests.
 - When a test class covers several operations or behaviours of the subject (e.g. one per public method), group its tests with `@Nested` classes named after the operation or behaviour. Keep the shared setup (`sut`, mocks, Spring context configuration) in the outer class; nested classes inherit it. Classes with a single cohesive behaviour do not need `@Nested`.
 - Use `@ParameterizedTest` with `@ValueSource` (or `@MethodSource`) when multiple inputs trigger the same behavior. Avoid duplicating test methods for equivalent cases.
 - Do not parameterize or duplicate behavior tests across multiple locales (`Locale.ENGLISH`, Spanish, etc.). Test localized behavior with a single locale (`Locale.ENGLISH`); multi-locale resolution is already covered by `LocalizedMessagesTest`.

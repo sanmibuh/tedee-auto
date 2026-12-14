@@ -113,6 +113,7 @@ After each GREEN step, scan for repeated structural patterns (e.g., same boilerp
 - Tests use `BDDAssertions`: `then(...)` / `thenThrownBy(...)`. Never `assertThat`.
 - Multiple assertions → `BDDSoftAssertions` via `@InjectSoftAssertions`.
 - Test naming: `should_doSomething_whenCondition`.
+- Name the captured result `actual` and the expected value `expected`.
 - Use `@SneakyThrows` instead of `throws` on test methods.
 - `domain` layer must have zero Spring or adapter imports.
 - Run `make format` before every commit (RED, GREEN, and REFACTOR) to auto-format.
