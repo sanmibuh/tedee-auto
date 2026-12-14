@@ -63,9 +63,10 @@ class ReportLockStatusHandlerTest {
     given(repository.get(new LockId(ID)))
         .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextMother.context()));
 
-    sut.handle(new ReportLockStatusCommand(ID, bridgeState, 0, 2));
+    final var actual = sut.handle(new ReportLockStatusCommand(ID, bridgeState, 0, 2));
 
     verify(repository).save(savedLock.capture());
+    then(actual).isSameAs(savedLock.getValue());
     then(savedLock.getValue().domainEvents())
         .containsExactly(
             new LockStatusReported(

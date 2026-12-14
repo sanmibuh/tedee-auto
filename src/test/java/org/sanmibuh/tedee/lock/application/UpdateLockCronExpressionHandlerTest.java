@@ -1,5 +1,6 @@
 package org.sanmibuh.tedee.lock.application;
 
+import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -49,10 +50,10 @@ class UpdateLockCronExpressionHandlerTest {
         .willReturn(
             new Lock(snapshot(LockState.OPEN, WEEKDAYS_AT_22), DomainContextMother.context()));
 
-    sut.handle(new UpdateLockCronExpressionCommand(ID, WEEKDAYS_AT_22, NIGHTLY));
+    final var actual = sut.handle(new UpdateLockCronExpressionCommand(ID, WEEKDAYS_AT_22, NIGHTLY));
 
     verify(repository).save(savedLock.capture());
-    final var actual = savedLock.getValue();
+    then(actual).isSameAs(savedLock.getValue());
     final var expected = snapshot(LockState.OPEN, NIGHTLY);
     softly.then(actual.snapshot()).isEqualTo(expected);
     softly

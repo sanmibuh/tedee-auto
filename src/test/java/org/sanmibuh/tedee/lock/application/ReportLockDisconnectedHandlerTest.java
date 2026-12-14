@@ -35,9 +35,10 @@ class ReportLockDisconnectedHandlerTest {
     given(repository.get(new LockId(ID)))
         .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextMother.context()));
 
-    sut.handle(new ReportLockDisconnectedCommand(1));
+    final var actual = sut.handle(new ReportLockDisconnectedCommand(1));
 
     verify(repository).save(savedLock.capture());
+    then(actual).isSameAs(savedLock.getValue());
     then(savedLock.getValue().domainEvents())
         .containsExactly(new LockDisconnected(DomainContextMother.metadata(), ID, NAME));
   }

@@ -146,6 +146,15 @@ class HexagonalArchitectureTest {
       classes().that().implement(DomainEvent.class).should(haveOnlyAllowedPayloadFields());
 
   @ArchTest
+  static final ArchRule should_implementExactlyOneEventMarker_whenDomainEvent =
+      classes()
+          .that()
+          .implement(DomainEvent.class)
+          .and()
+          .areNotInterfaces()
+          .should(implementExactlyOneEventMarker());
+
+  @ArchTest
   static final ArchRule should_carryOnlyScalarOrImmutableListPayloads_whenSnapshot =
       classes().that().implement(Snapshot.class).should(haveOnlyAllowedSnapshotFields());
 
@@ -469,6 +478,25 @@ class HexagonalArchitectureTest {
                   method,
                   "%s in @RepositoryTest must be annotated with @AssertHibernateSQLCount"
                       .formatted(method.getFullName())));
+        }
+      }
+    };
+  }
+
+  private static ArchCondition<JavaClass> implementExactlyOneEventMarker() {
+    return new ArchCondition<>("implement exactly one aggregate event marker") {
+      @Override
+      public void check(final JavaClass event, final ConditionEvents events) {
+        final var markers =
+            event.getRawInterfaces().stream()
+                .filter(marker -> marker.isAssignableTo(DomainEvent.class))
+                .toList();
+        if (markers.size() != 1) {
+          events.add(
+              SimpleConditionEvent.violated(
+                  event,
+                  "%s must implement exactly one aggregate event marker but implements %d: %s"
+                      .formatted(event.getName(), markers.size(), markers)));
         }
       }
     };

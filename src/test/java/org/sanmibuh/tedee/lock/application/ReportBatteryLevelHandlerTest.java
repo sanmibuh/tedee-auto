@@ -59,9 +59,10 @@ class ReportBatteryLevelHandlerTest {
     given(repository.get(new LockId(ID)))
         .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextMother.context()));
 
-    sut.handle(new ReportBatteryLevelCommand(ID, level));
+    final var actual = sut.handle(new ReportBatteryLevelCommand(ID, level));
 
     verify(repository).save(savedLock.capture());
+    then(actual).isSameAs(savedLock.getValue());
     then(savedLock.getValue().domainEvents())
         .containsExactly(
             new BatteryLevelReported(

@@ -43,6 +43,7 @@ final class EventTypeResolver {
 
   private static Class<?> markerOf(final Class<?> eventType) {
     return Arrays.stream(eventType.getInterfaces())
+        .filter(candidate -> candidate != DomainEvent.class)
         .filter(DomainEvent.class::isAssignableFrom)
         .findFirst()
         .orElseThrow(() ->
