@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.ddd.DomainContextFixture;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.framework.notifier.Notifier;
 import org.sanmibuh.tedee.lock.domain.event.BatteryLevelReported;
 import org.sanmibuh.tedee.lock.domain.event.BatteryLevelReported.BatteryStatus;
@@ -41,7 +41,7 @@ class BatteryLevelReportedNotificationHandlerTest {
 
     sut.handle(
         new BatteryLevelReported(
-            DomainContextFixture.metadata(), 42, "Front door", new BatteryStatus(level, category)));
+            DomainContextMother.metadata(), 42, "Front door", new BatteryStatus(level, category)));
 
     then(notifier).should().notify(message);
   }

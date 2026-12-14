@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.BDDMockito;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.ddd.DomainContextFixture;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.framework.notifier.Notifier;
 import org.sanmibuh.tedee.lock.domain.event.LockStatusReported;
 import org.sanmibuh.tedee.lock.domain.vo.LockJamStatus;
@@ -51,7 +51,7 @@ class LockStatusReportedNotificationHandlerTest {
 
     sut.handle(
         new LockStatusReported(
-            DomainContextFixture.metadata(),
+            DomainContextMother.metadata(),
             42,
             "Front door",
             LockState.CLOSED,
@@ -68,7 +68,7 @@ class LockStatusReportedNotificationHandlerTest {
 
     sut.handle(
         new LockStatusReported(
-            DomainContextFixture.metadata(),
+            DomainContextMother.metadata(),
             42,
             "Front door",
             LockState.CLOSED,

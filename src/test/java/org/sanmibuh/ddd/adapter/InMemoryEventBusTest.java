@@ -12,7 +12,7 @@ import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.sanmibuh.ddd.DomainContextFixture;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.ddd.TestDomainEvent;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
@@ -119,7 +119,7 @@ class InMemoryEventBusTest {
 
     @SafeVarargs
     StubAggregate(final DomainEvent<Integer>... events) {
-      super(new StubId(1), DomainContextFixture.context());
+      super(new StubId(1), DomainContextMother.context());
       Arrays.stream(events).forEach(this::recordEvent);
     }
 

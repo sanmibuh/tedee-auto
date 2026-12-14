@@ -14,7 +14,7 @@ import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.sanmibuh.ddd.DomainContextFixture;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.sanmibuh.ddd.domain.DomainEvent;
@@ -83,7 +83,7 @@ class InMemoryCommandBusTest {
 
     @Override
     public EventMetadata metadata() {
-      return DomainContextFixture.metadata();
+      return DomainContextMother.metadata();
     }
   }
 
@@ -93,7 +93,7 @@ class InMemoryCommandBusTest {
       extends AggregateRoot<StubId, Integer, StubSnapshot, DomainEvent<Integer>> {
 
     StubAggregate(final int id, final List<DomainEvent<Integer>> events) {
-      super(new StubId(id), DomainContextFixture.context());
+      super(new StubId(id), DomainContextMother.context());
       events.forEach(this::recordEvent);
     }
 

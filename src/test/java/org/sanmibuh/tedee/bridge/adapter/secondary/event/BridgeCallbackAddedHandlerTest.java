@@ -15,7 +15,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.ddd.DomainContextFixture;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.tedee.bridge.adapter.secondary.rest.CallbackCommandApi;
 import org.sanmibuh.tedee.bridge.domain.event.BridgeCallbackAdded;
 import org.sanmibuh.tedee.rest.TedeeProperties;
@@ -40,7 +40,7 @@ class BridgeCallbackAddedHandlerTest {
     final var callbackUrl = URI.create("https://automation.local/tedee/events");
     given(tedeeProperties.callbackSecret()).willReturn(CALLBACK_SECRET);
 
-    sut.handle(new BridgeCallbackAdded(DomainContextFixture.metadata(), callbackUrl));
+    sut.handle(new BridgeCallbackAdded(DomainContextMother.metadata(), callbackUrl));
 
     verify(callbackCommandApi).createCallback(callback.capture());
     final var registeredCallback = callback.getValue();
