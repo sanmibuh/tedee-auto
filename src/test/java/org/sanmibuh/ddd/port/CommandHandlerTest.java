@@ -3,6 +3,7 @@ package org.sanmibuh.ddd.port;
 import static org.assertj.core.api.BDDAssertions.then;
 
 import org.junit.jupiter.api.Test;
+import org.sanmibuh.ddd.DomainContextFixture;
 import org.sanmibuh.ddd.TestDomainEvent;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
@@ -36,7 +37,7 @@ class CommandHandlerTest {
       extends AggregateRoot<StubId, Integer, StubSnapshot, TestDomainEvent> {
 
     StubAggregate() {
-      super(new StubId(1));
+      super(new StubId(1), DomainContextFixture.context());
       recordEvent(new StubEvent());
     }
 

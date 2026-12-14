@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.BDDMockito;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.DomainContextFixture;
 import org.sanmibuh.framework.notifier.Notifier;
 import org.sanmibuh.tedee.lock.domain.event.LockStatusReported;
 import org.sanmibuh.tedee.lock.domain.vo.LockJamStatus;
@@ -49,7 +50,12 @@ class LockStatusReportedNotificationHandlerTest {
     final var sut = new LockStatusReportedNotificationHandler(notifier, localizedMessages(locale));
 
     sut.handle(
-        new LockStatusReported(42, "Front door", LockState.CLOSED, LockJamStatus.NOT_JAMMED));
+        new LockStatusReported(
+            DomainContextFixture.metadata(),
+            42,
+            "Front door",
+            LockState.CLOSED,
+            LockJamStatus.NOT_JAMMED));
 
     BDDMockito.then(notifier).should().notify(stateMessage);
   }
@@ -60,7 +66,13 @@ class LockStatusReportedNotificationHandlerTest {
       final Locale locale, final String stateMessage, final String jamMessage) {
     final var sut = new LockStatusReportedNotificationHandler(notifier, localizedMessages(locale));
 
-    sut.handle(new LockStatusReported(42, "Front door", LockState.CLOSED, LockJamStatus.JAMMED));
+    sut.handle(
+        new LockStatusReported(
+            DomainContextFixture.metadata(),
+            42,
+            "Front door",
+            LockState.CLOSED,
+            LockJamStatus.JAMMED));
 
     BDDMockito.then(notifier).should().notify(jamMessage);
   }

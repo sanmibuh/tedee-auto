@@ -14,10 +14,12 @@ import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.sanmibuh.ddd.DomainContextFixture;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.domain.EntitySnapshot;
+import org.sanmibuh.ddd.domain.EventMetadata;
 import org.sanmibuh.ddd.port.Command;
 import org.sanmibuh.ddd.port.CommandHandler;
 import org.sanmibuh.ddd.port.EventBus;
@@ -77,7 +79,13 @@ class InMemoryCommandBusTest {
 
   record EmptyCommand() implements Command {}
 
-  record StubEvent(int position, Integer aggregateId) implements DomainEvent<Integer> {}
+  record StubEvent(int position, Integer aggregateId) implements DomainEvent<Integer> {
+
+    @Override
+    public EventMetadata metadata() {
+      return DomainContextFixture.metadata();
+    }
+  }
 
   record StubId(Integer value) implements AggregateRootId<Integer> {}
 
@@ -85,7 +93,7 @@ class InMemoryCommandBusTest {
       extends AggregateRoot<StubId, Integer, StubSnapshot, DomainEvent<Integer>> {
 
     StubAggregate(final int id, final List<DomainEvent<Integer>> events) {
-      super(new StubId(id));
+      super(new StubId(id), DomainContextFixture.context());
       events.forEach(this::recordEvent);
     }
 

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.DomainContextFixture;
 import org.sanmibuh.framework.notifier.Notifier;
 import org.sanmibuh.tedee.lock.domain.event.LockSettingsChanged;
 
@@ -21,7 +22,7 @@ class LockSettingsChangedNotificationHandlerTest {
     final var sut =
         new LockSettingsChangedNotificationHandler(notifier, localizedMessages(Locale.ENGLISH));
 
-    sut.handle(new LockSettingsChanged(42, "Front door"));
+    sut.handle(new LockSettingsChanged(DomainContextFixture.metadata(), 42, "Front door"));
 
     then(notifier).should().notify("Lock Front door settings changed");
   }

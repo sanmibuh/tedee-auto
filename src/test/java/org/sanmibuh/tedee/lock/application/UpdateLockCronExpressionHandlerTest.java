@@ -20,6 +20,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.DomainContextFixture;
 import org.sanmibuh.tedee.lock.domain.Lock;
 import org.sanmibuh.tedee.lock.domain.LockRepository;
 import org.sanmibuh.tedee.lock.domain.event.LockCronExpressionAdded;
@@ -45,7 +46,8 @@ class UpdateLockCronExpressionHandlerTest {
   @Test
   void should_replaceCronExpression_whenUpdatingExpression() {
     given(repository.get(new LockId(ID)))
-        .willReturn(new Lock(snapshot(LockState.OPEN, WEEKDAYS_AT_22)));
+        .willReturn(
+            new Lock(snapshot(LockState.OPEN, WEEKDAYS_AT_22), DomainContextFixture.context()));
 
     sut.handle(new UpdateLockCronExpressionCommand(ID, WEEKDAYS_AT_22, NIGHTLY));
 
@@ -56,13 +58,15 @@ class UpdateLockCronExpressionHandlerTest {
     softly
         .then(actual.domainEvents())
         .containsExactly(
-            new LockCronExpressionRemoved(ID, NAME, WEEKDAYS_AT_22),
-            new LockCronExpressionAdded(ID, NAME, NIGHTLY));
+            new LockCronExpressionRemoved(
+                DomainContextFixture.metadata(), ID, NAME, WEEKDAYS_AT_22),
+            new LockCronExpressionAdded(DomainContextFixture.metadata(), ID, NAME, NIGHTLY));
   }
 
   @Test
   void should_throwException_whenOldCronExpressionIsAbsent() {
-    given(repository.get(new LockId(ID))).willReturn(new Lock(snapshot(LockState.OPEN)));
+    given(repository.get(new LockId(ID)))
+        .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextFixture.context()));
 
     thenThrownBy(() -> sut.handle(new UpdateLockCronExpressionCommand(ID, WEEKDAYS_AT_22, NIGHTLY)))
         .isInstanceOf(CronExpressionNotFoundException.class)

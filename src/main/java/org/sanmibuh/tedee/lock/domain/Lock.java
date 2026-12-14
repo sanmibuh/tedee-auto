@@ -4,6 +4,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.sanmibuh.ddd.domain.AggregateRoot;
+import org.sanmibuh.ddd.domain.DomainContext;
 import org.sanmibuh.tedee.lock.domain.event.BatteryLevelReported;
 import org.sanmibuh.tedee.lock.domain.event.BatteryLevelReported.BatteryStatus;
 import org.sanmibuh.tedee.lock.domain.event.LockConnected;
@@ -29,18 +30,20 @@ public final class Lock extends AggregateRoot<LockId, Integer, LockSnapshot, Loc
 
   private Lock(
       final LockId id,
+      final DomainContext context,
       final String name,
       final LockState state,
       final Set<CronExpression> cronExpressions) {
-    super(id);
+    super(id, context);
     this.name = name;
     this.state = state;
     this.cronExpressions = new LinkedHashSet<>(cronExpressions);
   }
 
-  public Lock(final LockSnapshot snapshot) {
+  public Lock(final LockSnapshot snapshot, final DomainContext context) {
     this(
         new LockId(snapshot.id()),
+        context,
         snapshot.name(),
         snapshot.state(),
         snapshot.cronExpressions().stream()
@@ -59,18 +62,21 @@ public final class Lock extends AggregateRoot<LockId, Integer, LockSnapshot, Loc
       return;
     }
     state = LockState.CLOSING;
-    recordEvent(new LockRequested(id().value(), name));
+    recordEvent(new LockRequested(newEventMetadata(), id().value(), name));
   }
 
   public void addCronExpression(final CronExpression expression) {
     if (cronExpressions.add(expression)) {
-      recordEvent(new LockCronExpressionAdded(id().value(), name, expression.value()));
+      recordEvent(
+          new LockCronExpressionAdded(newEventMetadata(), id().value(), name, expression.value()));
     }
   }
 
   public void removeCronExpression(final CronExpression expression) {
     if (cronExpressions.remove(expression)) {
-      recordEvent(new LockCronExpressionRemoved(id().value(), name, expression.value()));
+      recordEvent(
+          new LockCronExpressionRemoved(
+              newEventMetadata(), id().value(), name, expression.value()));
     }
   }
 
@@ -79,29 +85,32 @@ public final class Lock extends AggregateRoot<LockId, Integer, LockSnapshot, Loc
     if (!cronExpressions.remove(oldExpression)) {
       throw new CronExpressionNotFoundException(oldExpression);
     }
-    recordEvent(new LockCronExpressionRemoved(id().value(), name, oldExpression.value()));
+    recordEvent(
+        new LockCronExpressionRemoved(
+            newEventMetadata(), id().value(), name, oldExpression.value()));
     addCronExpression(newExpression);
   }
 
   public void reportStatus(final LockState state, final LockJamStatus jamStatus) {
-    recordEvent(new LockStatusReported(id().value(), name, state, jamStatus));
+    recordEvent(new LockStatusReported(newEventMetadata(), id().value(), name, state, jamStatus));
   }
 
   public void reportConnected() {
-    recordEvent(new LockConnected(id().value(), name));
+    recordEvent(new LockConnected(newEventMetadata(), id().value(), name));
   }
 
   public void reportDisconnected() {
-    recordEvent(new LockDisconnected(id().value(), name));
+    recordEvent(new LockDisconnected(newEventMetadata(), id().value(), name));
   }
 
   public void reportSettingsChanged() {
-    recordEvent(new LockSettingsChanged(id().value(), name));
+    recordEvent(new LockSettingsChanged(newEventMetadata(), id().value(), name));
   }
 
   public void reportBatteryLevel(final BatteryIndicator indicator) {
     recordEvent(
         new BatteryLevelReported(
+            newEventMetadata(),
             id().value(),
             name,
             new BatteryStatus(indicator.getLevel().value(), indicator.getCategory())));
