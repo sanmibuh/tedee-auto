@@ -14,7 +14,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.ddd.DomainContextFixture;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.tedee.lock.domain.Lock;
 import org.sanmibuh.tedee.lock.domain.LockRepository;
 import org.sanmibuh.tedee.lock.domain.event.LockConnected;
@@ -33,12 +33,12 @@ class ReportLockConnectedHandlerTest {
   @Test
   void should_recordLockConnected_whenReportingConnectedLock() {
     given(repository.get(new LockId(ID)))
-        .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextFixture.context()));
+        .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextMother.context()));
 
     sut.handle(new ReportLockConnectedCommand(1));
 
     verify(repository).save(savedLock.capture());
     then(savedLock.getValue().domainEvents())
-        .containsExactly(new LockConnected(DomainContextFixture.metadata(), ID, NAME));
+        .containsExactly(new LockConnected(DomainContextMother.metadata(), ID, NAME));
   }
 }

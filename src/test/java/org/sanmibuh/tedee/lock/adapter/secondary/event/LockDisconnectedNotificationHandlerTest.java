@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.ddd.DomainContextFixture;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.framework.bot.telegram.DeviceDisconnectionAlertManager;
 import org.sanmibuh.tedee.lock.domain.event.LockDisconnected;
 import org.sanmibuh.tedee.lock.domain.vo.LockId;
@@ -23,7 +23,7 @@ class LockDisconnectedNotificationHandlerTest {
     final var sut =
         new LockDisconnectedNotificationHandler(alertManager, localizedMessages(Locale.ENGLISH));
 
-    sut.handle(new LockDisconnected(DomainContextFixture.metadata(), 42, "Front door"));
+    sut.handle(new LockDisconnected(DomainContextMother.metadata(), 42, "Front door"));
 
     then(alertManager).should().onDisconnected(new LockId(42), "Lock Front door is disconnected");
   }

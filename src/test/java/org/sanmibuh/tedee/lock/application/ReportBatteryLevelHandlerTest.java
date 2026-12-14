@@ -18,7 +18,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.ddd.DomainContextFixture;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.tedee.lock.domain.Lock;
 import org.sanmibuh.tedee.lock.domain.LockRepository;
 import org.sanmibuh.tedee.lock.domain.event.BatteryLevelReported;
@@ -57,7 +57,7 @@ class ReportBatteryLevelHandlerTest {
   void should_recordBatteryLevelReported_whenReportingLevel(
       final int level, final BatteryLevelCategory category) {
     given(repository.get(new LockId(ID)))
-        .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextFixture.context()));
+        .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextMother.context()));
 
     sut.handle(new ReportBatteryLevelCommand(ID, level));
 
@@ -65,6 +65,6 @@ class ReportBatteryLevelHandlerTest {
     then(savedLock.getValue().domainEvents())
         .containsExactly(
             new BatteryLevelReported(
-                DomainContextFixture.metadata(), ID, NAME, new BatteryStatus(level, category)));
+                DomainContextMother.metadata(), ID, NAME, new BatteryStatus(level, category)));
   }
 }

@@ -13,7 +13,7 @@ import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.sanmibuh.ddd.DomainContextFixture;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.sanmibuh.ddd.domain.DomainContext;
@@ -333,7 +333,7 @@ class DddAutoConfigurationTest {
       extends AggregateRoot<TestAggregateId, Integer, TestAggregateSnapshot, TestEvent> {
 
     TestAggregate() {
-      super(new TestAggregateId(1), DomainContextFixture.context());
+      super(new TestAggregateId(1), DomainContextMother.context());
     }
 
     @Override
@@ -354,8 +354,8 @@ class DddAutoConfigurationTest {
       extends AggregateRoot<TestAggregateId, Integer, TestAggregateSnapshot, TestEvent> {
 
     EventPublishingAggregate() {
-      super(new TestAggregateId(2), DomainContextFixture.context());
-      recordEvent(new TestEvent(DomainContextFixture.metadata(), 2));
+      super(new TestAggregateId(2), DomainContextMother.context());
+      recordEvent(new TestEvent(DomainContextMother.metadata(), 2));
     }
 
     @Override

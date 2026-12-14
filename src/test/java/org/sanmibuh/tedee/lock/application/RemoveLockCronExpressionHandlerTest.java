@@ -16,7 +16,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sanmibuh.ddd.DomainContextFixture;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.tedee.lock.domain.Lock;
 import org.sanmibuh.tedee.lock.domain.LockRepository;
 import org.sanmibuh.tedee.lock.domain.event.LockCronExpressionRemoved;
@@ -39,8 +39,7 @@ class RemoveLockCronExpressionHandlerTest {
 
   private void givenLockWithCronExpressions(final String... expressions) {
     given(repository.get(new LockId(ID)))
-        .willReturn(
-            new Lock(snapshot(LockState.OPEN, expressions), DomainContextFixture.context()));
+        .willReturn(new Lock(snapshot(LockState.OPEN, expressions), DomainContextMother.context()));
   }
 
   @Test
@@ -57,7 +56,7 @@ class RemoveLockCronExpressionHandlerTest {
         .then(actual.domainEvents())
         .containsExactly(
             new LockCronExpressionRemoved(
-                DomainContextFixture.metadata(), ID, NAME, WEEKDAYS_AT_22));
+                DomainContextMother.metadata(), ID, NAME, WEEKDAYS_AT_22));
   }
 
   @Test
