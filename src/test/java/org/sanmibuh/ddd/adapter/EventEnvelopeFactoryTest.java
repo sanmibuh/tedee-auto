@@ -13,9 +13,16 @@ class EventEnvelopeFactoryTest {
 
   @Test
   void should_deriveEventIdentifier_whenCreatingEnvelope() {
-    then(sut.create(new StubEventOccurred(DomainContextMother.metadata(), 1), "payload")
-            .eventType())
-        .isEqualTo("StubEvent.StubEventOccurred");
+    final var event = new StubEventOccurred(DomainContextMother.metadata(), 1);
+
+    then(sut.create(event, "payload").eventType()).isEqualTo("StubEvent.StubEventOccurred");
+  }
+
+  @Test
+  void should_reuseEventId_whenCreatingEnvelope() {
+    final var event = new StubEventOccurred(DomainContextMother.metadata(), 1);
+
+    then(sut.create(event, "payload").id()).isEqualTo(DomainContextMother.EVENT_ID);
   }
 
   interface StubEvent extends DomainEvent<Integer> {}
