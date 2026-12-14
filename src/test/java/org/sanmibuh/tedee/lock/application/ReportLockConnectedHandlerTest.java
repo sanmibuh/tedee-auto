@@ -35,9 +35,10 @@ class ReportLockConnectedHandlerTest {
     given(repository.get(new LockId(ID)))
         .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextMother.context()));
 
-    sut.handle(new ReportLockConnectedCommand(1));
+    final var actual = sut.handle(new ReportLockConnectedCommand(1));
 
     verify(repository).save(savedLock.capture());
+    then(actual).isSameAs(savedLock.getValue());
     then(savedLock.getValue().domainEvents())
         .containsExactly(new LockConnected(DomainContextMother.metadata(), ID, NAME));
   }

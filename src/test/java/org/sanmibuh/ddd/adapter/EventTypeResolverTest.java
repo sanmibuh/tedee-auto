@@ -35,9 +35,19 @@ class EventTypeResolverTest {
         .hasMessageContaining("Duplicate domain event identifier");
   }
 
+  @Test
+  void should_throwException_whenEventHasNoMarker() {
+    thenThrownBy(() -> new EventTypeResolver(List.of(MarkerlessEvent.class)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("must implement an aggregate event marker");
+  }
+
   interface StubEvent extends DomainEvent<Integer> {}
 
   record StubEventOccurred(EventMetadata metadata, Integer aggregateId) implements StubEvent {}
+
+  record MarkerlessEvent(EventMetadata metadata, Integer aggregateId)
+      implements DomainEvent<Integer> {}
 
   static final class FirstFamily {
 

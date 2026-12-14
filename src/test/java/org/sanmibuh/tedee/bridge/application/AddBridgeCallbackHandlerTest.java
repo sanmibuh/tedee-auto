@@ -40,11 +40,10 @@ class AddBridgeCallbackHandlerTest {
     given(repository.get(BridgeId.SINGLETON))
         .willReturn(Bridge.create(DomainContextMother.context()));
 
-    sut.handle(new AddBridgeCallbackCommand(callbackUrl));
+    final var actual = sut.handle(new AddBridgeCallbackCommand(callbackUrl));
 
     verify(repository).save(savedBridge.capture());
-
-    final var actual = savedBridge.getValue();
+    then(actual).isSameAs(savedBridge.getValue());
     var expectedEvent = new BridgeCallbackAdded(DomainContextMother.metadata(), callbackUrl);
     softly.then(actual.domainEvents()).containsExactly(expectedEvent);
     final var expectedSnapshot =

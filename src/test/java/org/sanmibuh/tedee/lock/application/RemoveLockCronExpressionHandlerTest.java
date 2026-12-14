@@ -1,5 +1,6 @@
 package org.sanmibuh.tedee.lock.application;
 
+import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.sanmibuh.tedee.lock.LockSnapshotMother.ID;
@@ -46,10 +47,10 @@ class RemoveLockCronExpressionHandlerTest {
   void should_removeCronExpression_whenExpressionExists() {
     givenLockWithCronExpressions(WEEKDAYS_AT_22, NIGHTLY);
 
-    sut.handle(new RemoveLockCronExpressionCommand(ID, WEEKDAYS_AT_22));
+    final var actual = sut.handle(new RemoveLockCronExpressionCommand(ID, WEEKDAYS_AT_22));
 
     verify(repository).save(savedLock.capture());
-    final var actual = savedLock.getValue();
+    then(actual).isSameAs(savedLock.getValue());
     final var expected = snapshot(LockState.OPEN, NIGHTLY);
     softly.then(actual.snapshot()).isEqualTo(expected);
     softly
