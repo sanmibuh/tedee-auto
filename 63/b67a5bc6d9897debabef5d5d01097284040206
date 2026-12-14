@@ -1,0 +1,21 @@
+ARCHITECTURE.md
+  s_a92aa442662bbb::t_f85f5e6177e638 28
+src/test/java/org/sanmibuh/ddd/adapter/EventTypeResolverTest.java
+  s_a92aa442662bbb::t_6e484bd567554a 1-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "63b67a5bc6d9897debabef5d5d01097284040206",
+  "prompts": {},
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "inditex/KAIA/deepseek-v4.1-flash_high"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
