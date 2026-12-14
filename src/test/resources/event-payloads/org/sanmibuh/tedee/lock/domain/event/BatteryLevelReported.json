@@ -1,0 +1,13 @@
+{
+  "metadata": {
+    "eventId": "00000000-0000-0000-0000-000000000003",
+    "occurredAt": "2026-12-11T10:15:30Z",
+    "triggeredBy": "system"
+  },
+  "aggregateId": 42,
+  "name": "Front door",
+  "battery": {
+    "level": 55,
+    "category": "MEDIUM"
+  }
+}
