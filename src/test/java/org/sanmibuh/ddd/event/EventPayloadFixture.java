@@ -1,4 +1,4 @@
-package org.sanmibuh.testing;
+package org.sanmibuh.ddd.event;
 
 import java.nio.charset.StandardCharsets;
 import lombok.SneakyThrows;
@@ -20,10 +20,6 @@ public final class EventPayloadFixture {
 
   public static String serialize(final Object event) {
     return JSON_MAPPER.writeValueAsString(event);
-  }
-
-  public static JsonMapper jsonMapper() {
-    return JSON_MAPPER;
   }
 
   @SneakyThrows
