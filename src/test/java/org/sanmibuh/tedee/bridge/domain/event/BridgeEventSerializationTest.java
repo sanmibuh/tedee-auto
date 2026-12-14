@@ -1,28 +1,53 @@
 package org.sanmibuh.tedee.bridge.domain.event;
 
-import static org.sanmibuh.ddd.event.EventSerializationVerifier.forPackage;
+import static org.assertj.core.api.BDDAssertions.then;
+import static org.sanmibuh.ddd.event.EventSerializationSupport.concreteEventsIn;
+import static org.sanmibuh.ddd.event.EventSerializationSupport.deserialize;
+import static org.sanmibuh.ddd.event.EventSerializationSupport.historicalPayload;
+import static org.sanmibuh.ddd.event.EventSerializationSupport.serialize;
+import static org.sanmibuh.ddd.event.EventSerializationSupport.typeOf;
 
 import java.net.URI;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.domain.EventMetadata;
+import org.sanmibuh.ddd.event.EventSerializationSupport;
 
 class BridgeEventSerializationTest {
 
+  private static final String EVENT_PACKAGE = "org.sanmibuh.tedee.bridge.domain.event";
   private static final Instant OCCURRED_AT = Instant.parse("2026-12-11T10:15:30Z");
 
+  static Stream<DomainEvent<?>> bridgeEvents() {
+    return Stream.of(
+        new BridgeCallbackAdded(metadata(5), URI.create("https://automation.local/tedee/events")),
+        new BridgeConnected(metadata(6)),
+        new BridgeDisconnected(metadata(11)));
+  }
+
   @Test
-  void should_serializeEveryBridgeEvent_whenRoundTrippingHistoricalPayloads() {
-    forPackage("org.sanmibuh.tedee.bridge.domain.event")
-        .expecting(
-            BridgeCallbackAdded.class,
-            () ->
-                new BridgeCallbackAdded(
-                    metadata(5), URI.create("https://automation.local/tedee/events")))
-        .expecting(BridgeConnected.class, () -> new BridgeConnected(metadata(6)))
-        .expecting(BridgeDisconnected.class, () -> new BridgeDisconnected(metadata(11)))
-        .verify();
+  void should_declareExpectedPayload_whenEveryBridgeEventExists() {
+    final var declaredTypes = bridgeEvents().map(EventSerializationSupport::typeOf).toList();
+
+    then(concreteEventsIn(EVENT_PACKAGE)).containsExactlyInAnyOrderElementsOf(declaredTypes);
+  }
+
+  @ParameterizedTest
+  @MethodSource("bridgeEvents")
+  void should_deserializeHistoricalPayload_whenPayloadFormatIsUnchanged(
+      final DomainEvent<?> expected) {
+    then(deserialize(typeOf(expected), historicalPayload(typeOf(expected)))).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
+  @MethodSource("bridgeEvents")
+  void should_roundTripPayload_whenEventIsSerialized(final DomainEvent<?> expected) {
+    then(deserialize(typeOf(expected), serialize(expected))).isEqualTo(expected);
   }
 
   private static EventMetadata metadata(final int eventId) {
