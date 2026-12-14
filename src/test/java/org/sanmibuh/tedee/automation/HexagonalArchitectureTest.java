@@ -149,6 +149,8 @@ class HexagonalArchitectureTest {
   static final ArchRule should_implementExactlyOneEventMarker_whenDomainEvent =
       classes()
           .that()
+          .resideInAPackage("org.sanmibuh.tedee..")
+          .and()
           .implement(DomainEvent.class)
           .and()
           .areNotInterfaces()
@@ -489,6 +491,7 @@ class HexagonalArchitectureTest {
       public void check(final JavaClass event, final ConditionEvents events) {
         final var markers =
             event.getRawInterfaces().stream()
+                .filter(marker -> !marker.isEquivalentTo(DomainEvent.class))
                 .filter(marker -> marker.isAssignableTo(DomainEvent.class))
                 .toList();
         if (markers.size() != 1) {

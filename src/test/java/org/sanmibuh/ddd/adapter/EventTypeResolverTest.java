@@ -39,12 +39,24 @@ class EventTypeResolverTest {
   void should_throwException_whenEventHasNoMarker() {
     thenThrownBy(() -> new EventTypeResolver(List.of(MarkerlessEvent.class)))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("must implement an aggregate event marker");
+        .hasMessageContaining("must implement exactly one aggregate event marker");
+  }
+
+  @Test
+  void should_throwException_whenEventHasMultipleMarkers() {
+    thenThrownBy(() -> new EventTypeResolver(List.of(DoubleMarkerEvent.class)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("must implement exactly one aggregate event marker");
   }
 
   interface StubEvent extends DomainEvent<Integer> {}
 
+  interface OtherStubEvent extends DomainEvent<Integer> {}
+
   record StubEventOccurred(EventMetadata metadata, Integer aggregateId) implements StubEvent {}
+
+  record DoubleMarkerEvent(EventMetadata metadata, Integer aggregateId)
+      implements StubEvent, OtherStubEvent {}
 
   record MarkerlessEvent(EventMetadata metadata, Integer aggregateId)
       implements DomainEvent<Integer> {}
