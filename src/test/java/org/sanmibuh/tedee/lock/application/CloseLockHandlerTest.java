@@ -14,6 +14,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.tedee.lock.domain.Lock;
 import org.sanmibuh.tedee.lock.domain.LockRepository;
 import org.sanmibuh.tedee.lock.domain.event.LockRequested;
@@ -31,17 +32,21 @@ class CloseLockHandlerTest {
 
   @Test
   void should_recordLockRequested_whenClosingAnOpenLock() {
-    given(repository.get(new LockId(ID))).willReturn(new Lock(snapshot(LockState.OPEN)));
+    given(repository.get(new LockId(ID)))
+        .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextMother.context()));
 
-    sut.handle(new CloseLockCommand(1));
+    final var actual = sut.handle(new CloseLockCommand(1));
 
     verify(repository).save(savedLock.capture());
-    then(savedLock.getValue().domainEvents()).containsExactly(new LockRequested(ID, NAME));
+    then(actual).isSameAs(savedLock.getValue());
+    then(savedLock.getValue().domainEvents())
+        .containsExactly(new LockRequested(DomainContextMother.metadata(), ID, NAME));
   }
 
   @Test
   void should_notRecordEvent_whenClosingAnAlreadyClosedLock() {
-    given(repository.get(new LockId(ID))).willReturn(new Lock(snapshot(LockState.CLOSED)));
+    given(repository.get(new LockId(ID)))
+        .willReturn(new Lock(snapshot(LockState.CLOSED), DomainContextMother.context()));
 
     sut.handle(new CloseLockCommand(1));
 

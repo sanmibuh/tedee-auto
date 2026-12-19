@@ -1,13 +1,13 @@
 package org.sanmibuh.ddd.domain;
 
 import static org.assertj.core.api.BDDAssertions.then;
-import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.sanmibuh.ddd.DomainContextMother;
 
 @ExtendWith(SoftAssertionsExtension.class)
 class AggregateRootTest {
@@ -23,8 +23,8 @@ class AggregateRootTest {
 
   @Test
   void should_exposeRecordedEvents_whenEventsAreRecordedInOrder() {
-    final var first = new TestEvent();
-    final var second = new TestEvent();
+    final var first = new TestEvent(DomainContextMother.metadata(), 42);
+    final var second = new TestEvent(DomainContextMother.metadata(), 42);
 
     sut.emit(first);
     sut.emit(second);
@@ -33,15 +33,23 @@ class AggregateRootTest {
   }
 
   @Test
-  void should_returnUnmodifiableEvents_whenExposingDomainEvents() {
-    thenThrownBy(() -> sut.domainEvents().add(new TestEvent()))
-        .isInstanceOf(UnsupportedOperationException.class);
+  void should_exposeUnmodifiableEvents_whenExposingDomainEvents() {
+    then(sut.domainEvents()).isUnmodifiable();
+  }
+
+  @Test
+  void should_generateEventMetadata_whenRequestingNewMetadata() {
+    final var metadata = sut.metadata();
+
+    softly.then(metadata.eventId()).isEqualTo(DomainContextMother.EVENT_ID);
+    softly.then(metadata.occurredAt()).isEqualTo(DomainContextMother.NOW);
+    softly.then(metadata.triggeredBy()).isEqualTo(DomainContextMother.ACTOR);
   }
 
   @Test
   void should_beEqualIgnoringEvents_whenSameTypeAndSameId() {
     final var other = new TestAggregate(new TestId(42));
-    other.emit(new TestEvent());
+    other.emit(new TestEvent(DomainContextMother.metadata(), 42));
 
     softly.then(sut).isEqualTo(other);
     softly.then(sut).hasSameHashCodeAs(other);
@@ -60,13 +68,18 @@ class AggregateRootTest {
     then(sut).isNotEqualTo(new OtherAggregate(new TestId(42)));
   }
 
-  private static final class TestAggregate extends AggregateRoot<TestId, Integer, TestSnapshot> {
+  private static final class TestAggregate
+      extends AggregateRoot<TestId, Integer, TestSnapshot, TestEvent> {
     TestAggregate(final TestId id) {
-      super(id);
+      super(id, DomainContextMother.context());
     }
 
-    void emit(final DomainEvent event) {
+    void emit(final TestEvent event) {
       recordEvent(event);
+    }
+
+    EventMetadata metadata() {
+      return newEventMetadata();
     }
 
     @Override
@@ -75,9 +88,10 @@ class AggregateRootTest {
     }
   }
 
-  private static final class OtherAggregate extends AggregateRoot<TestId, Integer, OtherSnapshot> {
+  private static final class OtherAggregate
+      extends AggregateRoot<TestId, Integer, OtherSnapshot, TestEvent> {
     OtherAggregate(final TestId id) {
-      super(id);
+      super(id, DomainContextMother.context());
     }
 
     @Override
@@ -92,5 +106,6 @@ class AggregateRootTest {
 
   private record TestId(Integer value) implements AggregateRootId<Integer> {}
 
-  private record TestEvent() implements DomainEvent {}
+  private record TestEvent(EventMetadata metadata, Integer aggregateId)
+      implements DomainEvent<Integer> {}
 }

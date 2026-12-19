@@ -1,8 +1,8 @@
 package org.sanmibuh.ddd.port;
 
-import org.sanmibuh.ddd.domain.DomainEvent;
+import org.sanmibuh.ddd.domain.AggregateRoot;
 
 public interface EventBus {
 
-  void publish(DomainEvent event);
+  void publish(AggregateRoot<?, ?, ?, ?> aggregate);
 }

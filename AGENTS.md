@@ -28,6 +28,7 @@ These standards apply to all code in this project and are the basis for any code
 - When tests assert a cohesive group of attributes repeatedly (such as custom metrics or complex domain/adapter outcomes), prefer a custom fluent AssertJ assertion (`extends AbstractAssert`, e.g. `thenIntegrationMetrics(...)`) over private helper methods with multiple positional parameters. Keep custom `AbstractAssert` classes direct and `final` without passing `BDDSoftAssertions` into them.
 - When a test method would declare checked exceptions, use Lombok's `@SneakyThrows` instead of adding `throws` to the signature.
 - The subject under test in every test class must be named `sut`.
+- Name the captured result of the operation under test `actual` (and the expected value `expected`), consistently across tests.
 - When a test class covers several operations or behaviours of the subject (e.g. one per public method), group its tests with `@Nested` classes named after the operation or behaviour. Keep the shared setup (`sut`, mocks, Spring context configuration) in the outer class; nested classes inherit it. Classes with a single cohesive behaviour do not need `@Nested`.
 - Use `@ParameterizedTest` with `@ValueSource` (or `@MethodSource`) when multiple inputs trigger the same behavior. Avoid duplicating test methods for equivalent cases.
 - Do not parameterize or duplicate behavior tests across multiple locales (`Locale.ENGLISH`, Spanish, etc.). Test localized behavior with a single locale (`Locale.ENGLISH`); multi-locale resolution is already covered by `LocalizedMessagesTest`.
@@ -95,16 +96,20 @@ Use the `tdd` skill for any implementation task: load it with the `skill` tool a
 
 Apply TDD for all implementation work: domain logic, use cases, services, and adapters.
 
+When evolving an existing API, do not introduce temporary overloads or compatibility methods solely to make a RED test compile. If the desired behavior cannot be tested against the existing API without such artificial scaffolding, update the tests, signature, and consumers together in one self-contained change; verify the new behavior with focused tests. Pure refactors preserve behavior and use existing tests without requiring a new failing test. Retain compatibility only when it is an actual requirement.
+
 Skip TDD for pure configuration that contains no logic and no decision that can break silently: Spring `@Configuration` classes, `application.yml`, static GraalVM hint files (`reflect-config.json`), Dockerfile, and build descriptors.
 
 Do apply TDD when configuration encodes an explicit decision that can break silently — for example, a `RuntimeHintsRegistrar` that lists specific types to register: if a type is missing the native binary fails at runtime, not at compile time. A test using `RuntimeHintsPredicates` makes that contract explicit and catches omissions early.
+
+During intermediate TDD checkpoints, run the focused tests relevant to the change, expanding the selection when the impact is broader or uncertain. Run the full verification and mutation testing at the end of the implementation, not at every checkpoint.
 
 ### LSP
 
 Java LSP (`jdtls`) is enabled via `opencode.json`. OpenCode will automatically start it when editing `.java` files and use its diagnostics as feedback. No additional configuration is needed.
 
 ### Mutation testing
-- Always run mutation testing via `make pitest`. It restores the incremental history from the orphan `coverage-data` branch and mirrors CI exactly.
+- Run mutation testing at the end of implementation via `make pitest`, not at intermediate TDD checkpoints. It restores the incremental history from the orphan `coverage-data` branch and mirrors CI exactly.
 - Do not run `./mvnw pitest:mutationCoverage` (or the raw `org.pitest:pitest-maven:mutationCoverage` goal) directly unless you deliberately want a non-incremental run without history.
 - The mutation score is held at 100%. To handle an unavoidable **equivalent mutant** (one no test can kill because it does not change observable behavior), extract the offending expression into a small private method whose name ends in `PITEquivalent`. The `pitest-maven` config excludes `*PITEquivalent` methods project-wide (`pom.xml`), so this suffix is a deliberate, load-bearing marker. Never rename or inline a `*PITEquivalent` method to "clean it up" — that reintroduces the equivalent mutant and breaks the 100% gate. See `ARCHITECTURE.md` for details.
 
@@ -113,5 +118,5 @@ Java LSP (`jdtls`) is enabled via `opencode.json`. OpenCode will automatically s
 
 ### Before finishing
 - Run `make format` to auto-format all code. This is mandatory for both AI-generated and human-authored changes.
-- When code changes, run `./mvnw verify` — all checks must pass.
+- At the end of an implementation that changes code, run `./mvnw verify` and `make pitest` — all checks must pass.
 - After all implementation steps are committed and verified, announce that the task is complete and perform a **Session Retrospective**: review developer feedback, corrections, and lessons learned during the session to identify any improvements to AI instructions (`AGENTS.md`, `.opencode/skills/**`) or ArchUnit rules. If updates are warranted, apply them as a separate self-contained change and wait for the developer's review and commit.

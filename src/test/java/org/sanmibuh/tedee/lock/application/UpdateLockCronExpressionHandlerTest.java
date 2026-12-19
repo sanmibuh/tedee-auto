@@ -1,5 +1,6 @@
 package org.sanmibuh.tedee.lock.application;
 
+import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -20,6 +21,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.tedee.lock.domain.Lock;
 import org.sanmibuh.tedee.lock.domain.LockRepository;
 import org.sanmibuh.tedee.lock.domain.event.LockCronExpressionAdded;
@@ -45,24 +47,26 @@ class UpdateLockCronExpressionHandlerTest {
   @Test
   void should_replaceCronExpression_whenUpdatingExpression() {
     given(repository.get(new LockId(ID)))
-        .willReturn(new Lock(snapshot(LockState.OPEN, WEEKDAYS_AT_22)));
+        .willReturn(
+            new Lock(snapshot(LockState.OPEN, WEEKDAYS_AT_22), DomainContextMother.context()));
 
-    sut.handle(new UpdateLockCronExpressionCommand(ID, WEEKDAYS_AT_22, NIGHTLY));
+    final var actual = sut.handle(new UpdateLockCronExpressionCommand(ID, WEEKDAYS_AT_22, NIGHTLY));
 
     verify(repository).save(savedLock.capture());
-    final var actual = savedLock.getValue();
+    then(actual).isSameAs(savedLock.getValue());
     final var expected = snapshot(LockState.OPEN, NIGHTLY);
     softly.then(actual.snapshot()).isEqualTo(expected);
     softly
         .then(actual.domainEvents())
         .containsExactly(
-            new LockCronExpressionRemoved(ID, NAME, WEEKDAYS_AT_22),
-            new LockCronExpressionAdded(ID, NAME, NIGHTLY));
+            new LockCronExpressionRemoved(DomainContextMother.metadata(), ID, NAME, WEEKDAYS_AT_22),
+            new LockCronExpressionAdded(DomainContextMother.metadata(), ID, NAME, NIGHTLY));
   }
 
   @Test
   void should_throwException_whenOldCronExpressionIsAbsent() {
-    given(repository.get(new LockId(ID))).willReturn(new Lock(snapshot(LockState.OPEN)));
+    given(repository.get(new LockId(ID)))
+        .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextMother.context()));
 
     thenThrownBy(() -> sut.handle(new UpdateLockCronExpressionCommand(ID, WEEKDAYS_AT_22, NIGHTLY)))
         .isInstanceOf(CronExpressionNotFoundException.class)

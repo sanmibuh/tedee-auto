@@ -1,5 +1,6 @@
 package org.sanmibuh.tedee.lock.domain.event;
 
-import org.sanmibuh.ddd.domain.DomainEvent;
+import org.sanmibuh.ddd.domain.EventMetadata;
 
-public record LockDisconnected(int deviceId, String name) implements DomainEvent {}
+public record LockDisconnected(EventMetadata metadata, Integer aggregateId, String name)
+    implements LockEvent {}

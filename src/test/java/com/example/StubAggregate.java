@@ -1,14 +1,17 @@
 package com.example;
 
+import org.sanmibuh.ddd.DomainContextMother;
+import org.sanmibuh.ddd.TestDomainEvent;
 import org.sanmibuh.ddd.domain.AggregateRoot;
 import org.sanmibuh.ddd.domain.AggregateRootId;
 import org.sanmibuh.ddd.domain.EntitySnapshot;
 
 public final class StubAggregate
-    extends AggregateRoot<StubAggregate.StubId, Integer, StubAggregate.StubSnapshot> {
+    extends AggregateRoot<
+        StubAggregate.StubId, Integer, StubAggregate.StubSnapshot, TestDomainEvent> {
 
   public StubAggregate() {
-    super(new StubId(1));
+    super(new StubId(1), DomainContextMother.context());
   }
 
   @Override

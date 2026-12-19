@@ -16,6 +16,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.tedee.bridge.domain.Bridge;
 import org.sanmibuh.tedee.bridge.domain.BridgeRepository;
 import org.sanmibuh.tedee.bridge.domain.BridgeSnapshot;
@@ -36,14 +37,14 @@ class AddBridgeCallbackHandlerTest {
   @Test
   void should_recordCallbackAdded_whenAddingMissingCallback() {
     final var callbackUrl = URI.create("https://automation.local/tedee/events");
-    given(repository.get(BridgeId.SINGLETON)).willReturn(Bridge.create());
+    given(repository.get(BridgeId.SINGLETON))
+        .willReturn(Bridge.create(DomainContextMother.context()));
 
-    sut.handle(new AddBridgeCallbackCommand(callbackUrl));
+    final var actual = sut.handle(new AddBridgeCallbackCommand(callbackUrl));
 
     verify(repository).save(savedBridge.capture());
-
-    final var actual = savedBridge.getValue();
-    var expectedEvent = new BridgeCallbackAdded(callbackUrl);
+    then(actual).isSameAs(savedBridge.getValue());
+    var expectedEvent = new BridgeCallbackAdded(DomainContextMother.metadata(), callbackUrl);
     softly.then(actual.domainEvents()).containsExactly(expectedEvent);
     final var expectedSnapshot =
         new BridgeSnapshot(BridgeId.SINGLETON.value(), List.of(callbackUrl));
@@ -55,7 +56,9 @@ class AddBridgeCallbackHandlerTest {
     final var callbackUrl = URI.create("https://automation.local/tedee/events");
     given(repository.get(BridgeId.SINGLETON))
         .willReturn(
-            new Bridge(new BridgeSnapshot(BridgeId.SINGLETON.value(), List.of(callbackUrl))));
+            new Bridge(
+                new BridgeSnapshot(BridgeId.SINGLETON.value(), List.of(callbackUrl)),
+                DomainContextMother.context()));
 
     sut.handle(new AddBridgeCallbackCommand(callbackUrl));
 

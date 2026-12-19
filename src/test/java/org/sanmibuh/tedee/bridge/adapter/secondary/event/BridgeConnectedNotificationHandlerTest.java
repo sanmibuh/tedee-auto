@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.framework.bot.telegram.DeviceDisconnectionAlertManager;
 import org.sanmibuh.tedee.bridge.domain.event.BridgeConnected;
 import org.sanmibuh.tedee.bridge.domain.vo.BridgeId;
@@ -22,7 +23,7 @@ class BridgeConnectedNotificationHandlerTest {
     final var sut =
         new BridgeConnectedNotificationHandler(alertManager, localizedMessages(Locale.ENGLISH));
 
-    sut.handle(new BridgeConnected());
+    sut.handle(new BridgeConnected(DomainContextMother.metadata()));
 
     then(alertManager).should().onConnected(BridgeId.SINGLETON, "Bridge is connected");
   }

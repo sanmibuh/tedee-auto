@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.sanmibuh.ddd.domain.DomainContext;
 import org.sanmibuh.tedee.lock.adapter.secondary.rest.LockGateway;
 import org.sanmibuh.tedee.lock.domain.Lock;
 import org.sanmibuh.tedee.lock.domain.LockRepository;
@@ -17,6 +18,7 @@ public final class TedeeLockRepository implements LockRepository {
 
   private final LockJpaRepository jpaRepository;
   private final LockGateway lockGateway;
+  private final DomainContext context;
 
   @Override
   public Optional<Lock> findById(final LockId lockId) {
@@ -26,7 +28,7 @@ public final class TedeeLockRepository implements LockRepository {
             .toList();
     final var view = lockGateway.get(lockId);
     return Optional.of(
-        new Lock(new LockSnapshot(view.id(), view.name(), view.state(), cronExpressions)));
+        new Lock(new LockSnapshot(view.id(), view.name(), view.state(), cronExpressions), context));
   }
 
   @Override

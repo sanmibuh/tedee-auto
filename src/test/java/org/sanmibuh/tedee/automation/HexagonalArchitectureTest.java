@@ -146,6 +146,17 @@ class HexagonalArchitectureTest {
       classes().that().implement(DomainEvent.class).should(haveOnlyAllowedPayloadFields());
 
   @ArchTest
+  static final ArchRule should_implementExactlyOneEventMarker_whenDomainEvent =
+      classes()
+          .that()
+          .resideInAPackage("org.sanmibuh.tedee..")
+          .and()
+          .implement(DomainEvent.class)
+          .and()
+          .areNotInterfaces()
+          .should(implementExactlyOneEventMarker());
+
+  @ArchTest
   static final ArchRule should_carryOnlyScalarOrImmutableListPayloads_whenSnapshot =
       classes().that().implement(Snapshot.class).should(haveOnlyAllowedSnapshotFields());
 
@@ -474,6 +485,26 @@ class HexagonalArchitectureTest {
     };
   }
 
+  private static ArchCondition<JavaClass> implementExactlyOneEventMarker() {
+    return new ArchCondition<>("implement exactly one aggregate event marker") {
+      @Override
+      public void check(final JavaClass event, final ConditionEvents events) {
+        final var markers =
+            event.getRawInterfaces().stream()
+                .filter(marker -> !marker.isEquivalentTo(DomainEvent.class))
+                .filter(marker -> marker.isAssignableTo(DomainEvent.class))
+                .toList();
+        if (markers.size() != 1) {
+          events.add(
+              SimpleConditionEvent.violated(
+                  event,
+                  "%s must implement exactly one aggregate event marker but implements %d: %s"
+                      .formatted(event.getName(), markers.size(), markers)));
+        }
+      }
+    };
+  }
+
   private static ArchCondition<JavaClass> haveOnlyAllowedPayloadFields() {
     return new ArchCondition<>("carry only scalar or event-owned record payloads") {
       @Override
@@ -500,12 +531,17 @@ class HexagonalArchitectureTest {
   }
 
   private static boolean isAllowedPayload(final JavaClass type, final JavaClass event) {
-    return isScalar(type)
+    return isEventMetadata(type)
+        || isScalar(type)
         || (type.isRecord()
             && type.getName().startsWith(event.getName() + "$")
             && type.getFields().stream()
                 .filter(field -> !field.getModifiers().contains(JavaModifier.STATIC))
                 .allMatch(field -> isScalar(field.getRawType())));
+  }
+
+  private static boolean isEventMetadata(final JavaClass type) {
+    return "org.sanmibuh.ddd.domain.EventMetadata".equals(type.getName());
   }
 
   private static ArchCondition<JavaClass> haveOnlyAllowedSnapshotFields() {

@@ -24,6 +24,9 @@ public final class InMemoryCommandBus implements CommandBus {
     log.info("Dispatching command {}", command);
     final CommandHandler<Command, ?> handler =
         (CommandHandler<Command, ?>) lookup.find(command.getClass());
-    handler.handle(command).forEach(eventBus::publish);
+    final var aggregate = handler.handle(command);
+    if (!aggregate.domainEvents().isEmpty()) {
+      eventBus.publish(aggregate);
+    }
   }
 }
