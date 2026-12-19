@@ -15,6 +15,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.core.annotation.Order;
 
 class EventSubscriberResolverTest {
 
@@ -31,6 +32,19 @@ class EventSubscriberResolverTest {
         });
   }
 
+  @Test
+  void should_preserveSpringOrder_whenHandlersAreRegisteredInReversePriority() {
+    new ApplicationContextRunner()
+        .withUserConfiguration(OrderedHandlersConfiguration.class)
+        .run(context -> {
+          final var sut = new EventSubscriberResolver(context.getBeanFactory());
+
+          then(sut.handlersFor(new StubEvent()))
+              .extracting(handler -> handler.getClass().getSimpleName())
+              .containsExactly("HighestPriorityHandler", "LowestPriorityHandler");
+        });
+  }
+
   record StubEvent() implements TestDomainEvent {}
 
   record StubCommand() implements Command {}
@@ -43,6 +57,24 @@ class EventSubscriberResolverTest {
     @Override
     public void handle(final StubEvent event) {
       commandBus.dispatch(new StubCommand());
+    }
+  }
+
+  @Order(2)
+  static final class LowestPriorityHandler implements DomainEventHandler<StubEvent> {
+
+    @Override
+    public void handle(final StubEvent event) {
+      // No-op
+    }
+  }
+
+  @Order(1)
+  static final class HighestPriorityHandler implements DomainEventHandler<StubEvent> {
+
+    @Override
+    public void handle(final StubEvent event) {
+      // No-op
     }
   }
 
@@ -66,6 +98,20 @@ class EventSubscriberResolverTest {
     @Lazy
     DomainEventHandler<StubEvent> eventHandler(final CommandBus commandBus) {
       return new CommandDispatchingHandler(commandBus);
+    }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  static class OrderedHandlersConfiguration {
+
+    @Bean
+    DomainEventHandler<StubEvent> lowestPriorityHandler() {
+      return new LowestPriorityHandler();
+    }
+
+    @Bean
+    DomainEventHandler<StubEvent> highestPriorityHandler() {
+      return new HighestPriorityHandler();
     }
   }
 }

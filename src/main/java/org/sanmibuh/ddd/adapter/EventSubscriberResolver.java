@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.springframework.beans.factory.ListableBeanFactory;
+import org.springframework.core.annotation.AnnotationAwareOrderComparator;
 
 @RequiredArgsConstructor
 final class EventSubscriberResolver {
@@ -14,7 +15,10 @@ final class EventSubscriberResolver {
 
   List<DomainEventHandler<DomainEvent<?>>> handlersFor(final DomainEvent<?> event) {
     final var metadata = new EventSubscriptionMetadata(beanFactory);
-    return Arrays.stream(metadata.subscriberNames(event)).map(this::resolve).toList();
+    return Arrays.stream(metadata.subscriberNames(event))
+        .map(this::resolve)
+        .sorted(AnnotationAwareOrderComparator.INSTANCE)
+        .toList();
   }
 
   @SuppressWarnings("unchecked")
