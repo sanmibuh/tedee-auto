@@ -1,0 +1,18 @@
+src/main/java/org/sanmibuh/ddd/adapter/EventSubscriberResolver.java
+  h_4840abb1b8d9a8 9,18-21
+src/test/java/org/sanmibuh/ddd/adapter/EventSubscriberResolverTest.java
+  h_4840abb1b8d9a8 18,35-47,63-80,103-116
+src/test/java/org/sanmibuh/tedee/automation/EventTypeIdentityTest.java
+  h_4840abb1b8d9a8 1-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9ecd7bcc49dc21a2803bfbd15c8a9353b639b61f",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
