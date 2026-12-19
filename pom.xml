@@ -22,7 +22,7 @@
     <error-prone.version>2.53.0</error-prone.version>
     <google-java-format.version>2.0.0</google-java-format.version>
     <hibernate-query-asserts.version>2.2.0</hibernate-query-asserts.version>
-    <immutables.version>2.12.1</immutables.version>
+    <immutables.version>2.12.3</immutables.version>
     <liquibase.version>5.0.4</liquibase.version>
     <jacoco.version>0.8.16</jacoco.version>
     <logcaptor.version>2.13.0</logcaptor.version>
