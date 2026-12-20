@@ -74,6 +74,12 @@ class JdbcOutboxEventStoreConcurrencyTest {
             """
             {"value": 2}
             """);
+    final var firstBatch =
+        List.of(
+            first, new EventEnvelope(UUID.randomUUID(), "StubEvent.FirstNext", first.payload()));
+    final var secondBatch =
+        List.of(
+            second, new EventEnvelope(UUID.randomUUID(), "StubEvent.SecondNext", second.payload()));
     final var aggregateId = UUID.randomUUID().toString();
     final var firstAppended = new CompletableFuture<Void>();
     final var releaseFirst = new CompletableFuture<Void>();
@@ -91,7 +97,7 @@ class JdbcOutboxEventStoreConcurrencyTest {
                 () ->
                     new TransactionTemplate(transactionManager)
                         .executeWithoutResult(status -> {
-                          sut.append(AGGREGATE_TYPE, aggregateId, List.of(first));
+                          sut.append(AGGREGATE_TYPE, aggregateId, firstBatch);
                           firstAppended.complete(null);
                           releaseFirst.join();
                           if (rollbackFirst) {
@@ -110,7 +116,7 @@ class JdbcOutboxEventStoreConcurrencyTest {
                                 jdbcTemplate
                                     .queryForList("CALL SESSION_ID()", Integer.class)
                                     .getFirst());
-                            sut.append(AGGREGATE_TYPE, aggregateId, List.of(second));
+                            sut.append(AGGREGATE_TYPE, aggregateId, secondBatch);
                           }),
                   executor);
           final var secondSessionId = secondStarted.get(TIMEOUT.toSeconds(), SECONDS);
@@ -155,9 +161,11 @@ class JdbcOutboxEventStoreConcurrencyTest {
         expected.add(new PositionedEvent(previous.id(), 1));
       }
       if (!rollbackFirst) {
-        expected.add(new PositionedEvent(first.id(), expected.size() + 1));
+        firstBatch.forEach(
+            event -> expected.add(new PositionedEvent(event.id(), expected.size() + 1)));
       }
-      expected.add(new PositionedEvent(second.id(), expected.size() + 1));
+      secondBatch.forEach(
+          event -> expected.add(new PositionedEvent(event.id(), expected.size() + 1)));
       softly.then(actual).isEqualTo(expected);
     } finally {
       jdbcTemplate.update(
