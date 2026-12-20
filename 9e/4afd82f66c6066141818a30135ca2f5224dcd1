@@ -1,0 +1,18 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 60
+src/main/java/org/sanmibuh/ddd/adapter/JdbcOutboxEventStore.java
+  h_4840abb1b8d9a8 31,50,52-68
+src/main/resources/schema/outbox.sql
+  h_4840abb1b8d9a8 35-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9e4afd82f66c6066141818a30135ca2f5224dcd1",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
