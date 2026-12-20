@@ -65,6 +65,31 @@ class JdbcOutboxEventStoreFailureTest {
     then(actual).containsExactly(expected);
   }
 
+  @Test
+  @AssertHibernateSQLCount
+  void should_truncateErrorSummary_whenExceptionMessageExceedsStorageLimit() {
+    final var event =
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "StubEvent.Occurred",
+            """
+            {"value": 1}
+            """);
+    final var attemptedAt = Instant.parse("2026-12-20T12:34:56Z");
+    final var prefix = IllegalStateException.class.getName() + ": ";
+    final var expected = prefix + "x".repeat(1024 - prefix.length());
+    final var failure = new IllegalStateException("x".repeat(2048));
+    sut.append("StubAggregate", "42", List.of(event));
+    sut.recordAttempt(event.id(), attemptedAt);
+
+    sut.recordFailure(event.id(), attemptedAt.plusSeconds(60), failure);
+
+    final var actual =
+        jdbcTemplate.queryForList(
+            "SELECT last_error FROM outbox_pending WHERE event_id = ?", String.class, event.id());
+    then(actual).containsExactly(expected);
+  }
+
   record FailureMetadata(
       int count, Instant lastAttemptAt, Instant nextAttemptAt, String lastError) {}
 }
