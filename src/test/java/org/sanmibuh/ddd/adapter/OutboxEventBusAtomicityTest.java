@@ -57,6 +57,36 @@ class OutboxEventBusAtomicityTest {
   @Test
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   @AssertHibernateSQLCount(selects = 2, inserts = 2, updates = 1)
+  void should_commitAggregateAndEvents_whenPublicationSucceeds() {
+    final var lockId = ThreadLocalRandom.current().nextInt(1_000_000, Integer.MAX_VALUE);
+    final var context = new DomainContext(UUID::randomUUID, Clock.systemUTC(), () -> "test");
+    final var lock =
+        new Lock(
+            new LockSnapshot(lockId, "Front door", LockState.OPEN, List.of("0 30 23 * * *")),
+            context);
+    lock.reportConnected();
+    final var eventId = lock.domainEvents().getFirst().metadata().eventId();
+
+    try {
+      new TransactionTemplate(transactionManager)
+          .executeWithoutResult(status -> {
+            lockRepository.save(lock.snapshot());
+            sut.publish(lock);
+            softly.then(persistedLockIds(lockId)).containsExactly(lockId);
+            softly.then(pendingEventIds(lockId)).containsExactly(eventId);
+          });
+
+      softly.then(persistedLockIds(lockId)).containsExactly(lockId);
+      final var actual = pendingEventIds(lockId);
+      softly.then(actual).containsExactly(eventId);
+    } finally {
+      deleteStoredLockAndEvents(lockId);
+    }
+  }
+
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  @AssertHibernateSQLCount(selects = 2, inserts = 2, updates = 1)
   void should_rollbackAggregateAndEvents_whenEventSerializationFails() {
     final var lockId = ThreadLocalRandom.current().nextInt(1_000_000, Integer.MAX_VALUE);
     final var context = new DomainContext(UUID::randomUUID, Clock.systemUTC(), () -> "test");
@@ -71,40 +101,42 @@ class OutboxEventBusAtomicityTest {
               new TransactionTemplate(transactionManager)
                   .executeWithoutResult(status -> {
                     lockRepository.save(lock.snapshot());
-                    softly
-                        .then(
-                            jdbcTemplate.queryForList(
-                                "SELECT id FROM lock WHERE id = ?", Integer.class, lockId))
-                        .containsExactly(lockId);
+                    softly.then(persistedLockIds(lockId)).containsExactly(lockId);
                     sut.publish(lock);
                   }))
           .isInstanceOf(IllegalStateException.class)
           .hasMessage("deliberate serialization failure");
 
-      softly
-          .then(
-              jdbcTemplate.queryForList("SELECT id FROM lock WHERE id = ?", Integer.class, lockId))
-          .isEmpty();
-      softly
-          .then(
-              jdbcTemplate.queryForList(
-                  "SELECT event_id FROM outbox_pending WHERE aggregate_type = ? AND aggregate_id = ?",
-                  UUID.class,
-                  "Lock",
-                  Integer.toString(lockId)))
-          .isEmpty();
+      softly.then(persistedLockIds(lockId)).isEmpty();
+      softly.then(pendingEventIds(lockId)).isEmpty();
     } finally {
-      jdbcTemplate.update(
-          "DELETE FROM outbox_pending WHERE aggregate_type = ? AND aggregate_id = ?",
-          "Lock",
-          Integer.toString(lockId));
-      jdbcTemplate.update(
-          "DELETE FROM outbox_sequence WHERE aggregate_type = ? AND aggregate_id = ?",
-          "Lock",
-          Integer.toString(lockId));
-      jdbcTemplate.update("DELETE FROM lock_cron_expression WHERE lock_id = ?", lockId);
-      jdbcTemplate.update("DELETE FROM lock WHERE id = ?", lockId);
+      deleteStoredLockAndEvents(lockId);
     }
+  }
+
+  private List<Integer> persistedLockIds(final int lockId) {
+    return jdbcTemplate.queryForList("SELECT id FROM lock WHERE id = ?", Integer.class, lockId);
+  }
+
+  private List<UUID> pendingEventIds(final int lockId) {
+    return jdbcTemplate.queryForList(
+        "SELECT event_id FROM outbox_pending WHERE aggregate_type = ? AND aggregate_id = ?",
+        UUID.class,
+        "Lock",
+        Integer.toString(lockId));
+  }
+
+  private void deleteStoredLockAndEvents(final int lockId) {
+    jdbcTemplate.update(
+        "DELETE FROM outbox_pending WHERE aggregate_type = ? AND aggregate_id = ?",
+        "Lock",
+        Integer.toString(lockId));
+    jdbcTemplate.update(
+        "DELETE FROM outbox_sequence WHERE aggregate_type = ? AND aggregate_id = ?",
+        "Lock",
+        Integer.toString(lockId));
+    jdbcTemplate.update("DELETE FROM lock_cron_expression WHERE lock_id = ?", lockId);
+    jdbcTemplate.update("DELETE FROM lock WHERE id = ?", lockId);
   }
 
   @TestConfiguration(proxyBeanMethods = false)
