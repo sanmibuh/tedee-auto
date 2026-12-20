@@ -19,6 +19,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @RequiredArgsConstructor
 final class JdbcOutboxEventStore implements OutboxEventStore {
 
+  private static final int MAX_ERROR_LENGTH = 1024;
   private static final String ADVANCE_POSITION =
       """
       UPDATE outbox_sequence SET last_position = last_position + 1
@@ -67,7 +68,17 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   @Transactional(propagation = Propagation.MANDATORY)
   public void recordFailure(
       final UUID eventId, final Instant nextAttemptAt, final Throwable failure) {
-    throw new UnsupportedOperationException();
+    final var summary = failure.getClass().getName() + ": " + failure.getMessage();
+    jdbcForTransaction()
+        .update(
+            """
+            UPDATE outbox_pending SET next_attempt_at = ?, last_error = LEFT(?, ?)
+            WHERE event_id = ?
+            """,
+            nextAttemptAt.atOffset(ZoneOffset.UTC),
+            summary,
+            MAX_ERROR_LENGTH,
+            eventId);
   }
 
   @Override
