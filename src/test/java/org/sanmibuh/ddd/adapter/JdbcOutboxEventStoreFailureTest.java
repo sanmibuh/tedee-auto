@@ -26,13 +26,7 @@ class JdbcOutboxEventStoreFailureTest {
   @Test
   @AssertHibernateSQLCount
   void should_recordSafeFailure_whenAttemptFails() {
-    final var event =
-        new EventEnvelope(
-            UUID.randomUUID(),
-            "StubEvent.Occurred",
-            """
-            {"value": 1}
-            """);
+    final var event = stubEvent();
     final var attemptedAt = Instant.parse("2026-12-20T12:34:56Z");
     final var nextAttemptAt = attemptedAt.plusSeconds(60);
     final var failure =
@@ -68,13 +62,7 @@ class JdbcOutboxEventStoreFailureTest {
   @Test
   @AssertHibernateSQLCount
   void should_truncateErrorSummary_whenExceptionMessageExceedsStorageLimit() {
-    final var event =
-        new EventEnvelope(
-            UUID.randomUUID(),
-            "StubEvent.Occurred",
-            """
-            {"value": 1}
-            """);
+    final var event = stubEvent();
     final var attemptedAt = Instant.parse("2026-12-20T12:34:56Z");
     final var prefix = IllegalStateException.class.getName() + ": ";
     final var expected = prefix + "x".repeat(1024 - prefix.length());
@@ -88,6 +76,32 @@ class JdbcOutboxEventStoreFailureTest {
         jdbcTemplate.queryForList(
             "SELECT last_error FROM outbox_pending WHERE event_id = ?", String.class, event.id());
     then(actual).containsExactly(expected);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_recordExceptionType_whenMessageIsAbsent() {
+    final var event = stubEvent();
+    final var attemptedAt = Instant.parse("2026-12-20T12:34:56Z");
+    sut.append("StubAggregate", "42", List.of(event));
+    sut.recordAttempt(event.id(), attemptedAt);
+
+    sut.recordFailure(event.id(), attemptedAt.plusSeconds(60), new IllegalStateException());
+
+    final var actual =
+        jdbcTemplate.queryForList(
+            "SELECT last_error FROM outbox_pending WHERE event_id = ?", String.class, event.id());
+    final var expected = IllegalStateException.class.getName();
+    then(actual).containsExactly(expected);
+  }
+
+  private static EventEnvelope stubEvent() {
+    return new EventEnvelope(
+        UUID.randomUUID(),
+        "StubEvent.Occurred",
+        """
+        {"value": 1}
+        """);
   }
 
   record FailureMetadata(
