@@ -75,15 +75,19 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
     final var summary =
         failure.getClass().getName()
             + Optional.ofNullable(failure.getMessage()).map(message -> ": " + message).orElse("");
+    final var sanitizedSummary = ERROR_CONTROL_CHARACTERS.matcher(summary).replaceAll(" ");
+    var end = Math.min(sanitizedSummary.length(), MAX_ERROR_LENGTH);
+    if (Character.isHighSurrogate(sanitizedSummary.charAt(end - 1))) {
+      end--;
+    }
     jdbcForTransaction()
         .update(
             """
-            UPDATE outbox_pending SET next_attempt_at = ?, last_error = LEFT(?, ?)
+            UPDATE outbox_pending SET next_attempt_at = ?, last_error = ?
             WHERE event_id = ?
             """,
             nextAttemptAt.atOffset(ZoneOffset.UTC),
-            ERROR_CONTROL_CHARACTERS.matcher(summary).replaceAll(" "),
-            MAX_ERROR_LENGTH,
+            sanitizedSummary.substring(0, end),
             eventId);
   }
 
