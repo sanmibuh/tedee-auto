@@ -1,0 +1,22 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/LockJpaReadRepository.java
+  h_4840abb1b8d9a8 1-14
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockCronProjectionRepositoryTest.java
+  h_4840abb1b8d9a8 4,11,74,88-89,93-95,100-101
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockScheduleProjectionRepository.java
+  h_4840abb1b8d9a8 14
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockCronProjectionRepository.java
+  h_4840abb1b8d9a8 6,18,23-28
+src/test/resources/sql/lock-with-cron-expressions.sql
+  h_4840abb1b8d9a8 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e97403c71d9902e2b6452aaf637c8b8be6354b1e",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
