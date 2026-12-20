@@ -7,7 +7,8 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.framework.persistence.RepositoryTest;
 import org.sanmibuh.tedee.TedeeAutomationApplication;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,9 +24,10 @@ class JdbcOutboxEventStoreAttemptTest {
   @Autowired OutboxEventStore sut;
   @Autowired JdbcTemplate jdbcTemplate;
 
-  @Test
+  @ParameterizedTest
+  @ValueSource(ints = {1, 2})
   @AssertHibernateSQLCount
-  void should_recordAttempt_whenPendingEventIsAttempted() {
+  void should_recordAttempts_whenPendingEventIsAttempted(final int attemptCount) {
     final var event =
         new EventEnvelope(
             UUID.randomUUID(),
@@ -34,10 +36,13 @@ class JdbcOutboxEventStoreAttemptTest {
             {"value": 1}
             """);
     final var attemptedAt = Instant.parse("2026-12-20T12:34:56Z");
-    final var expected = new AttemptMetadata(1, attemptedAt);
+    final var expected =
+        new AttemptMetadata(attemptCount, attemptedAt.plusSeconds(attemptCount - 1));
     sut.append("StubAggregate", "42", List.of(event));
 
-    sut.recordAttempt(event.id(), attemptedAt);
+    for (var index = 0; index < attemptCount; index++) {
+      sut.recordAttempt(event.id(), attemptedAt.plusSeconds(index));
+    }
 
     final var actual =
         jdbcTemplate.query(
