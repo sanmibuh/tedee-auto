@@ -4,6 +4,8 @@ import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -80,6 +82,31 @@ class JdbcOutboxEventStoreTest {
                     jsonMapper.readTree(row.getString("payload"))),
             event.id());
     then(actual).isEqualTo(expected);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_recordCreationTime_whenEventIsPublished() {
+    final var event =
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "StubEvent.Occurred",
+            """
+            {"value": 1}
+            """);
+    final var before = Instant.now().minusSeconds(1);
+
+    sut.append("StubAggregate", "42", List.of(event));
+
+    final var actual =
+        jdbcTemplate.queryForList(
+            "SELECT created_at FROM outbox_pending WHERE event_id = ?",
+            OffsetDateTime.class,
+            event.id());
+    final var after = Instant.now().plusSeconds(1);
+    then(actual)
+        .singleElement()
+        .satisfies(createdAt -> then(createdAt.toInstant()).isBetween(before, after));
   }
 
   @Test
