@@ -57,7 +57,7 @@ Liquibase owns the schema and Hibernate only validates it (`ddl-auto: validate`)
 
 The H2 file format changes between major versions, so the application and migration images must use the same H2 version: `.github/scripts/build-liquibase-image.sh` resolves `h2.version` from `pom.xml` and records it as an image label.
 
-The inactive JDBC outbox adapter requires a Spring-managed transaction and verifies that the intercepted transaction's JDBC connection holder is the one bound to its `DataSource`. This works with Spring's JDBC-aware transaction objects for both JPA and JDBC transaction managers without depending on JPA; unsupported transaction objects fail closed. The check relies on Spring's transaction proxy and JDBC transaction SPI, so direct calls that bypass the proxy are not supported. Persistence, ordering and dispatch are incomplete, and the outbox is not enabled.
+The inactive JDBC outbox adapter requires a Spring-managed transaction and verifies that the intercepted transaction's JDBC connection holder is the one bound to its `DataSource`. This works with Spring's JDBC-aware transaction objects for both JPA and JDBC transaction managers without depending on JPA; unsupported transaction objects fail closed. The check relies on Spring's transaction proxy and JDBC transaction SPI, so direct calls that bypass the proxy are not supported. Event positions start at 1 and are allocated in the publication transaction from a persistent `outbox_sequence` row per aggregate; this state is separate from pending events. Concurrent first creation can still fail and has not been validated, and persistence, ordering and dispatch remain incomplete, so the outbox is not enabled.
 
 ## Runtime And Quality
 

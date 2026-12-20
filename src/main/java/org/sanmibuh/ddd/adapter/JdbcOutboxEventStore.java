@@ -14,6 +14,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @RequiredArgsConstructor
 final class JdbcOutboxEventStore implements OutboxEventStore {
 
+  private static final String ADVANCE_POSITION =
+      """
+      UPDATE outbox_sequence SET last_position = last_position + 1
+      WHERE aggregate_type = ? AND aggregate_id = ?
+      """;
+
   private final DataSource dataSource;
 
   @Override
@@ -25,17 +31,43 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
     }
     final var jdbc = new JdbcTemplate(dataSource);
     for (final var event : events) {
+      final var position = nextPosition(jdbc, aggregateType, aggregateId);
       jdbc.update(
           """
-          INSERT INTO outbox_pending (event_id, event_type, aggregate_type, aggregate_id, payload)
-          VALUES (?, ?, ?, ?, ? FORMAT JSON)
+          INSERT INTO outbox_pending
+            (event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload)
+          VALUES (?, ?, ?, ?, ?, ? FORMAT JSON)
           """,
           event.id(),
           event.eventType(),
           aggregateType,
           aggregateId,
+          position,
           event.payload());
     }
+  }
+
+  private long nextPosition(
+      final JdbcTemplate jdbc, final String aggregateType, final String aggregateId) {
+    if (jdbc.update(ADVANCE_POSITION, aggregateType, aggregateId) == 0) {
+      jdbc.update(
+          """
+          INSERT INTO outbox_sequence (aggregate_type, aggregate_id, last_position)
+          VALUES (?, ?, 1)
+          """,
+          aggregateType,
+          aggregateId);
+      return 1;
+    }
+    return jdbc.queryForList(
+            """
+            SELECT last_position FROM outbox_sequence
+            WHERE aggregate_type = ? AND aggregate_id = ?
+            """,
+            Long.class,
+            aggregateType,
+            aggregateId)
+        .getFirst();
   }
 
   @SuppressWarnings("ReferenceEquality")
