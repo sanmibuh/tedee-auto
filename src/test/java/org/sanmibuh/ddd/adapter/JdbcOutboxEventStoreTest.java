@@ -111,7 +111,7 @@ class JdbcOutboxEventStoreTest {
 
   @Test
   @AssertHibernateSQLCount
-  void should_initializeAttemptCount_whenEventIsPublished() {
+  void should_initializeRetryState_whenEventIsPublished() {
     final var event =
         new EventEnvelope(
             UUID.randomUUID(),
@@ -124,10 +124,14 @@ class JdbcOutboxEventStoreTest {
 
     final var actual =
         jdbcTemplate.queryForList(
-            "SELECT attempt_count FROM outbox_pending WHERE event_id = ?",
-            Integer.class,
+            """
+            SELECT event_id FROM outbox_pending
+            WHERE event_id = ? AND attempt_count = 0
+              AND last_attempt_at IS NULL AND next_attempt_at IS NULL
+            """,
+            UUID.class,
             event.id());
-    then(actual).containsExactly(0);
+    then(actual).containsExactly(event.id());
   }
 
   @Test
