@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -15,7 +16,7 @@ import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.sanmibuh.framework.persistence.RepositoryTest;
 import org.sanmibuh.tedee.TedeeAutomationApplication;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,12 +47,19 @@ class JdbcOutboxEventStoreConcurrencyTest {
   @Autowired PlatformTransactionManager transactionManager;
 
   @ParameterizedTest
-  @ValueSource(booleans = {false, true})
+  @CsvSource({"false, false", "false, true", "true, false", "true, true"})
   @SneakyThrows
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   @AssertHibernateSQLCount
-  void should_preservePositions_whenFirstConcurrentTransactionCompletes(
-      final boolean rollbackFirst) {
+  void should_preservePositions_whenConcurrentTransactionsComplete(
+      final boolean existingSequence, final boolean rollbackFirst) {
+    final var previous =
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "StubEvent.Previous",
+            """
+            {"value": 0}
+            """);
     final var first =
         new EventEnvelope(
             UUID.randomUUID(),
@@ -72,6 +80,11 @@ class JdbcOutboxEventStoreConcurrencyTest {
     final var secondStarted = new CompletableFuture<Integer>();
 
     try {
+      if (existingSequence) {
+        new TransactionTemplate(transactionManager)
+            .executeWithoutResult(
+                status -> sut.append(AGGREGATE_TYPE, aggregateId, List.of(previous)));
+      }
       try (final var executor = Executors.newVirtualThreadPerTaskExecutor()) {
         final var firstTransaction =
             CompletableFuture.runAsync(
@@ -137,10 +150,14 @@ class JdbcOutboxEventStoreConcurrencyTest {
                       row.getObject("event_id", UUID.class), row.getLong("aggregate_position")),
               AGGREGATE_TYPE,
               aggregateId);
-      final var expected =
-          rollbackFirst
-              ? List.of(new PositionedEvent(second.id(), 1))
-              : List.of(new PositionedEvent(first.id(), 1), new PositionedEvent(second.id(), 2));
+      final var expected = new ArrayList<PositionedEvent>();
+      if (existingSequence) {
+        expected.add(new PositionedEvent(previous.id(), 1));
+      }
+      if (!rollbackFirst) {
+        expected.add(new PositionedEvent(first.id(), expected.size() + 1));
+      }
+      expected.add(new PositionedEvent(second.id(), expected.size() + 1));
       softly.then(actual).isEqualTo(expected);
     } finally {
       jdbcTemplate.update(
