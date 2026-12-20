@@ -3,6 +3,7 @@ package org.sanmibuh.ddd.adapter;
 import static org.assertj.core.api.BDDAssertions.then;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -86,6 +87,36 @@ class JdbcOutboxEventStoreArchiveTest {
             event.id(),
             event.id());
     then(actual).containsExactly(expected);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_recordArchiveTime_whenDeliverySucceeds() {
+    final var event =
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "StubEvent.Occurred",
+            """
+            {"value": 1}
+            """);
+    sut.append("StubAggregate", "42", List.of(event));
+    jdbcTemplate.update(
+        "UPDATE outbox_pending SET created_at = ? WHERE event_id = ?",
+        OffsetDateTime.parse("2020-01-02T03:04:05Z"),
+        event.id());
+    final var before = Instant.now().minusSeconds(1);
+
+    sut.archive(event.id());
+
+    final var actual =
+        jdbcTemplate.queryForList(
+            "SELECT archived_at FROM outbox_archive WHERE event_id = ?",
+            OffsetDateTime.class,
+            event.id());
+    final var after = Instant.now().plusSeconds(1);
+    then(actual)
+        .singleElement()
+        .satisfies(archivedAt -> then(archivedAt.toInstant()).isBetween(before, after));
   }
 
   @Test
