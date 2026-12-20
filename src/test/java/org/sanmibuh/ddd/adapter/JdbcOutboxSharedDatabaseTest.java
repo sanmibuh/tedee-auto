@@ -3,7 +3,9 @@ package org.sanmibuh.ddd.adapter;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.awaitility.Awaitility.await;
 
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -32,23 +34,23 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ExtendWith(SoftAssertionsExtension.class)
 class JdbcOutboxSharedDatabaseTest {
 
-  private static final Duration TIMEOUT = Duration.ofSeconds(5);
+  private static final Duration TIMEOUT = Duration.ofSeconds(15);
   private static final Duration MIN_OVERLAP = Duration.ofMillis(100);
+  private static final String SESSION_PREFIX = "OUTBOX_SESSION:";
 
   @InjectSoftAssertions BDDSoftAssertions softly;
 
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
   @SneakyThrows
-  void should_preservePositions_whenIndependentContextsPublishConcurrently(
+  void should_preservePositions_whenIndependentProcessesPublishConcurrently(
       final boolean rollbackFirst) {
     final var server = Server.createTcpServer("-tcpPort", "0", "-ifNotExists").start();
     try {
       final var url =
-          "jdbc:h2:tcp://127.0.0.1:%d/mem:%s;LOCK_TIMEOUT=10000"
+          "jdbc:h2:tcp://127.0.0.1:%d/mem:%s;LOCK_TIMEOUT=30000"
               .formatted(server.getPort(), UUID.randomUUID());
       final var firstDataSource = new DriverManagerDataSource(url, "sa", "");
-      final var secondDataSource = new DriverManagerDataSource(url, "sa", "");
       final var firstEvent =
           new EventEnvelope(
               UUID.randomUUID(),
@@ -70,22 +72,16 @@ class JdbcOutboxSharedDatabaseTest {
                   new PositionedEvent(firstEvent.id(), 1),
                   new PositionedEvent(secondEvent.id(), 2));
 
-      // Keep the in-memory database alive while both contexts connect.
+      // Keep the in-memory database alive while both processes connect.
       try (final var anchor = firstDataSource.getConnection();
-          final var firstContext = createContext(firstDataSource);
-          final var secondContext = createContext(secondDataSource)) {
+          final var firstContext = createContext(firstDataSource)) {
         new ResourceDatabasePopulator(new ClassPathResource("schema/outbox.sql")).populate(anchor);
         final var sut = firstContext.getBean(OutboxEventStore.class);
-        final var otherStore = secondContext.getBean(OutboxEventStore.class);
         final var firstTransaction =
             new TransactionTemplate(firstContext.getBean(PlatformTransactionManager.class));
-        final var secondTransaction =
-            new TransactionTemplate(secondContext.getBean(PlatformTransactionManager.class));
         final var firstJdbc = firstContext.getBean(JdbcTemplate.class);
-        final var secondJdbc = secondContext.getBean(JdbcTemplate.class);
         final var firstAppended = new CompletableFuture<Void>();
         final var releaseFirst = new CompletableFuture<Void>();
-        final var secondStarted = new CompletableFuture<Integer>();
 
         try (final var executor = Executors.newVirtualThreadPerTaskExecutor()) {
           final var firstCompletion =
@@ -102,38 +98,65 @@ class JdbcOutboxSharedDatabaseTest {
                   executor);
           try {
             firstAppended.get(TIMEOUT.toSeconds(), SECONDS);
-            final var secondCompletion =
-                CompletableFuture.runAsync(
-                    () ->
-                        secondTransaction.executeWithoutResult(status -> {
-                          secondStarted.complete(
-                              secondJdbc
-                                  .queryForList("CALL SESSION_ID()", Integer.class)
-                                  .getFirst());
-                          otherStore.append("StubAggregate", "42", List.of(secondEvent));
-                        }),
-                    executor);
-            final var secondSessionId = secondStarted.get(TIMEOUT.toSeconds(), SECONDS);
+            final var publisher = startPublisher(url, secondEvent.id());
+            final var output = publisher.inputReader();
+            try {
+              final var outputLines = new ArrayList<String>();
+              final var session = new CompletableFuture<Integer>();
+              final var outputRead =
+                  CompletableFuture.runAsync(
+                          () ->
+                              output
+                                  .lines()
+                                  .forEach(line -> {
+                                    outputLines.add(line);
+                                    if (line.startsWith(SESSION_PREFIX)) {
+                                      session.complete(
+                                          Integer.parseInt(
+                                              line.substring(SESSION_PREFIX.length())));
+                                    }
+                                  }),
+                          executor)
+                      .whenComplete((ignored, failure) -> {
+                        if (failure != null) {
+                          session.completeExceptionally(failure);
+                        } else {
+                          session.completeExceptionally(
+                              new IllegalStateException(
+                                  "Publisher did not announce a session: " + outputLines));
+                        }
+                      });
+              final var secondSessionId = session.get(TIMEOUT.toSeconds(), SECONDS);
 
-            await()
-                .atMost(TIMEOUT)
-                .until(() ->
-                    secondCompletion.isDone()
-                        || !firstJdbc
-                            .queryForList(
-                                """
-                                SELECT SESSION_ID FROM INFORMATION_SCHEMA.SESSIONS
-                                WHERE SESSION_ID = ? AND EXECUTING_STATEMENT IS NOT NULL
-                                  AND EXECUTING_STATEMENT_START <= DATEADD('MILLISECOND', ?, CURRENT_TIMESTAMP)
-                                """,
-                                Integer.class,
-                                secondSessionId,
-                                -MIN_OVERLAP.toMillis())
-                            .isEmpty());
-            softly.then(secondCompletion.isDone()).isFalse();
-            releaseFirst.complete(null);
-            firstCompletion.get(TIMEOUT.toSeconds(), SECONDS);
-            secondCompletion.get(TIMEOUT.toSeconds(), SECONDS);
+              await()
+                  .atMost(TIMEOUT)
+                  .until(() ->
+                      !publisher.isAlive()
+                          || !firstJdbc
+                              .queryForList(
+                                  """
+                                  SELECT SESSION_ID FROM INFORMATION_SCHEMA.SESSIONS
+                                  WHERE SESSION_ID = ? AND EXECUTING_STATEMENT IS NOT NULL
+                                    AND EXECUTING_STATEMENT_START <= DATEADD('MILLISECOND', ?, CURRENT_TIMESTAMP)
+                                  """,
+                                  Integer.class,
+                                  secondSessionId,
+                                  -MIN_OVERLAP.toMillis())
+                              .isEmpty());
+              softly.then(publisher.isAlive()).isTrue();
+              releaseFirst.complete(null);
+              firstCompletion.get(TIMEOUT.toSeconds(), SECONDS);
+              final var exitCode = publisher.onExit().get(TIMEOUT.toSeconds(), SECONDS).exitValue();
+              outputRead.get(TIMEOUT.toSeconds(), SECONDS);
+              softly.then(exitCode).as("Publisher output: %s", outputLines).isZero();
+            } finally {
+              releaseFirst.complete(null);
+              if (publisher.isAlive()) {
+                publisher.destroyForcibly();
+                publisher.onExit().get(TIMEOUT.toSeconds(), SECONDS);
+              }
+              output.close();
+            }
           } finally {
             releaseFirst.complete(null);
           }
@@ -154,6 +177,43 @@ class JdbcOutboxSharedDatabaseTest {
       }
     } finally {
       server.stop();
+    }
+  }
+
+  @SneakyThrows
+  private static Process startPublisher(final String url, final UUID eventId) {
+    final var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+    final var classPath =
+        System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+    return new ProcessBuilder(
+            java, "-cp", classPath, Publisher.class.getName(), url, eventId.toString())
+        .redirectErrorStream(true)
+        .start();
+  }
+
+  public static final class Publisher {
+
+    public static void main(final String[] args) {
+      final var dataSource = new DriverManagerDataSource(args[0], "sa", "");
+      try (final var context = createContext(dataSource)) {
+        final var sut = context.getBean(OutboxEventStore.class);
+        final var jdbc = context.getBean(JdbcTemplate.class);
+        final var transaction =
+            new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
+        final var event =
+            new EventEnvelope(
+                UUID.fromString(args[1]),
+                "StubEvent.Second",
+                """
+                {"value": 2}
+                """);
+        transaction.executeWithoutResult(status -> {
+          final var sessionId = jdbc.queryForList("CALL SESSION_ID()", Integer.class).getFirst();
+          System.out.println(SESSION_PREFIX + sessionId);
+          System.out.flush();
+          sut.append("StubAggregate", "42", List.of(event));
+        });
+      }
     }
   }
 
