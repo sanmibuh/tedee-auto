@@ -13,6 +13,10 @@ final class OutboxEventBus implements EventBus {
 
   @Override
   public void publish(final AggregateRoot<?, ?, ?, ?> aggregate) {
-    throw new UnsupportedOperationException();
+    final var events =
+        aggregate.domainEvents().stream()
+            .map(event -> envelopeFactory.create(event, payloadMapper.write(event)))
+            .toList();
+    store.append(aggregate.getClass().getSimpleName(), aggregate.id().value().toString(), events);
   }
 }
