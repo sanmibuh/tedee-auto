@@ -22,7 +22,7 @@ import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.h2.tools.Server;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -45,16 +45,23 @@ class JdbcOutboxSharedDatabaseTest {
   @InjectSoftAssertions BDDSoftAssertions softly;
 
   @ParameterizedTest
-  @ValueSource(booleans = {false, true})
+  @CsvSource({"false, false", "false, true", "true, false", "true, true"})
   @SneakyThrows
   void should_preservePositions_whenIndependentProcessesPublishConcurrently(
-      final boolean rollbackFirst) {
+      final boolean existingSequence, final boolean rollbackFirst) {
     final var server = Server.createTcpServer("-tcpPort", "0", "-ifNotExists").start();
     try {
       final var url =
           "jdbc:h2:tcp://127.0.0.1:%d/mem:%s;LOCK_TIMEOUT=30000"
               .formatted(server.getPort(), UUID.randomUUID());
       final var firstDataSource = new DriverManagerDataSource(url, "sa", "");
+      final var previousEvent =
+          new EventEnvelope(
+              UUID.randomUUID(),
+              "StubEvent.Previous",
+              """
+              {"value": 0}
+              """);
       final var firstEvent =
           new EventEnvelope(
               UUID.randomUUID(),
@@ -69,12 +76,14 @@ class JdbcOutboxSharedDatabaseTest {
               """
               {"value": 2}
               """);
-      final var expected =
-          rollbackFirst
-              ? List.of(new PositionedEvent(secondEvent.id(), 1))
-              : List.of(
-                  new PositionedEvent(firstEvent.id(), 1),
-                  new PositionedEvent(secondEvent.id(), 2));
+      final var expected = new ArrayList<PositionedEvent>();
+      if (existingSequence) {
+        expected.add(new PositionedEvent(previousEvent.id(), 1));
+      }
+      if (!rollbackFirst) {
+        expected.add(new PositionedEvent(firstEvent.id(), expected.size() + 1));
+      }
+      expected.add(new PositionedEvent(secondEvent.id(), expected.size() + 1));
 
       // Keep the in-memory database alive while both processes connect.
       try (final var anchor = firstDataSource.getConnection();
@@ -83,6 +92,10 @@ class JdbcOutboxSharedDatabaseTest {
         final var sut = firstContext.getBean(OutboxEventStore.class);
         final var firstTransaction =
             new TransactionTemplate(firstContext.getBean(PlatformTransactionManager.class));
+        if (existingSequence) {
+          firstTransaction.executeWithoutResult(
+              status -> sut.append("StubAggregate", "42", List.of(previousEvent)));
+        }
         final var firstJdbc = firstContext.getBean(JdbcTemplate.class);
         final var firstAppended = new CompletableFuture<Void>();
         final var releaseFirst = new CompletableFuture<Void>();
