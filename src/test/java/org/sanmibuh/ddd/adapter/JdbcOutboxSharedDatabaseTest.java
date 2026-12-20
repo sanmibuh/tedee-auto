@@ -3,14 +3,18 @@ package org.sanmibuh.ddd.adapter;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.awaitility.Awaitility.await;
 
+import java.io.BufferedReader;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import javax.sql.DataSource;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
@@ -98,64 +102,36 @@ class JdbcOutboxSharedDatabaseTest {
                   executor);
           try {
             firstAppended.get(TIMEOUT.toSeconds(), SECONDS);
-            final var publisher = startPublisher(url, secondEvent.id());
-            final var output = publisher.inputReader();
-            try {
-              final var outputLines = new ArrayList<String>();
-              final var session = new CompletableFuture<Integer>();
-              final var outputRead =
-                  CompletableFuture.runAsync(
-                          () ->
-                              output
-                                  .lines()
-                                  .forEach(line -> {
-                                    outputLines.add(line);
-                                    if (line.startsWith(SESSION_PREFIX)) {
-                                      session.complete(
-                                          Integer.parseInt(
-                                              line.substring(SESSION_PREFIX.length())));
-                                    }
-                                  }),
-                          executor)
-                      .whenComplete((ignored, failure) -> {
-                        if (failure != null) {
-                          session.completeExceptionally(failure);
-                        } else {
-                          session.completeExceptionally(
-                              new IllegalStateException(
-                                  "Publisher did not announce a session: " + outputLines));
-                        }
-                      });
-              final var secondSessionId = session.get(TIMEOUT.toSeconds(), SECONDS);
+            try (final var publisher = PublisherProcess.start(url, secondEvent.id(), executor)) {
+              try {
+                final var secondSessionId = publisher.sessionId();
 
-              await()
-                  .atMost(TIMEOUT)
-                  .until(() ->
-                      !publisher.isAlive()
-                          || !firstJdbc
-                              .queryForList(
-                                  """
-                                  SELECT SESSION_ID FROM INFORMATION_SCHEMA.SESSIONS
-                                  WHERE SESSION_ID = ? AND EXECUTING_STATEMENT IS NOT NULL
-                                    AND EXECUTING_STATEMENT_START <= DATEADD('MILLISECOND', ?, CURRENT_TIMESTAMP)
-                                  """,
-                                  Integer.class,
-                                  secondSessionId,
-                                  -MIN_OVERLAP.toMillis())
-                              .isEmpty());
-              softly.then(publisher.isAlive()).isTrue();
-              releaseFirst.complete(null);
-              firstCompletion.get(TIMEOUT.toSeconds(), SECONDS);
-              final var exitCode = publisher.onExit().get(TIMEOUT.toSeconds(), SECONDS).exitValue();
-              outputRead.get(TIMEOUT.toSeconds(), SECONDS);
-              softly.then(exitCode).as("Publisher output: %s", outputLines).isZero();
-            } finally {
-              releaseFirst.complete(null);
-              if (publisher.isAlive()) {
-                publisher.destroyForcibly();
-                publisher.onExit().get(TIMEOUT.toSeconds(), SECONDS);
+                await()
+                    .atMost(TIMEOUT)
+                    .until(() ->
+                        !publisher.isAlive()
+                            || !firstJdbc
+                                .queryForList(
+                                    """
+                                    SELECT SESSION_ID FROM INFORMATION_SCHEMA.SESSIONS
+                                    WHERE SESSION_ID = ? AND EXECUTING_STATEMENT IS NOT NULL
+                                      AND EXECUTING_STATEMENT_START <= DATEADD('MILLISECOND', ?, CURRENT_TIMESTAMP)
+                                    """,
+                                    Integer.class,
+                                    secondSessionId,
+                                    -MIN_OVERLAP.toMillis())
+                                .isEmpty());
+                softly.then(publisher.isAlive()).isTrue();
+                releaseFirst.complete(null);
+                firstCompletion.get(TIMEOUT.toSeconds(), SECONDS);
+                final var exitCode = publisher.awaitExit();
+                softly
+                    .then(exitCode)
+                    .as("Publisher output: %s", publisher.capturedOutput())
+                    .isZero();
+              } finally {
+                releaseFirst.complete(null);
               }
-              output.close();
             }
           } finally {
             releaseFirst.complete(null);
@@ -180,15 +156,88 @@ class JdbcOutboxSharedDatabaseTest {
     }
   }
 
-  @SneakyThrows
-  private static Process startPublisher(final String url, final UUID eventId) {
-    final var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-    final var classPath =
-        System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
-    return new ProcessBuilder(
-            java, "-cp", classPath, Publisher.class.getName(), url, eventId.toString())
-        .redirectErrorStream(true)
-        .start();
+  @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+  private static final class PublisherProcess implements AutoCloseable {
+
+    private final Process process;
+    private final BufferedReader output;
+    private final List<String> outputLines;
+    private final CompletableFuture<Integer> session;
+    private final CompletableFuture<Void> outputRead;
+
+    @SneakyThrows
+    static PublisherProcess start(final String url, final UUID eventId, final Executor executor) {
+      final var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+      final var classPath =
+          System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+      final var process =
+          new ProcessBuilder(
+                  java, "-cp", classPath, Publisher.class.getName(), url, eventId.toString())
+              .redirectErrorStream(true)
+              .start();
+      try {
+        final var output = process.inputReader();
+        final var outputLines = new ArrayList<String>();
+        final var session = new CompletableFuture<Integer>();
+        final var outputRead =
+            CompletableFuture.runAsync(
+                    () ->
+                        output
+                            .lines()
+                            .forEach(line -> {
+                              outputLines.add(line);
+                              if (line.startsWith(SESSION_PREFIX)) {
+                                session.complete(
+                                    Integer.parseInt(line.substring(SESSION_PREFIX.length())));
+                              }
+                            }),
+                    executor)
+                .whenComplete((ignored, failure) -> {
+                  if (failure != null) {
+                    session.completeExceptionally(failure);
+                  } else {
+                    session.completeExceptionally(
+                        new IllegalStateException(
+                            "Publisher did not announce a session: " + outputLines));
+                  }
+                });
+        return new PublisherProcess(process, output, outputLines, session, outputRead);
+      } catch (final RuntimeException exception) {
+        process.destroyForcibly();
+        process.onExit().get(TIMEOUT.toSeconds(), SECONDS);
+        throw exception;
+      }
+    }
+
+    @SneakyThrows
+    int sessionId() {
+      return session.get(TIMEOUT.toSeconds(), SECONDS);
+    }
+
+    boolean isAlive() {
+      return process.isAlive();
+    }
+
+    @SneakyThrows
+    int awaitExit() {
+      final var exitCode = process.onExit().get(TIMEOUT.toSeconds(), SECONDS).exitValue();
+      outputRead.get(TIMEOUT.toSeconds(), SECONDS);
+      return exitCode;
+    }
+
+    List<String> capturedOutput() {
+      return List.copyOf(outputLines);
+    }
+
+    @Override
+    @SneakyThrows
+    public void close() {
+      if (process.isAlive()) {
+        process.destroyForcibly();
+        process.onExit().get(TIMEOUT.toSeconds(), SECONDS);
+      }
+      output.close();
+    }
   }
 
   public static final class Publisher {
