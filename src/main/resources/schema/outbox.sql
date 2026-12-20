@@ -27,12 +27,13 @@ CREATE TABLE outbox_sequence
 
 CREATE TABLE outbox_archive
 (
-  event_id           UUID         NOT NULL,
-  aggregate_id       VARCHAR(255) NOT NULL,
-  aggregate_type     VARCHAR(255) NOT NULL,
-  aggregate_position BIGINT       NOT NULL,
-  event_type         VARCHAR(255) NOT NULL,
-  payload            JSON         NOT NULL,
+  event_id           UUID                     NOT NULL,
+  aggregate_id       VARCHAR(255)             NOT NULL,
+  aggregate_type     VARCHAR(255)             NOT NULL,
+  aggregate_position BIGINT                   NOT NULL,
+  event_type         VARCHAR(255)             NOT NULL,
+  payload            JSON                     NOT NULL,
+  created_at         TIMESTAMP WITH TIME ZONE NOT NULL,
   CONSTRAINT outbox_archivePK PRIMARY KEY (event_id),
   CONSTRAINT outbox_archive_position_positive CHECK (aggregate_position > 0)
 );

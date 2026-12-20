@@ -56,8 +56,8 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
     jdbc.update(
         """
         INSERT INTO outbox_archive
-          (event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload)
-        SELECT event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload
+          (event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload, created_at)
+        SELECT event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload, created_at
         FROM outbox_pending WHERE event_id = ?
         """,
         eventId);
