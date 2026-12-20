@@ -1,6 +1,7 @@
 package org.sanmibuh.ddd.adapter;
 
 import java.util.List;
+import java.util.UUID;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -46,6 +47,11 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
           position,
           event.payload());
     }
+  }
+
+  @Override
+  public void archive(final UUID eventId) {
+    throw new UnsupportedOperationException();
   }
 
   private long nextPosition(
