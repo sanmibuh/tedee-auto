@@ -42,6 +42,7 @@ CREATE TABLE outbox_archive
   archived_at        TIMESTAMP WITH TIME ZONE NOT NULL,
   attempt_count      INTEGER                  NOT NULL,
   last_attempt_at    TIMESTAMP WITH TIME ZONE,
+  last_error         VARCHAR(1024),
   CONSTRAINT outbox_archivePK PRIMARY KEY (event_id),
   CONSTRAINT outbox_archive_position_positive CHECK (aggregate_position > 0),
   CONSTRAINT outbox_archive_attempt_count_nonnegative CHECK (attempt_count >= 0)
