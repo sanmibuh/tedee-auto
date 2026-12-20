@@ -1,0 +1,23 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockRepository.java
+  s_3966abc0d4d21f::t_918ab61e76c2ee 31
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockRepositoryTest.java
+  s_3966abc0d4d21f::t_1fe81fcc768220 53,55,62,73,94,101
+src/test/java/org/sanmibuh/tedee/lock/application/UpdateLockCronExpressionHandlerTest.java
+  s_3966abc0d4d21f::t_5f4abab76cd1aa 49,55,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "806adb112858350a16908086d5a74dd54fc6591e",
+  "prompts": {},
+  "sessions": {
+    "s_3966abc0d4d21f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d6d7e2aa4ffeGKUcUYruJL2wqx",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
