@@ -58,14 +58,16 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public void recordAttempt(final UUID eventId, final Instant attemptedAt) {
-    jdbcForTransaction()
-        .update(
-            """
-            UPDATE outbox_pending SET attempt_count = attempt_count + 1, last_attempt_at = ?
-            WHERE event_id = ?
-            """,
-            attemptedAt.atOffset(ZoneOffset.UTC),
-            eventId);
+    final var updated =
+        jdbcForTransaction()
+            .update(
+                """
+                UPDATE outbox_pending SET attempt_count = attempt_count + 1, last_attempt_at = ?
+                WHERE event_id = ?
+                """,
+                attemptedAt.atOffset(ZoneOffset.UTC),
+                eventId);
+    requirePending(eventId, updated);
   }
 
   @Override
@@ -80,33 +82,44 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
     if (Character.isHighSurrogate(sanitizedSummary.charAt(end - 1))) {
       end--;
     }
-    jdbcForTransaction()
-        .update(
-            """
-            UPDATE outbox_pending SET next_attempt_at = ?, last_error = ?
-            WHERE event_id = ?
-            """,
-            nextAttemptAt.atOffset(ZoneOffset.UTC),
-            sanitizedSummary.substring(0, end),
-            eventId);
+    final var updated =
+        jdbcForTransaction()
+            .update(
+                """
+                UPDATE outbox_pending SET next_attempt_at = ?, last_error = ?
+                WHERE event_id = ?
+                """,
+                nextAttemptAt.atOffset(ZoneOffset.UTC),
+                sanitizedSummary.substring(0, end),
+                eventId);
+    requirePending(eventId, updated);
   }
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public void archive(final UUID eventId) {
     final var jdbc = jdbcForTransaction();
-    jdbc.update(
-        """
-        INSERT INTO outbox_archive
-          (event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload, created_at,
-           archived_at, attempt_count, last_attempt_at, last_error)
-        SELECT event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload, created_at,
-               ?, attempt_count, last_attempt_at, last_error
-        FROM outbox_pending WHERE event_id = ?
-        """,
-        OffsetDateTime.now(ZoneOffset.UTC),
-        eventId);
-    jdbc.update("DELETE FROM outbox_pending WHERE event_id = ?", eventId);
+    final var archived =
+        jdbc.update(
+            """
+            INSERT INTO outbox_archive
+              (event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload, created_at,
+               archived_at, attempt_count, last_attempt_at, last_error)
+            SELECT event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload, created_at,
+                   ?, attempt_count, last_attempt_at, last_error
+            FROM outbox_pending WHERE event_id = ?
+            """,
+            OffsetDateTime.now(ZoneOffset.UTC),
+            eventId);
+    requirePending(eventId, archived);
+    final var deleted = jdbc.update("DELETE FROM outbox_pending WHERE event_id = ?", eventId);
+    requirePending(eventId, deleted);
+  }
+
+  private static void requirePending(final UUID eventId, final int affectedRows) {
+    if (affectedRows == 0) {
+      throw new IllegalStateException("Outbox event %s is not pending".formatted(eventId));
+    }
   }
 
   private JdbcTemplate jdbcForTransaction() {
