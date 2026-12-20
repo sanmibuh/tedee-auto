@@ -8,6 +8,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.framework.persistence.RepositoryTest;
 import org.sanmibuh.tedee.TedeeAutomationApplication;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -92,6 +94,26 @@ class JdbcOutboxEventStoreFailureTest {
         jdbcTemplate.queryForList(
             "SELECT last_error FROM outbox_pending WHERE event_id = ?", String.class, event.id());
     final var expected = IllegalStateException.class.getName();
+    then(actual).containsExactly(expected);
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {0, 9, 10, 13, 127, 133, 0x2028, 0x2029})
+  @AssertHibernateSQLCount
+  void should_replaceControlCharacters_whenRecordingFailure(final int character) {
+    final var event = stubEvent();
+    final var attemptedAt = Instant.parse("2026-12-20T12:34:56Z");
+    final var failure =
+        new IllegalStateException("handler" + Character.toString(character) + "unavailable");
+    sut.append("StubAggregate", "42", List.of(event));
+    sut.recordAttempt(event.id(), attemptedAt);
+
+    sut.recordFailure(event.id(), attemptedAt.plusSeconds(60), failure);
+
+    final var actual =
+        jdbcTemplate.queryForList(
+            "SELECT last_error FROM outbox_pending WHERE event_id = ?", String.class, event.id());
+    final var expected = IllegalStateException.class.getName() + ": handler unavailable";
     then(actual).containsExactly(expected);
   }
 
