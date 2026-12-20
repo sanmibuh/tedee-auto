@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/tedee/lock/application/ReportBatteryLevelHandler.java
+  s_3966abc0d4d21f::t_72730f2c3bc76a 7,9-11,14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1447b5ba2cbb4d0ff2243f5f81bdc3da790fdb8a",
+  "prompts": {},
+  "sessions": {
+    "s_3966abc0d4d21f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d6d7e2aa4ffeGKUcUYruJL2wqx",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
