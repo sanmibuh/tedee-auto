@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/ddd/port/CommandHandlerTest.java
+  h_4840abb1b8d9a8 22-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ef5a02f375bf28778a2d61f6a5dd56f47a1ff000",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

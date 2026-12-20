@@ -1,0 +1,23 @@
+src/main/java/org/sanmibuh/ddd/adapter/EventTypeResolver.java
+  s_a92aa442662bbb::t_1b810de4b2ec34 5,34,46-55,59
+src/test/java/org/sanmibuh/ddd/event/EventSerializationVerifier.java
+  s_a92aa442662bbb::t_a80cd5518f96a7 1-101
+src/test/java/org/sanmibuh/tedee/lock/domain/event/LockEventSerializationTest.java
+  s_a92aa442662bbb::t_5212bc1d84dcc9 3-6,8-12,16,19-46,49-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0768746826390fc5a462f08a50ecd8f21abdc9b7",
+  "prompts": {},
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "inditex/KAIA/deepseek-v4.1-flash_high"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

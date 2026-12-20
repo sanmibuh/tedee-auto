@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/ddd/adapter/InMemoryEventBusTest.java
+  s_a92aa442662bbb::t_3a28804ed640d1 15,20-22,28,39-40,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3ae94aa3045d328aa7b63301ab769d6ae1ec441c",
+  "prompts": {},
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

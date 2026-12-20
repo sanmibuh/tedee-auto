@@ -1,0 +1,32 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 28-30
+src/main/java/org/sanmibuh/tedee/lock/domain/event/BatteryLevelReported.java
+  h_4840abb1b8d9a8 6
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockConnected.java
+  h_4840abb1b8d9a8 3
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockCronExpressionAdded.java
+  h_4840abb1b8d9a8 4
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockCronExpressionRemoved.java
+  h_4840abb1b8d9a8 4
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockDisconnected.java
+  h_4840abb1b8d9a8 3
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockEvent.java
+  h_4840abb1b8d9a8 1-5
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockRequested.java
+  h_4840abb1b8d9a8 3
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockSettingsChanged.java
+  h_4840abb1b8d9a8 3
+src/main/java/org/sanmibuh/tedee/lock/domain/event/LockStatusReported.java
+  h_4840abb1b8d9a8 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "66959eac5e6801ed597d5ae64660fcba48cc571c",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

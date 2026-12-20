@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/ddd/adapter/InMemoryEventBusTest.java
+  h_4840abb1b8d9a8 48-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bba6110b6b1091f76b40fe941ed6897ad2579023",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

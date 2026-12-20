@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/tedee/automation/AggregateTypeIdentityTest.java
+  s_a92aa442662bbb::t_9866c2cbc4ca52 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b72145d0d966018709d4a1e35833142f45642774",
+  "prompts": {},
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 30
+src/main/java/org/sanmibuh/tedee/bridge/domain/event/BridgeCallbackAdded.java
+  h_4840abb1b8d9a8 5
+src/main/java/org/sanmibuh/tedee/bridge/domain/event/BridgeConnected.java
+  h_4840abb1b8d9a8 3
+src/main/java/org/sanmibuh/tedee/bridge/domain/event/BridgeDisconnected.java
+  h_4840abb1b8d9a8 3
+src/main/java/org/sanmibuh/tedee/bridge/domain/event/BridgeEvent.java
+  h_4840abb1b8d9a8 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "721e9ed0aa628030d0cc9847f3f8aac65f8e7727",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

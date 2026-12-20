@@ -1,0 +1,46 @@
+src/test/resources/event-payloads/org/sanmibuh/tedee/bridge/domain/event/BridgeConnected.json
+  s_a92aa442662bbb::t_c3a365b05d9d8f 1-7
+src/test/resources/event-payloads/org/sanmibuh/tedee/bridge/domain/event/BridgeCallbackAdded.json
+  s_a92aa442662bbb::t_7d44f55f902e84 1-8
+src/test/resources/event-payloads/org/sanmibuh/tedee/bridge/domain/event/BridgeDisconnected.json
+  s_a92aa442662bbb::t_55ef41e5980041 1-7
+src/test/resources/event-payloads/org/sanmibuh/tedee/lock/domain/event/LockCronExpressionRemoved.json
+  s_a92aa442662bbb::t_da9d9e3be7daed 1-10
+src/test/resources/event-payloads/org/sanmibuh/tedee/lock/domain/event/LockRequested.json
+  s_a92aa442662bbb::t_d80593207810a5 5
+src/test/resources/event-payloads/org/sanmibuh/tedee/lock/domain/event/LockSettingsChanged.json
+  s_a92aa442662bbb::t_447c070525fa1f 1-2,4,6-9
+  s_a92aa442662bbb::t_05f34ece984598 3,5
+src/test/resources/event-payloads/org/sanmibuh/tedee/lock/domain/event/LockStatusReported.json
+  s_a92aa442662bbb::t_b8db00dc4ed914 1-11
+src/test/resources/event-payloads/org/sanmibuh/tedee/lock/domain/event/BatteryLevelReported.json
+  s_a92aa442662bbb::t_16abdaecab38a6 1-13
+src/test/resources/event-payloads/org/sanmibuh/tedee/lock/domain/event/LockDisconnected.json
+  s_a92aa442662bbb::t_447c070525fa1f 1-2,4,6-9
+  s_a92aa442662bbb::t_53e1da04941238 3,5
+src/test/resources/event-payloads/org/sanmibuh/tedee/lock/domain/event/LockCronExpressionAdded.json
+  s_a92aa442662bbb::t_d1953d8640a987 1-10
+src/test/resources/event-payloads/org/sanmibuh/tedee/lock/domain/event/LockConnected.json
+  s_a92aa442662bbb::t_0c79f48fd5f6c6 3,5
+  s_a92aa442662bbb::t_447c070525fa1f 1-2,4,6-9
+src/test/java/org/sanmibuh/tedee/bridge/domain/event/BridgeEventSerializationTest.java
+  s_a92aa442662bbb::t_c4b34737227afa 1-59
+src/test/java/org/sanmibuh/tedee/lock/domain/event/LockEventSerializationTest.java
+  s_a92aa442662bbb::t_eb20c9680c5ffe 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f4d2879dabadf0dcba6bd79e9f9134e2d9334a3d",
+  "prompts": {},
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "inditex/KAIA/deepseek-v4.1-flash_high"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}

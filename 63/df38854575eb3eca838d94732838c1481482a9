@@ -1,0 +1,43 @@
+src/test/java/org/sanmibuh/tedee/bridge/domain/event/BridgeEventSerializationTest.java
+  s_a92aa442662bbb::t_5d487df0f8f0e0 4,25-27
+src/test/java/org/sanmibuh/tedee/lock/domain/event/LockEventSerializationTest.java
+  s_a92aa442662bbb::t_361eeded51d9cb 4,28,30,32-37
+src/test/resources/org/sanmibuh/tedee/bridge/domain/event/BridgeCallbackAdded.json
+  s_a92aa442662bbb::t_33abca7eaec0d7 3,5
+src/test/resources/org/sanmibuh/tedee/bridge/domain/event/BridgeConnected.json
+  s_a92aa442662bbb::t_c1f6db467143f9 3,5
+src/test/resources/org/sanmibuh/tedee/bridge/domain/event/BridgeDisconnected.json
+  s_a92aa442662bbb::t_b2aad8781afb59 3,5
+src/test/resources/org/sanmibuh/tedee/lock/domain/event/BatteryLevelReported.json
+  s_a92aa442662bbb::t_328cbbb1ed3af9 3,5
+src/test/resources/org/sanmibuh/tedee/lock/domain/event/LockConnected.json
+  s_a92aa442662bbb::t_b69d08f24159c5 3,5
+src/test/resources/org/sanmibuh/tedee/lock/domain/event/LockCronExpressionAdded.json
+  s_a92aa442662bbb::t_9db005842755c0 3,5
+src/test/resources/org/sanmibuh/tedee/lock/domain/event/LockCronExpressionRemoved.json
+  s_a92aa442662bbb::t_a6dc5fef241607 3,5
+src/test/resources/org/sanmibuh/tedee/lock/domain/event/LockDisconnected.json
+  s_a92aa442662bbb::t_718806bab6ffc9 3,5
+src/test/resources/org/sanmibuh/tedee/lock/domain/event/LockRequested.json
+  s_a92aa442662bbb::t_a457384a5ae6cd 5
+src/test/resources/org/sanmibuh/tedee/lock/domain/event/LockSettingsChanged.json
+  s_a92aa442662bbb::t_ab4ce2b58b67e3 3,5
+src/test/resources/org/sanmibuh/tedee/lock/domain/event/LockStatusReported.json
+  s_a92aa442662bbb::t_e851b0b5117fd6 3,5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "63df38854575eb3eca838d94732838c1481482a9",
+  "prompts": {},
+  "sessions": {
+    "s_a92aa442662bbb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a551986ffeHq46muMicbtq0P",
+        "model": "inditex/KAIA/deepseek-v4.1-flash_high"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
