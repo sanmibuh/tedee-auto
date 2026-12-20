@@ -10,5 +10,7 @@ interface OutboxEventStore {
 
   void recordAttempt(UUID eventId, Instant attemptedAt);
 
+  void recordFailure(UUID eventId, Instant nextAttemptAt, Throwable failure);
+
   void archive(UUID eventId);
 }

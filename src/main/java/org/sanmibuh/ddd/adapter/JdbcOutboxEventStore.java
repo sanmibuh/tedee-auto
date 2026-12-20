@@ -65,6 +65,13 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
+  public void recordFailure(
+      final UUID eventId, final Instant nextAttemptAt, final Throwable failure) {
+    throw new UnsupportedOperationException();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
   public void archive(final UUID eventId) {
     final var jdbc = jdbcForTransaction();
     jdbc.update(

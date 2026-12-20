@@ -1,0 +1,70 @@
+package org.sanmibuh.ddd.adapter;
+
+import static org.assertj.core.api.BDDAssertions.then;
+
+import com.mickaelb.api.AssertHibernateSQLCount;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.sanmibuh.framework.persistence.RepositoryTest;
+import org.sanmibuh.tedee.TedeeAutomationApplication;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ContextConfiguration;
+
+@RepositoryTest
+@ContextConfiguration(classes = TedeeAutomationApplication.class)
+@Import(JdbcOutboxEventStore.class)
+class JdbcOutboxEventStoreFailureTest {
+
+  @Autowired OutboxEventStore sut;
+  @Autowired JdbcTemplate jdbcTemplate;
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_recordSafeFailure_whenAttemptFails() {
+    final var event =
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "StubEvent.Occurred",
+            """
+            {"value": 1}
+            """);
+    final var attemptedAt = Instant.parse("2026-12-20T12:34:56Z");
+    final var nextAttemptAt = attemptedAt.plusSeconds(60);
+    final var failure =
+        new IllegalStateException(
+            "handler unavailable", new IllegalArgumentException("connection failed"));
+    final var expected =
+        new FailureMetadata(
+            1,
+            attemptedAt,
+            nextAttemptAt,
+            IllegalStateException.class.getName() + ": handler unavailable");
+    sut.append("StubAggregate", "42", List.of(event));
+    sut.recordAttempt(event.id(), attemptedAt);
+
+    sut.recordFailure(event.id(), nextAttemptAt, failure);
+
+    final var actual =
+        jdbcTemplate.query(
+            """
+            SELECT attempt_count, last_attempt_at, next_attempt_at, last_error
+            FROM outbox_pending WHERE event_id = ?
+            """,
+            (row, rowNumber) ->
+                new FailureMetadata(
+                    row.getInt("attempt_count"),
+                    row.getObject("last_attempt_at", OffsetDateTime.class).toInstant(),
+                    row.getObject("next_attempt_at", OffsetDateTime.class).toInstant(),
+                    row.getString("last_error")),
+            event.id());
+    then(actual).containsExactly(expected);
+  }
+
+  record FailureMetadata(
+      int count, Instant lastAttemptAt, Instant nextAttemptAt, String lastError) {}
+}
