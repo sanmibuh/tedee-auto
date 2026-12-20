@@ -1,0 +1,14 @@
+src/main/java/org/sanmibuh/ddd/adapter/JdbcOutboxEventStore.java
+  h_4840abb1b8d9a8 8,19-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3dc1496a3b3e382bc8be74cfbbf67dfbdad57b24",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
