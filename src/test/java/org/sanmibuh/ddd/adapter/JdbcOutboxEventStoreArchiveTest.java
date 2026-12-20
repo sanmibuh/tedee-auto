@@ -46,6 +46,7 @@ class JdbcOutboxEventStoreArchiveTest {
   void should_moveEventToArchive_whenDeliverySucceeds() {
     final var event = stubEvent();
     final var createdAt = OffsetDateTime.parse("2020-01-02T03:04:05Z");
+    final var lastAttemptAt = OffsetDateTime.parse("2020-01-03T03:04:05Z");
     final var attemptCount = 3;
     final var expected =
         new StoredEvent(
@@ -57,12 +58,14 @@ class JdbcOutboxEventStoreArchiveTest {
             1,
             jsonMapper.readTree(event.payload()),
             createdAt,
-            attemptCount);
+            attemptCount,
+            lastAttemptAt);
     sut.append("StubAggregate", "42", List.of(event));
     jdbcTemplate.update(
-        "UPDATE outbox_pending SET created_at = ?, attempt_count = ? WHERE event_id = ?",
+        "UPDATE outbox_pending SET created_at = ?, attempt_count = ?, last_attempt_at = ? WHERE event_id = ?",
         createdAt,
         attemptCount,
+        lastAttemptAt,
         event.id());
 
     sut.archive(event.id());
@@ -71,10 +74,12 @@ class JdbcOutboxEventStoreArchiveTest {
         jdbcTemplate.query(
             """
             SELECT 'pending' AS storage, event_id, event_type, aggregate_type, aggregate_id,
-                   aggregate_position, payload, created_at, attempt_count FROM outbox_pending WHERE event_id = ?
+                   aggregate_position, payload, created_at, attempt_count, last_attempt_at
+            FROM outbox_pending WHERE event_id = ?
             UNION ALL
             SELECT 'archive' AS storage, event_id, event_type, aggregate_type, aggregate_id,
-                   aggregate_position, payload, created_at, attempt_count FROM outbox_archive WHERE event_id = ?
+                   aggregate_position, payload, created_at, attempt_count, last_attempt_at
+            FROM outbox_archive WHERE event_id = ?
             """,
             (row, rowNumber) ->
                 new StoredEvent(
@@ -86,7 +91,8 @@ class JdbcOutboxEventStoreArchiveTest {
                     row.getLong("aggregate_position"),
                     jsonMapper.readTree(row.getString("payload")),
                     row.getObject("created_at", OffsetDateTime.class),
-                    row.getInt("attempt_count")),
+                    row.getInt("attempt_count"),
+                    row.getObject("last_attempt_at", OffsetDateTime.class)),
             event.id(),
             event.id());
     then(actual).containsExactly(expected);
@@ -288,5 +294,6 @@ class JdbcOutboxEventStoreArchiveTest {
       long position,
       JsonNode payload,
       OffsetDateTime createdAt,
-      int attemptCount) {}
+      int attemptCount,
+      OffsetDateTime lastAttemptAt) {}
 }
