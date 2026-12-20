@@ -41,13 +41,7 @@ class JdbcOutboxEventStoreArchiveTest {
   @Test
   @AssertHibernateSQLCount
   void should_moveEventToArchive_whenDeliverySucceeds() {
-    final var event =
-        new EventEnvelope(
-            UUID.randomUUID(),
-            "StubEvent.Occurred",
-            """
-            {"value": 1}
-            """);
+    final var event = stubEvent();
     final var createdAt = OffsetDateTime.parse("2020-01-02T03:04:05Z");
     final var expected =
         new StoredEvent(
@@ -92,13 +86,7 @@ class JdbcOutboxEventStoreArchiveTest {
   @Test
   @AssertHibernateSQLCount
   void should_recordArchiveTime_whenDeliverySucceeds() {
-    final var event =
-        new EventEnvelope(
-            UUID.randomUUID(),
-            "StubEvent.Occurred",
-            """
-            {"value": 1}
-            """);
+    final var event = stubEvent();
     sut.append("StubAggregate", "42", List.of(event));
     jdbcTemplate.update(
         "UPDATE outbox_pending SET created_at = ? WHERE event_id = ?",
@@ -123,13 +111,7 @@ class JdbcOutboxEventStoreArchiveTest {
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   @AssertHibernateSQLCount
   void should_restorePendingEvent_whenArchiveTransactionRollsBack() {
-    final var event =
-        new EventEnvelope(
-            UUID.randomUUID(),
-            "StubEvent.Occurred",
-            """
-            {"value": 1}
-            """);
+    final var event = stubEvent();
     final var aggregateId = UUID.randomUUID().toString();
     final var transaction = new TransactionTemplate(transactionManager);
 
@@ -159,13 +141,7 @@ class JdbcOutboxEventStoreArchiveTest {
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   @AssertHibernateSQLCount
   void should_restorePendingEvent_whenPendingDeleteViolatesForeignKey() {
-    final var event =
-        new EventEnvelope(
-            UUID.randomUUID(),
-            "StubEvent.Occurred",
-            """
-            {"value": 1}
-            """);
+    final var event = stubEvent();
     final var aggregateId = UUID.randomUUID().toString();
     final var referenceTable =
         "archive_test_reference_" + UUID.randomUUID().toString().replace("-", "");
@@ -255,6 +231,15 @@ class JdbcOutboxEventStoreArchiveTest {
           "StubAggregate",
           aggregateId);
     }
+  }
+
+  private static EventEnvelope stubEvent() {
+    return new EventEnvelope(
+        UUID.randomUUID(),
+        "StubEvent.Occurred",
+        """
+        {"value": 1}
+        """);
   }
 
   private List<String> eventLocations(final UUID eventId) {
