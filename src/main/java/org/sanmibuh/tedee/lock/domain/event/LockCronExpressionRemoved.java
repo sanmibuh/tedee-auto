@@ -1,6 +1,7 @@
 package org.sanmibuh.tedee.lock.domain.event;
 
-import org.sanmibuh.ddd.domain.DomainEvent;
+import org.sanmibuh.ddd.domain.EventMetadata;
 
-public record LockCronExpressionRemoved(int deviceId, String name, String cronExpression)
-    implements DomainEvent {}
+public record LockCronExpressionRemoved(
+    EventMetadata metadata, Integer aggregateId, String name, String cronExpression)
+    implements LockEvent {}

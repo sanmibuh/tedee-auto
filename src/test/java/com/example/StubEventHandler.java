@@ -1,6 +1,6 @@
 package com.example;
 
-import org.sanmibuh.ddd.domain.DomainEvent;
+import org.sanmibuh.ddd.TestDomainEvent;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 
 public class StubEventHandler implements DomainEventHandler<StubEventHandler.StubEvent> {
@@ -12,5 +12,5 @@ public class StubEventHandler implements DomainEventHandler<StubEventHandler.Stu
     handled = true;
   }
 
-  public record StubEvent() implements DomainEvent {}
+  public record StubEvent() implements TestDomainEvent {}
 }

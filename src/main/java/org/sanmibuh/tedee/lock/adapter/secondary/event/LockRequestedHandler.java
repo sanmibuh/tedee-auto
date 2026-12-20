@@ -15,6 +15,6 @@ public final class LockRequestedHandler implements DomainEventHandler<LockReques
 
   @Override
   public void handle(final LockRequested event) {
-    lockGateway.lock(new LockId(event.deviceId()));
+    lockGateway.lock(new LockId(event.aggregateId()));
   }
 }

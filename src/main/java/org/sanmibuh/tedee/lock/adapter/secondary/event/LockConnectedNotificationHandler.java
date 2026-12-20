@@ -16,6 +16,6 @@ public final class LockConnectedNotificationHandler implements DomainEventHandle
   @Override
   public void handle(final LockConnected event) {
     alertManager.onConnected(
-        new LockId(event.deviceId()), messages.get("lock.connected", event.name()));
+        new LockId(event.aggregateId()), messages.get("lock.connected", event.name()));
   }
 }

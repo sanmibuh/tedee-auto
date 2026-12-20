@@ -1,5 +1,6 @@
 package org.sanmibuh.tedee.lock.application;
 
+import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.sanmibuh.tedee.lock.LockSnapshotMother.ID;
@@ -16,6 +17,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.tedee.lock.domain.Lock;
 import org.sanmibuh.tedee.lock.domain.LockRepository;
 import org.sanmibuh.tedee.lock.domain.event.LockCronExpressionAdded;
@@ -38,22 +40,23 @@ class AddLockCronExpressionHandlerTest {
 
   private void givenLockWithCronExpressions(final String... expressions) {
     given(repository.get(new LockId(ID)))
-        .willReturn(new Lock(snapshot(LockState.OPEN, expressions)));
+        .willReturn(new Lock(snapshot(LockState.OPEN, expressions), DomainContextMother.context()));
   }
 
   @Test
   void should_addCronExpression_whenExpressionIsNew() {
     givenLockWithCronExpressions(NIGHTLY);
 
-    sut.handle(new AddLockCronExpressionCommand(ID, WEEKDAYS_AT_22));
+    final var actual = sut.handle(new AddLockCronExpressionCommand(ID, WEEKDAYS_AT_22));
 
     verify(repository).save(savedLock.capture());
-    final var actual = savedLock.getValue();
+    then(actual).isSameAs(savedLock.getValue());
     final var expected = snapshot(LockState.OPEN, NIGHTLY, WEEKDAYS_AT_22);
     softly.then(actual.snapshot()).isEqualTo(expected);
     softly
         .then(actual.domainEvents())
-        .containsExactly(new LockCronExpressionAdded(ID, NAME, WEEKDAYS_AT_22));
+        .containsExactly(
+            new LockCronExpressionAdded(DomainContextMother.metadata(), ID, NAME, WEEKDAYS_AT_22));
   }
 
   @Test

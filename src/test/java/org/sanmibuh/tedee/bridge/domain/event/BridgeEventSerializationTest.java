@@ -1,0 +1,49 @@
+package org.sanmibuh.tedee.bridge.domain.event;
+
+import static org.assertj.core.api.BDDAssertions.then;
+import static org.sanmibuh.ddd.DomainContextMother.metadata;
+import static org.sanmibuh.ddd.event.EventSerializationSupport.concreteEventsIn;
+import static org.sanmibuh.ddd.event.EventSerializationSupport.deserialize;
+import static org.sanmibuh.ddd.event.EventSerializationSupport.historicalPayload;
+import static org.sanmibuh.ddd.event.EventSerializationSupport.serialize;
+import static org.sanmibuh.ddd.event.EventSerializationSupport.typeOf;
+
+import java.net.URI;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.sanmibuh.ddd.domain.DomainEvent;
+import org.sanmibuh.ddd.event.EventSerializationSupport;
+
+class BridgeEventSerializationTest {
+
+  private static final String EVENT_PACKAGE = "org.sanmibuh.tedee.bridge.domain.event";
+
+  static Stream<DomainEvent<?>> bridgeEvents() {
+    return Stream.of(
+        new BridgeCallbackAdded(metadata(), URI.create("https://automation.local/tedee/events")),
+        new BridgeConnected(metadata()),
+        new BridgeDisconnected(metadata()));
+  }
+
+  @Test
+  void should_declareExpectedPayload_whenEveryBridgeEventExists() {
+    final var declaredTypes = bridgeEvents().map(EventSerializationSupport::typeOf).toList();
+
+    then(concreteEventsIn(EVENT_PACKAGE)).containsExactlyInAnyOrderElementsOf(declaredTypes);
+  }
+
+  @ParameterizedTest
+  @MethodSource("bridgeEvents")
+  void should_deserializeHistoricalPayload_whenPayloadFormatIsUnchanged(
+      final DomainEvent<?> expected) {
+    then(deserialize(typeOf(expected), historicalPayload(typeOf(expected)))).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
+  @MethodSource("bridgeEvents")
+  void should_roundTripPayload_whenEventIsSerialized(final DomainEvent<?> expected) {
+    then(deserialize(typeOf(expected), serialize(expected))).isEqualTo(expected);
+  }
+}

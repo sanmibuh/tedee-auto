@@ -8,6 +8,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestExecutionListeners;
 
 @Target(ElementType.TYPE)
@@ -22,4 +23,5 @@ import org.springframework.test.context.TestExecutionListeners;
 @TestExecutionListeners(
     listeners = HibernateAssertTestListener.class,
     mergeMode = TestExecutionListeners.MergeMode.MERGE_WITH_DEFAULTS)
+@Import(RepositoryTestContextConfiguration.class)
 public @interface RepositoryTest {}

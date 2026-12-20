@@ -9,7 +9,9 @@ compatibility: opencode
 
 ## Core principle
 
-Work in the **smallest possible steps**. Each mini-step must be **independently committable**. Never write implementation before a failing test exists.
+Work in the **smallest possible steps**. Each mini-step must be **independently committable**. For new behavior, write a failing test before the implementation whenever it can be expressed against the existing API without artificial compatibility scaffolding.
+
+When an existing API must change and a runtime RED test cannot express the new behavior without temporary overloads or compatibility methods, update the tests, signature, and consumers together in one self-contained change. Verify the new behavior with focused tests and stop for review. Do not retain old APIs solely for TDD or hypothetical compatibility; retain them only when compatibility is an actual requirement. Pure refactors preserve behavior and use existing tests without requiring a new failing test.
 
 ---
 
@@ -17,12 +19,14 @@ Work in the **smallest possible steps**. Each mini-step must be **independently 
 
 ### 🔴 RED — Write a failing test
 
+Use this phase for new behavior when the test can be expressed against the current API without artificial compatibility scaffolding. For the API migration exception described above, update the contract and its tests together instead.
+
 1. Identify the **single next behavior** to implement (one assertion, one case).
 2. Write the test **and the minimal compilation stubs** needed for it to compile:
    - Empty classes, interfaces, or records with the right name and package.
    - Method signatures that return `null` / `0` / `false` or throw `UnsupportedOperationException` — no real logic.
    - The goal is: **the test compiles and fails at runtime**, not at compile time.
-3. Run the test suite and confirm the new test **fails at runtime** (and only that test).
+3. Run the focused tests relevant to the change and confirm the new test **fails at runtime** (and only that test fails among those run).
 4. Show the failure output to the developer.
 5. Run `make format` to auto-format the code.
 6. **STOP.** Suggest a commit message in a fenced `text` code block and wait:
@@ -42,7 +46,7 @@ Work in the **smallest possible steps**. Each mini-step must be **independently 
    - No extra logic, no anticipating future cases.
    - Hardcoding is acceptable if it makes the test green.
 2. **Always run `./mvnw spotless:apply` before running the tests.** Never try to apply formatting rules manually from the XML config — the linter is the source of truth.
-3. Run the full test suite and confirm **all tests pass**.
+3. Run the focused tests relevant to the change and confirm **all selected tests pass**.
 4. Run `make format` to auto-format the code.
 5. **STOP.** Suggest a commit message in a fenced `text` code block and wait:
 
@@ -67,7 +71,7 @@ Steps:
 1. Identify the duplication or design smell explicitly.
 2. Propose the refactor and explain why.
 3. Apply the refactor. **All tests must stay green.**
-4. Run the full test suite and confirm nothing broke.
+4. Run the focused tests relevant to the change and confirm they pass.
 5. Run `make format` to auto-format the code.
 6. **STOP.** Suggest a commit message in a fenced `text` code block and wait:
 
@@ -109,10 +113,12 @@ After each GREEN step, scan for repeated structural patterns (e.g., same boilerp
 - Tests use `BDDAssertions`: `then(...)` / `thenThrownBy(...)`. Never `assertThat`.
 - Multiple assertions → `BDDSoftAssertions` via `@InjectSoftAssertions`.
 - Test naming: `should_doSomething_whenCondition`.
+- Name the captured result `actual` and the expected value `expected`.
 - Use `@SneakyThrows` instead of `throws` on test methods.
 - `domain` layer must have zero Spring or adapter imports.
 - Run `make format` before every commit (RED, GREEN, and REFACTOR) to auto-format.
-- Run `./mvnw verify` to confirm all checks pass.
+- Expand the focused test selection when the impact is broader or uncertain.
+- At the end of implementation, run `./mvnw verify` and `make pitest` to confirm all checks pass; do not run mutation testing at intermediate checkpoints.
 - When moving files, always use `git mv` to preserve git history. Never delete and recreate.
 
 ---

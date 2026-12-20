@@ -18,6 +18,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.tedee.lock.domain.Lock;
 import org.sanmibuh.tedee.lock.domain.LockRepository;
 import org.sanmibuh.tedee.lock.domain.event.BatteryLevelReported;
@@ -55,12 +56,16 @@ class ReportBatteryLevelHandlerTest {
   @MethodSource("batteryLevels")
   void should_recordBatteryLevelReported_whenReportingLevel(
       final int level, final BatteryLevelCategory category) {
-    given(repository.get(new LockId(ID))).willReturn(new Lock(snapshot(LockState.OPEN)));
+    given(repository.get(new LockId(ID)))
+        .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextMother.context()));
 
-    sut.handle(new ReportBatteryLevelCommand(ID, level));
+    final var actual = sut.handle(new ReportBatteryLevelCommand(ID, level));
 
     verify(repository).save(savedLock.capture());
+    then(actual).isSameAs(savedLock.getValue());
     then(savedLock.getValue().domainEvents())
-        .containsExactly(new BatteryLevelReported(ID, NAME, new BatteryStatus(level, category)));
+        .containsExactly(
+            new BatteryLevelReported(
+                DomainContextMother.metadata(), ID, NAME, new BatteryStatus(level, category)));
   }
 }

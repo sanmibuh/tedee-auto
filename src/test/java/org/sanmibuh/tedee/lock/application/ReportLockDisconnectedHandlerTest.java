@@ -14,6 +14,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sanmibuh.ddd.DomainContextMother;
 import org.sanmibuh.tedee.lock.domain.Lock;
 import org.sanmibuh.tedee.lock.domain.LockRepository;
 import org.sanmibuh.tedee.lock.domain.event.LockDisconnected;
@@ -31,11 +32,14 @@ class ReportLockDisconnectedHandlerTest {
 
   @Test
   void should_recordLockDisconnected_whenReportingDisconnectedLock() {
-    given(repository.get(new LockId(ID))).willReturn(new Lock(snapshot(LockState.OPEN)));
+    given(repository.get(new LockId(ID)))
+        .willReturn(new Lock(snapshot(LockState.OPEN), DomainContextMother.context()));
 
-    sut.handle(new ReportLockDisconnectedCommand(1));
+    final var actual = sut.handle(new ReportLockDisconnectedCommand(1));
 
     verify(repository).save(savedLock.capture());
-    then(savedLock.getValue().domainEvents()).containsExactly(new LockDisconnected(ID, NAME));
+    then(actual).isSameAs(savedLock.getValue());
+    then(savedLock.getValue().domainEvents())
+        .containsExactly(new LockDisconnected(DomainContextMother.metadata(), ID, NAME));
   }
 }

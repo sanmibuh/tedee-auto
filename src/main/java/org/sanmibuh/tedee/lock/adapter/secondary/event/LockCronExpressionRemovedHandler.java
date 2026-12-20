@@ -15,6 +15,6 @@ public final class LockCronExpressionRemovedHandler
 
   @Override
   public void handle(final LockCronExpressionRemoved event) {
-    lockScheduler.cancel(event.deviceId(), event.cronExpression());
+    lockScheduler.cancel(event.aggregateId(), event.cronExpression());
   }
 }
