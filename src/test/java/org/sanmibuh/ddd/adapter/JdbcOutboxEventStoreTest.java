@@ -111,6 +111,27 @@ class JdbcOutboxEventStoreTest {
 
   @Test
   @AssertHibernateSQLCount
+  void should_initializeAttemptCount_whenEventIsPublished() {
+    final var event =
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "StubEvent.Occurred",
+            """
+            {"value": 1}
+            """);
+
+    sut.append("StubAggregate", "42", List.of(event));
+
+    final var actual =
+        jdbcTemplate.queryForList(
+            "SELECT attempt_count FROM outbox_pending WHERE event_id = ?",
+            Integer.class,
+            event.id());
+    then(actual).containsExactly(0);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
   void should_assignPositionsInOrder_whenPublishingMultipleEvents() {
     final var first =
         new EventEnvelope(
