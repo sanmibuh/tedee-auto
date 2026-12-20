@@ -171,6 +171,55 @@ class JdbcOutboxEventStoreArchiveTest {
     }
   }
 
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  @AssertHibernateSQLCount
+  void should_continuePositions_whenArchivedEventIsPurged() {
+    final var first =
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "StubEvent.First",
+            """
+            {"value": 1}
+            """);
+    final var second =
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "StubEvent.Second",
+            """
+            {"value": 2}
+            """);
+    final var aggregateId = UUID.randomUUID().toString();
+    final var transaction = new TransactionTemplate(transactionManager);
+
+    try {
+      transaction.executeWithoutResult(
+          status -> sut.append("StubAggregate", aggregateId, List.of(first)));
+      transaction.executeWithoutResult(status -> sut.archive(first.id()));
+      softly
+          .then(jdbcTemplate.update("DELETE FROM outbox_archive WHERE event_id = ?", first.id()))
+          .isEqualTo(1);
+
+      transaction.executeWithoutResult(
+          status -> sut.append("StubAggregate", aggregateId, List.of(second)));
+
+      final var actual =
+          jdbcTemplate.queryForList(
+              "SELECT aggregate_position FROM outbox_pending WHERE event_id = ?",
+              Long.class,
+              second.id());
+      softly.then(actual).containsExactly(2L);
+    } finally {
+      jdbcTemplate.update("DELETE FROM outbox_archive WHERE event_id = ?", first.id());
+      jdbcTemplate.update(
+          "DELETE FROM outbox_pending WHERE event_id IN (?, ?)", first.id(), second.id());
+      jdbcTemplate.update(
+          "DELETE FROM outbox_sequence WHERE aggregate_type = ? AND aggregate_id = ?",
+          "StubAggregate",
+          aggregateId);
+    }
+  }
+
   private List<String> eventLocations(final UUID eventId) {
     return jdbcTemplate.queryForList(
         """
