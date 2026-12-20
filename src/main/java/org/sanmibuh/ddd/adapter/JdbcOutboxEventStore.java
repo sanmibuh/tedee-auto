@@ -1,5 +1,7 @@
 package org.sanmibuh.ddd.adapter;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
@@ -34,15 +36,16 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
       jdbc.update(
           """
           INSERT INTO outbox_pending
-            (event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload)
-          VALUES (?, ?, ?, ?, ?, ? FORMAT JSON)
+            (event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload, created_at)
+          VALUES (?, ?, ?, ?, ?, ? FORMAT JSON, ?)
           """,
           event.id(),
           event.eventType(),
           aggregateType,
           aggregateId,
           position,
-          event.payload());
+          event.payload(),
+          OffsetDateTime.now(ZoneOffset.UTC));
     }
   }
 
