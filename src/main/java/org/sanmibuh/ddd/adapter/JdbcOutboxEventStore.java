@@ -57,9 +57,9 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
         """
         INSERT INTO outbox_archive
           (event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload, created_at,
-           archived_at, attempt_count)
+           archived_at, attempt_count, last_attempt_at)
         SELECT event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload, created_at,
-               ?, attempt_count
+               ?, attempt_count, last_attempt_at
         FROM outbox_pending WHERE event_id = ?
         """,
         OffsetDateTime.now(ZoneOffset.UTC),
