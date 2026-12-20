@@ -1,0 +1,21 @@
+src/test/java/org/sanmibuh/ddd/adapter/JdbcOutboxEventStoreAttemptTest.java
+  s_da0543dd7b2a45::t_af4a6488f0f6e7 4,24,41-60
+src/test/java/org/sanmibuh/ddd/adapter/JdbcOutboxEventStoreIncompatibleTransactionTest.java
+  s_da0543dd7b2a45::t_73df3ca45c581e 6,11-12,55-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "12003339f026552ea342c32b7da416ee2fa88d71",
+  "prompts": {},
+  "sessions": {
+    "s_da0543dd7b2a45": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d6c320460ffeYPFaBZjJgHH1Md",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
