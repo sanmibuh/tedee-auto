@@ -403,10 +403,11 @@
               </dependency>
             </dependencies>
             <configuration>
-              <searchPath>${project.basedir}</searchPath>
+              <searchPath>${project.basedir},${project.basedir}/src/main/resources</searchPath>
               <changeLogFile>db/changelog/db.changelog-master.yaml</changeLogFile>
               <url>jdbc:h2:file:${db.path}</url>
               <referenceUrl>hibernate:spring:org.sanmibuh.tedee?dialect=org.hibernate.dialect.H2Dialect&amp;hibernate.implicit_naming_strategy=org.sanmibuh.framework.persistence.JpaEntityImplicitNamingStrategy&amp;hibernate.physical_naming_strategy=org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl</referenceUrl>
+              <diffExcludeObjects>table:OUTBOX_.*</diffExcludeObjects>
               <diffChangeLogFile>${migration.dir}/out/${migration.name}.h2.sql</diffChangeLogFile>
             </configuration>
             <executions>

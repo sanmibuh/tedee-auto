@@ -3,7 +3,7 @@
 # Decides whether the migration image must be rebuilt for a release or can be reused.
 #
 # The previous release's image is reused (only re-tagged) when it exists in the registry,
-# db/ and docker/liquibase/ are unchanged since the previous release tag, and its h2.version
+# db/, docker/liquibase/ and the framework outbox changelog are unchanged since the previous release tag, and its h2.version
 # label matches the H2 version resolved from pom.xml. Otherwise a new image is required.
 #
 # Usage: resolve-liquibase-image.sh <image-repository>
@@ -19,7 +19,7 @@ readonly PREV_VERSION
 
 reuse() {
   [[ -n "${PREV_TAG}" ]] || return 1
-  git diff --quiet "${PREV_TAG}" HEAD -- db docker/liquibase || return 1
+  git diff --quiet "${PREV_TAG}" HEAD -- db docker/liquibase src/main/resources/schema/outbox.sql || return 1
   docker pull --quiet "${REPOSITORY}:${PREV_VERSION}" >/dev/null 2>&1 || return 1
 
   local current previous
