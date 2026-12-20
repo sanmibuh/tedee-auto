@@ -6,6 +6,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -21,6 +22,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 final class JdbcOutboxEventStore implements OutboxEventStore {
 
   private static final int MAX_ERROR_LENGTH = 1024;
+  private static final Pattern ERROR_CONTROL_CHARACTERS =
+      Pattern.compile("[\\p{Cc}\\p{Zl}\\p{Zp}]");
   private static final String ADVANCE_POSITION =
       """
       UPDATE outbox_sequence SET last_position = last_position + 1
@@ -79,7 +82,7 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
             WHERE event_id = ?
             """,
             nextAttemptAt.atOffset(ZoneOffset.UTC),
-            summary,
+            ERROR_CONTROL_CHARACTERS.matcher(summary).replaceAll(" "),
             MAX_ERROR_LENGTH,
             eventId);
   }
