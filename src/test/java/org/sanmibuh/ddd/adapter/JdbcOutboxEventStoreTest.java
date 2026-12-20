@@ -8,11 +8,16 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import org.assertj.core.api.BDDSoftAssertions;
+import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
+import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.sanmibuh.framework.persistence.RepositoryTest;
 import org.sanmibuh.tedee.TedeeAutomationApplication;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.IllegalTransactionStateException;
@@ -21,11 +26,15 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+@ExtendWith(SoftAssertionsExtension.class)
 @RepositoryTest
 @ContextConfiguration(classes = TedeeAutomationApplication.class)
 @Import(JdbcOutboxEventStore.class)
 class JdbcOutboxEventStoreTest {
 
+  private static final int MAX_ERROR_LENGTH = 1024;
+
+  @InjectSoftAssertions BDDSoftAssertions softly;
   @Autowired OutboxEventStore sut;
   @Autowired JdbcTemplate jdbcTemplate;
   private final JsonMapper jsonMapper = JsonMapper.builder().build();
@@ -132,6 +141,35 @@ class JdbcOutboxEventStoreTest {
             UUID.class,
             event.id());
     then(actual).containsExactly(event.id());
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_enforceErrorLength_whenUpdatingPendingEvent() {
+    final var event =
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "StubEvent.Occurred",
+            """
+            {"value": 1}
+            """);
+    final var expected = "x".repeat(MAX_ERROR_LENGTH);
+    sut.append("StubAggregate", "42", List.of(event));
+
+    jdbcTemplate.update(
+        "UPDATE outbox_pending SET last_error = ? WHERE event_id = ?", expected, event.id());
+
+    final var actual =
+        jdbcTemplate.queryForList(
+            "SELECT last_error FROM outbox_pending WHERE event_id = ?", String.class, event.id());
+    softly.then(actual).containsExactly(expected);
+    softly
+        .thenThrownBy(() ->
+            jdbcTemplate.update(
+                "UPDATE outbox_pending SET last_error = ? WHERE event_id = ?",
+                expected + "x",
+                event.id()))
+        .isInstanceOf(DataIntegrityViolationException.class);
   }
 
   @Test
