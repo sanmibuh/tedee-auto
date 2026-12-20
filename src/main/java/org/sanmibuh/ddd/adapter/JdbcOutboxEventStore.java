@@ -4,25 +4,23 @@ import java.util.List;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.orm.jpa.JpaTransactionManager;
-import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.jdbc.datasource.JdbcTransactionObjectSupport;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
+import org.springframework.transaction.support.DefaultTransactionStatus;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @RequiredArgsConstructor
 final class JdbcOutboxEventStore implements OutboxEventStore {
 
   private final DataSource dataSource;
-  private final PlatformTransactionManager transactionManager;
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public void append(
       final String aggregateType, final String aggregateId, final List<EventEnvelope> events) {
-    if (!(transactionManager instanceof JpaTransactionManager jpaTransactionManager)
-        || !dataSource.equals(jpaTransactionManager.getDataSource())
-        || !TransactionSynchronizationManager.hasResource(dataSource)) {
+    if (!sharesTransactionConnection()) {
       throw new IllegalStateException("Outbox data source must participate in the transaction");
     }
     final var jdbc = new JdbcTemplate(dataSource);
@@ -38,5 +36,15 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
           aggregateId,
           event.payload());
     }
+  }
+
+  @SuppressWarnings("ReferenceEquality")
+  private boolean sharesTransactionConnection() {
+    return TransactionAspectSupport.currentTransactionStatus()
+            instanceof DefaultTransactionStatus status
+        && status.getTransaction() instanceof JdbcTransactionObjectSupport transaction
+        && transaction.hasConnectionHolder()
+        && transaction.getConnectionHolder()
+            == TransactionSynchronizationManager.getResource(dataSource);
   }
 }
