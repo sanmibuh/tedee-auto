@@ -127,7 +127,7 @@ class JdbcOutboxEventStoreTest {
             """
             SELECT event_id FROM outbox_pending
             WHERE event_id = ? AND attempt_count = 0
-              AND last_attempt_at IS NULL AND next_attempt_at IS NULL
+              AND last_attempt_at IS NULL AND next_attempt_at IS NULL AND last_error IS NULL
             """,
             UUID.class,
             event.id());
