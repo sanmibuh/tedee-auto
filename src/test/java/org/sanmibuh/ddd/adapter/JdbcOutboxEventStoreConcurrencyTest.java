@@ -13,8 +13,9 @@ import lombok.SneakyThrows;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.framework.persistence.RepositoryTest;
 import org.sanmibuh.tedee.TedeeAutomationApplication;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,11 +45,13 @@ class JdbcOutboxEventStoreConcurrencyTest {
   @Autowired JdbcTemplate jdbcTemplate;
   @Autowired PlatformTransactionManager transactionManager;
 
-  @Test
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
   @SneakyThrows
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   @AssertHibernateSQLCount
-  void should_serializeFirstPublications_whenTransactionsOverlap() {
+  void should_preservePositions_whenFirstConcurrentTransactionCompletes(
+      final boolean rollbackFirst) {
     final var first =
         new EventEnvelope(
             UUID.randomUUID(),
@@ -78,6 +81,9 @@ class JdbcOutboxEventStoreConcurrencyTest {
                           sut.append(AGGREGATE_TYPE, aggregateId, List.of(first));
                           firstAppended.complete(null);
                           releaseFirst.join();
+                          if (rollbackFirst) {
+                            status.setRollbackOnly();
+                          }
                         }),
                 executor);
         try {
@@ -121,15 +127,21 @@ class JdbcOutboxEventStoreConcurrencyTest {
       }
 
       final var actual =
-          jdbcTemplate.queryForList(
+          jdbcTemplate.query(
               """
-              SELECT event_id FROM outbox_pending
+              SELECT event_id, aggregate_position FROM outbox_pending
               WHERE aggregate_type = ? AND aggregate_id = ? ORDER BY aggregate_position
               """,
-              UUID.class,
+              (row, rowNumber) ->
+                  new PositionedEvent(
+                      row.getObject("event_id", UUID.class), row.getLong("aggregate_position")),
               AGGREGATE_TYPE,
               aggregateId);
-      softly.then(actual).containsExactly(first.id(), second.id());
+      final var expected =
+          rollbackFirst
+              ? List.of(new PositionedEvent(second.id(), 1))
+              : List.of(new PositionedEvent(first.id(), 1), new PositionedEvent(second.id(), 2));
+      softly.then(actual).isEqualTo(expected);
     } finally {
       jdbcTemplate.update(
           "DELETE FROM outbox_pending WHERE aggregate_type = ? AND aggregate_id = ?",
@@ -141,4 +153,6 @@ class JdbcOutboxEventStoreConcurrencyTest {
           aggregateId);
     }
   }
+
+  record PositionedEvent(UUID id, long position) {}
 }
