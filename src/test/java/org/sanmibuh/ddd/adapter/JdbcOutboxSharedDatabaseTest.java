@@ -14,8 +14,9 @@ import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.h2.tools.Server;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,9 +37,11 @@ class JdbcOutboxSharedDatabaseTest {
 
   @InjectSoftAssertions BDDSoftAssertions softly;
 
-  @Test
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
   @SneakyThrows
-  void should_serializePublications_whenIndependentContextsShareDatabase() {
+  void should_preservePositions_whenIndependentContextsPublishConcurrently(
+      final boolean rollbackFirst) {
     final var server = Server.createTcpServer("-tcpPort", "0", "-ifNotExists").start();
     try {
       final var url =
@@ -61,8 +64,11 @@ class JdbcOutboxSharedDatabaseTest {
               {"value": 2}
               """);
       final var expected =
-          List.of(
-              new PositionedEvent(firstEvent.id(), 1), new PositionedEvent(secondEvent.id(), 2));
+          rollbackFirst
+              ? List.of(new PositionedEvent(secondEvent.id(), 1))
+              : List.of(
+                  new PositionedEvent(firstEvent.id(), 1),
+                  new PositionedEvent(secondEvent.id(), 2));
 
       // Keep the in-memory database alive while both contexts connect.
       try (final var anchor = firstDataSource.getConnection();
@@ -89,6 +95,9 @@ class JdbcOutboxSharedDatabaseTest {
                         sut.append("StubAggregate", "42", List.of(firstEvent));
                         firstAppended.complete(null);
                         releaseFirst.join();
+                        if (rollbackFirst) {
+                          status.setRollbackOnly();
+                        }
                       }),
                   executor);
           try {
