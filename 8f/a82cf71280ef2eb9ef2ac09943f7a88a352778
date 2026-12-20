@@ -1,0 +1,16 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 62
+src/test/java/org/sanmibuh/ddd/adapter/JdbcOutboxSharedDatabaseTest.java
+  h_4840abb1b8d9a8 25,48,51,58-64,79-86,95-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8fa82cf71280ef2eb9ef2ac09943f7a88a352778",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
