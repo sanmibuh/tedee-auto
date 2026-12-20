@@ -36,6 +36,7 @@ CREATE TABLE outbox_archive
   payload            JSON                     NOT NULL,
   created_at         TIMESTAMP WITH TIME ZONE NOT NULL,
   archived_at        TIMESTAMP WITH TIME ZONE NOT NULL,
+  attempt_count      INTEGER                  NOT NULL,
   CONSTRAINT outbox_archivePK PRIMARY KEY (event_id),
   CONSTRAINT outbox_archive_position_positive CHECK (aggregate_position > 0)
 );
