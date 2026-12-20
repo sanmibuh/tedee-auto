@@ -1,0 +1,35 @@
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/LockJpaReadRepository.java
+  h_4840abb1b8d9a8 1-14
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockCronProjectionRepository.java
+  h_4840abb1b8d9a8 6,18,23-28
+src/main/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockScheduleProjectionRepository.java
+  h_4840abb1b8d9a8 14
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 36-38,58
+src/test/resources/sql/lock-with-cron-expressions.sql
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/tedee/lock/adapter/secondary/persistence/TedeeLockCronProjectionRepositoryTest.java
+  h_4840abb1b8d9a8 4,11,74,87-88,95-97,102-103
+  s_3966abc0d4d21f::t_0f312d5d89244e 89-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "303b0521bcf67eb7de50e7ca2f2e754e44ec1a29",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  },
+  "sessions": {
+    "s_3966abc0d4d21f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d6d7e2aa4ffeGKUcUYruJL2wqx",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
