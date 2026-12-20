@@ -53,7 +53,14 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public void recordAttempt(final UUID eventId, final Instant attemptedAt) {
-    throw new UnsupportedOperationException();
+    jdbcForTransaction()
+        .update(
+            """
+            UPDATE outbox_pending SET attempt_count = attempt_count + 1, last_attempt_at = ?
+            WHERE event_id = ?
+            """,
+            attemptedAt.atOffset(ZoneOffset.UTC),
+            eventId);
   }
 
   @Override
