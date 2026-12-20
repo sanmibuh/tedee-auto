@@ -82,6 +82,27 @@ class JdbcOutboxEventStoreFailureTest {
 
   @Test
   @AssertHibernateSQLCount
+  void should_preserveUnicodeCharacters_whenSummaryIsTruncated() {
+    final var event = stubEvent();
+    final var attemptedAt = Instant.parse("2026-12-20T12:34:56Z");
+    final var prefix = IllegalStateException.class.getName() + ": ";
+    final var messagePrefix = "x".repeat(1024 - prefix.length() - 1);
+    final var expected = prefix + messagePrefix;
+    final var failure =
+        new IllegalStateException(messagePrefix + Character.toString(0x1F512) + "after");
+    sut.append("StubAggregate", "42", List.of(event));
+    sut.recordAttempt(event.id(), attemptedAt);
+
+    sut.recordFailure(event.id(), attemptedAt.plusSeconds(60), failure);
+
+    final var actual =
+        jdbcTemplate.queryForList(
+            "SELECT last_error FROM outbox_pending WHERE event_id = ?", String.class, event.id());
+    then(actual).singleElement().extracting(expected::equals).isEqualTo(true);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
   void should_recordExceptionType_whenMessageIsAbsent() {
     final var event = stubEvent();
     final var attemptedAt = Instant.parse("2026-12-20T12:34:56Z");
