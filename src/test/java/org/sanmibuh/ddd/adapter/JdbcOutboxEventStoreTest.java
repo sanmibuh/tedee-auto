@@ -82,6 +82,45 @@ class JdbcOutboxEventStoreTest {
     then(actual).isEqualTo(expected);
   }
 
+  @Test
+  @AssertHibernateSQLCount
+  void should_assignPositionsInOrder_whenPublishingMultipleEvents() {
+    final var first =
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "StubEvent.First",
+            """
+            {"value": 1}
+            """);
+    final var second =
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "StubEvent.Second",
+            """
+            {"value": 2}
+            """);
+    final var aggregateId = UUID.randomUUID().toString();
+    final var expected =
+        List.of(new PositionedEvent(first.id(), 1), new PositionedEvent(second.id(), 2));
+
+    sut.append("StubAggregate", aggregateId, List.of(first, second));
+
+    final var actual =
+        jdbcTemplate.query(
+            """
+            SELECT event_id, aggregate_position FROM outbox_pending
+            WHERE aggregate_type = ? AND aggregate_id = ? ORDER BY aggregate_position
+            """,
+            (row, rowNumber) ->
+                new PositionedEvent(
+                    row.getObject("event_id", UUID.class), row.getLong("aggregate_position")),
+            "StubAggregate",
+            aggregateId);
+    then(actual).isEqualTo(expected);
+  }
+
   record StoredEvent(
       UUID id, String eventType, String aggregateType, String aggregateId, JsonNode payload) {}
+
+  record PositionedEvent(UUID id, long position) {}
 }
