@@ -12,7 +12,8 @@ CREATE TABLE outbox_pending
   created_at         TIMESTAMP WITH TIME ZONE NOT NULL,
   attempt_count      INTEGER DEFAULT 0        NOT NULL,
   CONSTRAINT outbox_pendingPK PRIMARY KEY (event_id),
-  CONSTRAINT outbox_pending_position_positive CHECK (aggregate_position > 0)
+  CONSTRAINT outbox_pending_position_positive CHECK (aggregate_position > 0),
+  CONSTRAINT outbox_pending_attempt_count_nonnegative CHECK (attempt_count >= 0)
 );
 
 CREATE UNIQUE INDEX outbox_pending_aggregate_position ON outbox_pending (aggregate_type, aggregate_id, aggregate_position);
@@ -38,7 +39,8 @@ CREATE TABLE outbox_archive
   archived_at        TIMESTAMP WITH TIME ZONE NOT NULL,
   attempt_count      INTEGER                  NOT NULL,
   CONSTRAINT outbox_archivePK PRIMARY KEY (event_id),
-  CONSTRAINT outbox_archive_position_positive CHECK (aggregate_position > 0)
+  CONSTRAINT outbox_archive_position_positive CHECK (aggregate_position > 0),
+  CONSTRAINT outbox_archive_attempt_count_nonnegative CHECK (attempt_count >= 0)
 );
 
 CREATE UNIQUE INDEX outbox_archive_aggregate_position ON outbox_archive (aggregate_type, aggregate_id, aggregate_position);
