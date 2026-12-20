@@ -3,10 +3,13 @@ package org.sanmibuh.ddd.adapter;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.framework.persistence.RepositoryTest;
 import org.sanmibuh.tedee.TedeeAutomationApplication;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +48,26 @@ class JdbcOutboxEventStoreIncompatibleTransactionTest {
   @AssertHibernateSQLCount
   void should_rejectArchiving_whenTransactionUsesAnotherDataSource() {
     thenThrownBy(() -> sut.archive(event.id()))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("transaction");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  @AssertHibernateSQLCount
+  void should_rejectAttemptUpdates_whenTransactionUsesAnotherDataSource(
+      final boolean recordFailure) {
+    final var timestamp = Instant.parse("2026-12-20T12:34:56Z");
+
+    thenThrownBy(
+            () -> {
+              if (recordFailure) {
+                sut.recordFailure(
+                    event.id(), timestamp, new IllegalStateException("handler failed"));
+              } else {
+                sut.recordAttempt(event.id(), timestamp);
+              }
+            })
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("transaction");
   }

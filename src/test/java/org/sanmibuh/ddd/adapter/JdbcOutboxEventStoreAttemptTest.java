@@ -1,6 +1,7 @@
 package org.sanmibuh.ddd.adapter;
 
 import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
 import java.time.Instant;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,26 @@ class JdbcOutboxEventStoreAttemptTest {
   @Autowired JdbcTemplate jdbcTemplate;
   @Autowired PlatformTransactionManager transactionManager;
   @InjectSoftAssertions BDDSoftAssertions softly;
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  @AssertHibernateSQLCount
+  void should_rejectAttemptUpdates_whenNoTransactionIsActive(final boolean recordFailure) {
+    final var eventId = UUID.randomUUID();
+    final var timestamp = Instant.parse("2026-12-20T12:34:56Z");
+
+    thenThrownBy(
+            () -> {
+              if (recordFailure) {
+                sut.recordFailure(eventId, timestamp, new IllegalStateException("handler failed"));
+              } else {
+                sut.recordAttempt(eventId, timestamp);
+              }
+            })
+        .isInstanceOf(IllegalTransactionStateException.class)
+        .hasMessageContaining("transaction");
+  }
 
   @ParameterizedTest
   @ValueSource(ints = {1, 2})
