@@ -3,6 +3,7 @@ package org.sanmibuh.ddd.adapter;
 import java.util.List;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.JdbcTransactionObjectSupport;
 import org.springframework.transaction.annotation.Propagation;
@@ -50,14 +51,19 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   private long nextPosition(
       final JdbcTemplate jdbc, final String aggregateType, final String aggregateId) {
     if (jdbc.update(ADVANCE_POSITION, aggregateType, aggregateId) == 0) {
-      jdbc.update(
-          """
-          INSERT INTO outbox_sequence (aggregate_type, aggregate_id, last_position)
-          VALUES (?, ?, 1)
-          """,
-          aggregateType,
-          aggregateId);
-      return 1;
+      try {
+        jdbc.update(
+            """
+            INSERT INTO outbox_sequence (aggregate_type, aggregate_id, last_position)
+            VALUES (?, ?, 1)
+            """,
+            aggregateType,
+            aggregateId);
+        return 1;
+      } catch (final DuplicateKeyException _) {
+        // A competing transaction may have created the sequence while this insert waited.
+        jdbc.update(ADVANCE_POSITION, aggregateType, aggregateId);
+      }
     }
     return jdbc.queryForList(
             """
