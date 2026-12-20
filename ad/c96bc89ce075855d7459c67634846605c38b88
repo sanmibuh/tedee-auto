@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/ddd/adapter/JdbcOutboxEventStoreIncompatibleTransactionTest.java
+  h_4840abb1b8d9a8 8,16,25-32,34,39-47,54-55,60-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "adc96bc89ce075855d7459c67634846605c38b88",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
