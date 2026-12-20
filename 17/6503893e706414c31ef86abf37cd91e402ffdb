@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/ddd/adapter/JdbcOutboxEventStoreConcurrencyTest.java
+  s_da0543dd7b2a45::t_3c40b5268e87db 8,19,50,54-62,83-87,153-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "176503893e706414c31ef86abf37cd91e402ffdb",
+  "prompts": {},
+  "sessions": {
+    "s_da0543dd7b2a45": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d6c320460ffeYPFaBZjJgHH1Md",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
