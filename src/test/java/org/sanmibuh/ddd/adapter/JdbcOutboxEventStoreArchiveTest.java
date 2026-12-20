@@ -1,6 +1,7 @@
 package org.sanmibuh.ddd.adapter;
 
 import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
 import java.time.Instant;
@@ -12,6 +13,8 @@ import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.sanmibuh.framework.persistence.RepositoryTest;
 import org.sanmibuh.tedee.TedeeAutomationApplication;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -111,6 +114,22 @@ class JdbcOutboxEventStoreArchiveTest {
     then(actual)
         .singleElement()
         .satisfies(archivedAt -> then(archivedAt.toInstant()).isBetween(before, after));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"outbox_pending", "outbox_archive"})
+  @AssertHibernateSQLCount
+  void should_rejectNegativeAttemptCount_whenUpdatingStoredEvent(final String table) {
+    final var event = stubEvent();
+    sut.append("StubAggregate", "42", List.of(event));
+    if (table.equals("outbox_archive")) {
+      sut.archive(event.id());
+    }
+
+    thenThrownBy(() ->
+            jdbcTemplate.update(
+                "UPDATE " + table + " SET attempt_count = -1 WHERE event_id = ?", event.id()))
+        .isInstanceOf(DataIntegrityViolationException.class);
   }
 
   @Test
