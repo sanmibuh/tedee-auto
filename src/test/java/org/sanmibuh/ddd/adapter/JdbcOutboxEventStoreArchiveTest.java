@@ -3,6 +3,7 @@ package org.sanmibuh.ddd.adapter;
 import static org.assertj.core.api.BDDAssertions.then;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.assertj.core.api.BDDSoftAssertions;
@@ -46,6 +47,7 @@ class JdbcOutboxEventStoreArchiveTest {
             """
             {"value": 1}
             """);
+    final var createdAt = OffsetDateTime.parse("2020-01-02T03:04:05Z");
     final var expected =
         new StoredEvent(
             "archive",
@@ -54,8 +56,11 @@ class JdbcOutboxEventStoreArchiveTest {
             "StubAggregate",
             "42",
             1,
-            jsonMapper.readTree(event.payload()));
+            jsonMapper.readTree(event.payload()),
+            createdAt);
     sut.append("StubAggregate", "42", List.of(event));
+    jdbcTemplate.update(
+        "UPDATE outbox_pending SET created_at = ? WHERE event_id = ?", createdAt, event.id());
 
     sut.archive(event.id());
 
@@ -63,10 +68,10 @@ class JdbcOutboxEventStoreArchiveTest {
         jdbcTemplate.query(
             """
             SELECT 'pending' AS storage, event_id, event_type, aggregate_type, aggregate_id,
-                   aggregate_position, payload FROM outbox_pending WHERE event_id = ?
+                   aggregate_position, payload, created_at FROM outbox_pending WHERE event_id = ?
             UNION ALL
             SELECT 'archive' AS storage, event_id, event_type, aggregate_type, aggregate_id,
-                   aggregate_position, payload FROM outbox_archive WHERE event_id = ?
+                   aggregate_position, payload, created_at FROM outbox_archive WHERE event_id = ?
             """,
             (row, rowNumber) ->
                 new StoredEvent(
@@ -76,7 +81,8 @@ class JdbcOutboxEventStoreArchiveTest {
                     row.getString("aggregate_type"),
                     row.getString("aggregate_id"),
                     row.getLong("aggregate_position"),
-                    jsonMapper.readTree(row.getString("payload"))),
+                    jsonMapper.readTree(row.getString("payload")),
+                    row.getObject("created_at", OffsetDateTime.class)),
             event.id(),
             event.id());
     then(actual).containsExactly(expected);
@@ -239,5 +245,6 @@ class JdbcOutboxEventStoreArchiveTest {
       String aggregateType,
       String aggregateId,
       long position,
-      JsonNode payload) {}
+      JsonNode payload,
+      OffsetDateTime createdAt) {}
 }
