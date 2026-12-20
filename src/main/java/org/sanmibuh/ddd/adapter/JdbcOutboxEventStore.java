@@ -1,5 +1,6 @@
 package org.sanmibuh.ddd.adapter;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -47,6 +48,12 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
           event.payload(),
           OffsetDateTime.now(ZoneOffset.UTC));
     }
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void recordAttempt(final UUID eventId, final Instant attemptedAt) {
+    throw new UnsupportedOperationException();
   }
 
   @Override
