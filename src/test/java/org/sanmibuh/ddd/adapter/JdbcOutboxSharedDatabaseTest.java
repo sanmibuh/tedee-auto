@@ -1,13 +1,21 @@
 package org.sanmibuh.ddd.adapter;
 
-import static org.assertj.core.api.BDDAssertions.then;
+import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.awaitility.Awaitility.await;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import lombok.SneakyThrows;
+import org.assertj.core.api.BDDSoftAssertions;
+import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
+import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.h2.tools.Server;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,15 +28,22 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.support.TransactionTemplate;
 
+@ExtendWith(SoftAssertionsExtension.class)
 class JdbcOutboxSharedDatabaseTest {
+
+  private static final Duration TIMEOUT = Duration.ofSeconds(5);
+  private static final Duration MIN_OVERLAP = Duration.ofMillis(100);
+
+  @InjectSoftAssertions BDDSoftAssertions softly;
 
   @Test
   @SneakyThrows
-  void should_continuePositions_whenIndependentContextsShareDatabase() {
+  void should_serializePublications_whenIndependentContextsShareDatabase() {
     final var server = Server.createTcpServer("-tcpPort", "0", "-ifNotExists").start();
     try {
       final var url =
-          "jdbc:h2:tcp://127.0.0.1:%d/mem:%s".formatted(server.getPort(), UUID.randomUUID());
+          "jdbc:h2:tcp://127.0.0.1:%d/mem:%s;LOCK_TIMEOUT=10000"
+              .formatted(server.getPort(), UUID.randomUUID());
       final var firstDataSource = new DriverManagerDataSource(url, "sa", "");
       final var secondDataSource = new DriverManagerDataSource(url, "sa", "");
       final var firstEvent =
@@ -60,27 +75,73 @@ class JdbcOutboxSharedDatabaseTest {
             new TransactionTemplate(firstContext.getBean(PlatformTransactionManager.class));
         final var secondTransaction =
             new TransactionTemplate(secondContext.getBean(PlatformTransactionManager.class));
+        final var firstJdbc = firstContext.getBean(JdbcTemplate.class);
+        final var secondJdbc = secondContext.getBean(JdbcTemplate.class);
+        final var firstAppended = new CompletableFuture<Void>();
+        final var releaseFirst = new CompletableFuture<Void>();
+        final var secondStarted = new CompletableFuture<Integer>();
 
-        firstTransaction.executeWithoutResult(
-            status -> sut.append("StubAggregate", "42", List.of(firstEvent)));
-        secondTransaction.executeWithoutResult(
-            status -> otherStore.append("StubAggregate", "42", List.of(secondEvent)));
+        try (final var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+          final var firstCompletion =
+              CompletableFuture.runAsync(
+                  () ->
+                      firstTransaction.executeWithoutResult(status -> {
+                        sut.append("StubAggregate", "42", List.of(firstEvent));
+                        firstAppended.complete(null);
+                        releaseFirst.join();
+                      }),
+                  executor);
+          try {
+            firstAppended.get(TIMEOUT.toSeconds(), SECONDS);
+            final var secondCompletion =
+                CompletableFuture.runAsync(
+                    () ->
+                        secondTransaction.executeWithoutResult(status -> {
+                          secondStarted.complete(
+                              secondJdbc
+                                  .queryForList("CALL SESSION_ID()", Integer.class)
+                                  .getFirst());
+                          otherStore.append("StubAggregate", "42", List.of(secondEvent));
+                        }),
+                    executor);
+            final var secondSessionId = secondStarted.get(TIMEOUT.toSeconds(), SECONDS);
+
+            await()
+                .atMost(TIMEOUT)
+                .until(() ->
+                    secondCompletion.isDone()
+                        || !firstJdbc
+                            .queryForList(
+                                """
+                                SELECT SESSION_ID FROM INFORMATION_SCHEMA.SESSIONS
+                                WHERE SESSION_ID = ? AND EXECUTING_STATEMENT IS NOT NULL
+                                  AND EXECUTING_STATEMENT_START <= DATEADD('MILLISECOND', ?, CURRENT_TIMESTAMP)
+                                """,
+                                Integer.class,
+                                secondSessionId,
+                                -MIN_OVERLAP.toMillis())
+                            .isEmpty());
+            softly.then(secondCompletion.isDone()).isFalse();
+            releaseFirst.complete(null);
+            firstCompletion.get(TIMEOUT.toSeconds(), SECONDS);
+            secondCompletion.get(TIMEOUT.toSeconds(), SECONDS);
+          } finally {
+            releaseFirst.complete(null);
+          }
+        }
 
         final var actual =
-            firstContext
-                .getBean(JdbcTemplate.class)
-                .query(
-                    """
-                    SELECT event_id, aggregate_position FROM outbox_pending
-                    WHERE aggregate_type = ? AND aggregate_id = ? ORDER BY aggregate_position
-                    """,
-                    (row, rowNumber) ->
-                        new PositionedEvent(
-                            row.getObject("event_id", UUID.class),
-                            row.getLong("aggregate_position")),
-                    "StubAggregate",
-                    "42");
-        then(actual).isEqualTo(expected);
+            firstJdbc.query(
+                """
+                SELECT event_id, aggregate_position FROM outbox_pending
+                WHERE aggregate_type = ? AND aggregate_id = ? ORDER BY aggregate_position
+                """,
+                (row, rowNumber) ->
+                    new PositionedEvent(
+                        row.getObject("event_id", UUID.class), row.getLong("aggregate_position")),
+                "StubAggregate",
+                "42");
+        softly.then(actual).isEqualTo(expected);
       }
     } finally {
       server.stop();
