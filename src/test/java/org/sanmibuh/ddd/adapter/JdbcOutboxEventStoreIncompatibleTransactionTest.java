@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.transaction.PlatformTransactionManager;
 
 @RepositoryTest
 @ContextConfiguration(classes = TedeeAutomationApplication.class)
@@ -62,8 +63,9 @@ class JdbcOutboxEventStoreIncompatibleTransactionTest {
     }
 
     @Bean
-    OutboxEventStore outboxEventStore(final OutboxResources resources) {
-      return new JdbcOutboxEventStore(resources.dataSource());
+    OutboxEventStore outboxEventStore(
+        final OutboxResources resources, final PlatformTransactionManager transactionManager) {
+      return new JdbcOutboxEventStore(resources.dataSource(), transactionManager);
     }
   }
 }
