@@ -2,41 +2,30 @@ package org.sanmibuh.ddd.adapter;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
-import com.mickaelb.api.AssertHibernateSQLCount;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
-import org.sanmibuh.framework.persistence.RepositoryTest;
-import org.sanmibuh.tedee.TedeeAutomationApplication;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
 import org.springframework.jdbc.support.JdbcTransactionManager;
-import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@RepositoryTest
-@ContextConfiguration(classes = TedeeAutomationApplication.class)
-@Import({
-  JdbcOutboxEventStore.class,
-  JdbcOutboxEventStoreJdbcTransactionTest.JdbcConfiguration.class
-})
 class JdbcOutboxEventStoreJdbcTransactionTest {
 
-  @Autowired OutboxEventStore sut;
-  @Autowired JdbcTemplate jdbcTemplate;
-  @Autowired PlatformTransactionManager transactionManager;
+  private final ApplicationContextRunner contextRunner =
+      new ApplicationContextRunner().withUserConfiguration(JdbcConfiguration.class);
 
   @Test
-  @Transactional(propagation = Propagation.NOT_SUPPORTED)
-  @AssertHibernateSQLCount
-  void should_storeEvent_whenUsingJdbcTransactionManager() {
+  void should_storeEvent_whenUsingJdbcWithoutJpa() {
     final var event =
         new EventEnvelope(
             UUID.randomUUID(),
@@ -45,24 +34,57 @@ class JdbcOutboxEventStoreJdbcTransactionTest {
             {"value": 1}
             """);
 
-    final var actual =
-        new TransactionTemplate(transactionManager)
-            .execute(status -> {
-              sut.append("StubAggregate", "42", List.of(event));
-              final var ids =
-                  jdbcTemplate.queryForList(
-                      "SELECT event_id FROM outbox_pending WHERE event_id = ?",
-                      UUID.class,
-                      event.id());
-              status.setRollbackOnly();
-              return ids;
-            });
+    contextRunner.run(context -> {
+      final var sut = context.getBean(OutboxEventStore.class);
+      final var jdbcTemplate = context.getBean(JdbcTemplate.class);
+      final var transactionManager = context.getBean(PlatformTransactionManager.class);
+      final var attemptedAt = Instant.parse("2026-12-20T12:34:56Z");
 
-    then(actual).containsExactly(event.id());
+      final var actual =
+          new TransactionTemplate(transactionManager)
+              .execute(status -> {
+                sut.append("StubAggregate", "42", List.of(event));
+                sut.recordAttempt(event.id(), attemptedAt);
+                sut.recordFailure(
+                    event.id(),
+                    attemptedAt.plusSeconds(60),
+                    new IllegalStateException("handler failed"));
+                sut.archive(event.id());
+                final var ids =
+                    jdbcTemplate.queryForList(
+                        "SELECT event_id FROM outbox_archive WHERE event_id = ?",
+                        UUID.class,
+                        event.id());
+                status.setRollbackOnly();
+                return ids;
+              });
+
+      then(actual).containsExactly(event.id());
+    });
   }
 
-  @TestConfiguration(proxyBeanMethods = false)
+  @Configuration(proxyBeanMethods = false)
+  @EnableTransactionManagement
   static class JdbcConfiguration {
+
+    @Bean(destroyMethod = "shutdown")
+    EmbeddedDatabase dataSource() {
+      return new EmbeddedDatabaseBuilder()
+          .generateUniqueName(true)
+          .setType(EmbeddedDatabaseType.H2)
+          .addScript("classpath:schema/outbox.sql")
+          .build();
+    }
+
+    @Bean
+    JdbcTemplate jdbcTemplate(final DataSource dataSource) {
+      return new JdbcTemplate(dataSource);
+    }
+
+    @Bean
+    OutboxEventStore outboxEventStore(final DataSource dataSource) {
+      return new JdbcOutboxEventStore(dataSource);
+    }
 
     @Bean
     PlatformTransactionManager transactionManager(final DataSource dataSource) {
