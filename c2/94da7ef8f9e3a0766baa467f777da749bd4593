@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/ddd/adapter/JdbcOutboxEventStore.java
+  s_da0543dd7b2a45::t_c932347e5ce19d 9,25-26,85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c294da7ef8f9e3a0766baa467f777da749bd4593",
+  "prompts": {},
+  "sessions": {
+    "s_da0543dd7b2a45": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d6c320460ffeYPFaBZjJgHH1Md",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
