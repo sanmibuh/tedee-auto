@@ -16,6 +16,8 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @RepositoryTest
 @ContextConfiguration(classes = TedeeAutomationApplication.class)
@@ -24,6 +26,7 @@ class JdbcOutboxEventStoreTest {
 
   @Autowired OutboxEventStore sut;
   @Autowired JdbcTemplate jdbcTemplate;
+  private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
   @Test
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -52,12 +55,33 @@ class JdbcOutboxEventStoreTest {
             """
             {"value": 1}
             """);
+    final var expected =
+        new StoredEvent(
+            event.id(),
+            event.eventType(),
+            "StubAggregate",
+            "42",
+            jsonMapper.readTree(event.payload()));
 
     sut.append("StubAggregate", "42", List.of(event));
 
     final var actual =
         jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM outbox_pending WHERE event_id = ?", Integer.class, event.id());
-    then(actual).isEqualTo(1);
+            """
+            SELECT event_id, event_type, aggregate_type, aggregate_id, payload
+            FROM outbox_pending WHERE event_id = ?
+            """,
+            (row, rowNumber) ->
+                new StoredEvent(
+                    row.getObject("event_id", UUID.class),
+                    row.getString("event_type"),
+                    row.getString("aggregate_type"),
+                    row.getString("aggregate_id"),
+                    jsonMapper.readTree(row.getString("payload"))),
+            event.id());
+    then(actual).isEqualTo(expected);
   }
+
+  record StoredEvent(
+      UUID id, String eventType, String aggregateType, String aggregateId, JsonNode payload) {}
 }
