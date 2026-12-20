@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
@@ -68,7 +69,9 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   @Transactional(propagation = Propagation.MANDATORY)
   public void recordFailure(
       final UUID eventId, final Instant nextAttemptAt, final Throwable failure) {
-    final var summary = failure.getClass().getName() + ": " + failure.getMessage();
+    final var summary =
+        failure.getClass().getName()
+            + Optional.ofNullable(failure.getMessage()).map(message -> ": " + message).orElse("");
     jdbcForTransaction()
         .update(
             """
