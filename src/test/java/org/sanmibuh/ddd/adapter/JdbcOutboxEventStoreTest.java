@@ -11,6 +11,7 @@ import org.sanmibuh.tedee.TedeeAutomationApplication;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Import(JdbcOutboxEventStore.class)
 class JdbcOutboxEventStoreTest {
 
-  @Autowired JdbcOutboxEventStore sut;
+  @Autowired OutboxEventStore sut;
 
   @Test
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -34,7 +35,7 @@ class JdbcOutboxEventStoreTest {
             """);
 
     thenThrownBy(() -> sut.append("StubAggregate", "42", List.of(event)))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(IllegalTransactionStateException.class)
         .hasMessageContaining("transaction");
   }
 }
