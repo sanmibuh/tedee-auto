@@ -11,6 +11,8 @@ CREATE TABLE outbox_pending
   payload            JSON                     NOT NULL,
   created_at         TIMESTAMP WITH TIME ZONE NOT NULL,
   attempt_count      INTEGER DEFAULT 0        NOT NULL,
+  last_attempt_at    TIMESTAMP WITH TIME ZONE,
+  next_attempt_at    TIMESTAMP WITH TIME ZONE,
   CONSTRAINT outbox_pendingPK PRIMARY KEY (event_id),
   CONSTRAINT outbox_pending_position_positive CHECK (aggregate_position > 0),
   CONSTRAINT outbox_pending_attempt_count_nonnegative CHECK (attempt_count >= 0)
