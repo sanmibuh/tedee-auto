@@ -28,10 +28,7 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   @Transactional(propagation = Propagation.MANDATORY)
   public void append(
       final String aggregateType, final String aggregateId, final List<EventEnvelope> events) {
-    if (!sharesTransactionConnection()) {
-      throw new IllegalStateException("Outbox data source must participate in the transaction");
-    }
-    final var jdbc = new JdbcTemplate(dataSource);
+    final var jdbc = jdbcForTransaction();
     for (final var event : events) {
       final var position = nextPosition(jdbc, aggregateType, aggregateId);
       jdbc.update(
@@ -50,8 +47,25 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   }
 
   @Override
+  @Transactional(propagation = Propagation.MANDATORY)
   public void archive(final UUID eventId) {
-    throw new UnsupportedOperationException();
+    final var jdbc = jdbcForTransaction();
+    jdbc.update(
+        """
+        INSERT INTO outbox_archive
+          (event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload)
+        SELECT event_id, event_type, aggregate_type, aggregate_id, aggregate_position, payload
+        FROM outbox_pending WHERE event_id = ?
+        """,
+        eventId);
+    jdbc.update("DELETE FROM outbox_pending WHERE event_id = ?", eventId);
+  }
+
+  private JdbcTemplate jdbcForTransaction() {
+    if (!sharesTransactionConnection()) {
+      throw new IllegalStateException("Outbox data source must participate in the transaction");
+    }
+    return new JdbcTemplate(dataSource);
   }
 
   private long nextPosition(

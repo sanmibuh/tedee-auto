@@ -32,3 +32,19 @@ ALTER TABLE outbox_pending
 -- changeset davidbelmezvicente:GH391-outbox-position-3 splitStatements:false
 CREATE UNIQUE INDEX outbox_pending_aggregate_position ON outbox_pending (aggregate_type, aggregate_id, aggregate_position);
 
+-- changeset davidbelmezvicente:GH391-outbox-archive-1 splitStatements:false
+CREATE TABLE outbox_archive
+(
+  event_id           UUID         NOT NULL,
+  aggregate_id       VARCHAR(255) NOT NULL,
+  aggregate_type     VARCHAR(255) NOT NULL,
+  aggregate_position BIGINT       NOT NULL,
+  event_type         VARCHAR(255) NOT NULL,
+  payload            JSON         NOT NULL,
+  CONSTRAINT outbox_archivePK PRIMARY KEY (event_id),
+  CONSTRAINT outbox_archive_position_positive CHECK (aggregate_position > 0)
+);
+
+-- changeset davidbelmezvicente:GH391-outbox-archive-2 splitStatements:false
+CREATE UNIQUE INDEX outbox_archive_aggregate_position ON outbox_archive (aggregate_type, aggregate_id, aggregate_position);
+
