@@ -22,6 +22,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +41,17 @@ class JdbcOutboxEventStoreArchiveTest {
   @Autowired PlatformTransactionManager transactionManager;
   @InjectSoftAssertions BDDSoftAssertions softly;
   private final JsonMapper jsonMapper = JsonMapper.builder().build();
+
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  @AssertHibernateSQLCount
+  void should_rejectArchiving_whenNoTransactionIsActive() {
+    final var eventId = UUID.randomUUID();
+
+    thenThrownBy(() -> sut.archive(eventId))
+        .isInstanceOf(IllegalTransactionStateException.class)
+        .hasMessageContaining("transaction");
+  }
 
   @Test
   @AssertHibernateSQLCount

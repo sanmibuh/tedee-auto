@@ -43,6 +43,14 @@ class JdbcOutboxEventStoreIncompatibleTransactionTest {
 
   @Test
   @AssertHibernateSQLCount
+  void should_rejectArchiving_whenTransactionUsesAnotherDataSource() {
+    thenThrownBy(() -> sut.archive(event.id()))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("transaction");
+  }
+
+  @Test
+  @AssertHibernateSQLCount
   void should_rejectPublication_whenAnotherDataSourceIsBoundWithoutItsOwnTransaction() {
     DataSourceUtils.getConnection(outboxResources.dataSource());
 
