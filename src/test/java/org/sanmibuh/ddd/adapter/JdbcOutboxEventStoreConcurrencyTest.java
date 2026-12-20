@@ -51,7 +51,7 @@ class JdbcOutboxEventStoreConcurrencyTest {
   @SneakyThrows
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   @AssertHibernateSQLCount
-  void should_preservePositions_whenConcurrentTransactionsComplete(
+  void should_preservePositions_whenEarlierTransactionPublishesSecond(
       final boolean existingSequence, final boolean rollbackFirst) {
     final var previous =
         new EventEnvelope(
@@ -92,21 +92,7 @@ class JdbcOutboxEventStoreConcurrencyTest {
                 status -> sut.append(AGGREGATE_TYPE, aggregateId, List.of(previous)));
       }
       try (final var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-        final var firstTransaction =
-            CompletableFuture.runAsync(
-                () ->
-                    new TransactionTemplate(transactionManager)
-                        .executeWithoutResult(status -> {
-                          sut.append(AGGREGATE_TYPE, aggregateId, firstBatch);
-                          firstAppended.complete(null);
-                          releaseFirst.join();
-                          if (rollbackFirst) {
-                            status.setRollbackOnly();
-                          }
-                        }),
-                executor);
         try {
-          firstAppended.get(TIMEOUT.toSeconds(), SECONDS);
           final var secondTransaction =
               CompletableFuture.runAsync(
                   () ->
@@ -116,10 +102,25 @@ class JdbcOutboxEventStoreConcurrencyTest {
                                 jdbcTemplate
                                     .queryForList("CALL SESSION_ID()", Integer.class)
                                     .getFirst());
+                            firstAppended.join();
                             sut.append(AGGREGATE_TYPE, aggregateId, secondBatch);
                           }),
                   executor);
           final var secondSessionId = secondStarted.get(TIMEOUT.toSeconds(), SECONDS);
+          final var firstTransaction =
+              CompletableFuture.runAsync(
+                  () ->
+                      new TransactionTemplate(transactionManager)
+                          .executeWithoutResult(status -> {
+                            sut.append(AGGREGATE_TYPE, aggregateId, firstBatch);
+                            firstAppended.complete(null);
+                            releaseFirst.join();
+                            if (rollbackFirst) {
+                              status.setRollbackOnly();
+                            }
+                          }),
+                  executor);
+          firstAppended.get(TIMEOUT.toSeconds(), SECONDS);
 
           await()
               .atMost(TIMEOUT)
@@ -142,6 +143,8 @@ class JdbcOutboxEventStoreConcurrencyTest {
           secondTransaction.get(TIMEOUT.toSeconds(), SECONDS);
         } finally {
           releaseFirst.complete(null);
+          firstAppended.completeExceptionally(
+              new IllegalStateException("First publication did not complete"));
         }
       }
 
