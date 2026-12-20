@@ -80,16 +80,17 @@ class JdbcOutboxEventStoreFailureTest {
     then(actual).containsExactly(expected);
   }
 
-  @Test
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
   @AssertHibernateSQLCount
-  void should_preserveUnicodeCharacters_whenSummaryIsTruncated() {
+  void should_preserveUnicodeCharacters_whenSummaryIsTruncated(final boolean characterFits) {
     final var event = stubEvent();
     final var attemptedAt = Instant.parse("2026-12-20T12:34:56Z");
     final var prefix = IllegalStateException.class.getName() + ": ";
-    final var messagePrefix = "x".repeat(1024 - prefix.length() - 1);
-    final var expected = prefix + messagePrefix;
-    final var failure =
-        new IllegalStateException(messagePrefix + Character.toString(0x1F512) + "after");
+    final var character = Character.toString(0x1F512);
+    final var messagePrefix = "x".repeat(1024 - prefix.length() - (characterFits ? 2 : 1));
+    final var expected = prefix + messagePrefix + (characterFits ? character : "");
+    final var failure = new IllegalStateException(messagePrefix + character + "after");
     sut.append("StubAggregate", "42", List.of(event));
     sut.recordAttempt(event.id(), attemptedAt);
 
