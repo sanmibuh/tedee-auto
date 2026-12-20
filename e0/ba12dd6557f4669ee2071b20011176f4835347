@@ -1,0 +1,21 @@
+ARCHITECTURE.md
+  s_da0543dd7b2a45::t_45bfc76610cf39 56,72
+db/changelog/db.changelog-master.yaml
+  s_da0543dd7b2a45::t_11d1268f444c53 7-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e0ba12dd6557f4669ee2071b20011176f4835347",
+  "prompts": {},
+  "sessions": {
+    "s_da0543dd7b2a45": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d6c320460ffeYPFaBZjJgHH1Md",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
