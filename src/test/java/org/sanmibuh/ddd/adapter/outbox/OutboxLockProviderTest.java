@@ -2,6 +2,7 @@ package org.sanmibuh.ddd.adapter.outbox;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
+import com.mickaelb.api.AssertHibernateSQLCount;
 import java.time.Duration;
 import java.time.Instant;
 import net.javacrumbs.shedlock.core.LockConfiguration;
@@ -46,6 +47,7 @@ class OutboxLockProviderTest {
   }
 
   @Test
+  @AssertHibernateSQLCount
   void should_refuseSecondLock_whenSameAggregateIsLocked() {
     final var first = sut.lock(configuration("outbox-Lock-1"));
 
@@ -57,6 +59,7 @@ class OutboxLockProviderTest {
   }
 
   @Test
+  @AssertHibernateSQLCount
   void should_grantLock_whenOtherAggregateIsLocked() {
     final var first = sut.lock(configuration("outbox-Lock-1"));
 
@@ -68,6 +71,7 @@ class OutboxLockProviderTest {
   }
 
   @Test
+  @AssertHibernateSQLCount
   void should_grantLock_whenAggregateWasUnlocked() {
     sut.lock(configuration("outbox-Lock-1")).orElseThrow().unlock();
 
