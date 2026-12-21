@@ -14,6 +14,13 @@ final class OutboxDispatcher {
   private final TransactionOperations transactions;
 
   void dispatch(final PendingEvent pending) {
-    throw new UnsupportedOperationException();
+    transactions.executeWithoutResult(status -> deliverAndArchive(pending));
+  }
+
+  private void deliverAndArchive(final PendingEvent pending) {
+    final var eventType = typeResolver.resolve(pending.eventType());
+    final var event = payloadMapper.read(eventType, pending.payload());
+    subscriberResolver.handlersFor(event).forEach(handler -> handler.handle(event));
+    store.archive(pending.id());
   }
 }
