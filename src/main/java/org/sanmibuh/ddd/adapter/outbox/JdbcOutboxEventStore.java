@@ -57,7 +57,29 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
 
   @Override
   public List<PendingEvent> findDispatchable(final Instant now, final int limit) {
-    throw new UnsupportedOperationException();
+    return new JdbcTemplate(dataSource)
+        .query(
+            """
+            SELECT event_id, aggregate_type, aggregate_id, aggregate_position, event_type, payload
+            FROM outbox_pending head
+            WHERE aggregate_position =
+                (SELECT MIN(aggregate_position) FROM outbox_pending earlier
+                 WHERE earlier.aggregate_type = head.aggregate_type
+                   AND earlier.aggregate_id = head.aggregate_id)
+              AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+            ORDER BY created_at, event_id
+            LIMIT ?
+            """,
+            (row, rowNumber) ->
+                new PendingEvent(
+                    row.getObject("event_id", UUID.class),
+                    row.getString("aggregate_type"),
+                    row.getString("aggregate_id"),
+                    row.getLong("aggregate_position"),
+                    row.getString("event_type"),
+                    row.getString("payload")),
+            now.atOffset(ZoneOffset.UTC),
+            limit);
   }
 
   @Override
