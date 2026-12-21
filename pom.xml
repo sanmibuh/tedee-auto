@@ -28,6 +28,7 @@
     <jacoco.version>0.8.16</jacoco.version>
     <logcaptor.version>2.13.1</logcaptor.version>
     <java.version>25</java.version>
+    <shedlock.version>7.13.0</shedlock.version>
     <nullaway.version>0.14.4</nullaway.version>
     <test.spring.config.location>classpath:/</test.spring.config.location>
     <test.db.url>jdbc:h2:mem:tedee</test.db.url>
@@ -65,6 +66,13 @@
     <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>
+    </dependency>
+
+    <!-- Outbox: per-aggregate dispatch locks -->
+    <dependency>
+      <groupId>net.javacrumbs.shedlock</groupId>
+      <artifactId>shedlock-provider-jdbc-template</artifactId>
+      <version>${shedlock.version}</version>
     </dependency>
 
     <!-- Lombok -->
