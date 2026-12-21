@@ -3,9 +3,12 @@ package org.sanmibuh.ddd.adapter.outbox;
 import java.time.Clock;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.sanmibuh.ddd.adapter.EventSubscriberResolver;
+import org.sanmibuh.ddd.domain.NoSubscribersRequired;
 import org.springframework.transaction.support.TransactionOperations;
 
+@Slf4j
 @RequiredArgsConstructor
 final class OutboxDispatcher {
 
@@ -20,6 +23,13 @@ final class OutboxDispatcher {
   void dispatch(final PendingEvent pending) {
     try {
       transactions.executeWithoutResult(status -> deliverAndArchive(pending));
+    } catch (final MissingEventHandlerException | UnknownEventTypeException failure) {
+      log.error(
+          "Outbox event {} of type {} cannot be delivered and stays pending",
+          pending.id(),
+          pending.eventType(),
+          failure);
+      recordFailure(pending, failure);
     } catch (final RuntimeException failure) {
       recordFailure(pending, failure);
     }
@@ -36,7 +46,11 @@ final class OutboxDispatcher {
   private void deliverAndArchive(final PendingEvent pending) {
     final var eventType = typeResolver.resolve(pending.eventType());
     final var event = payloadMapper.read(eventType, pending.payload());
-    subscriberResolver.handlersFor(event).forEach(handler -> handler.handle(event));
+    final var handlers = subscriberResolver.handlersFor(event);
+    if (handlers.isEmpty() && !eventType.isAnnotationPresent(NoSubscribersRequired.class)) {
+      throw new MissingEventHandlerException(pending.eventType());
+    }
+    handlers.forEach(handler -> handler.handle(event));
     store.archive(pending.id());
   }
 }
