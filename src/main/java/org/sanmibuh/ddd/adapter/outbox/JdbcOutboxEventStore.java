@@ -105,6 +105,12 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
             UUID.class,
             eventId);
     requirePending(eventId, pending.size());
+    copyToArchivePITEquivalent(jdbc, eventId);
+    final var deleted = jdbc.update("DELETE FROM outbox_pending WHERE event_id = ?", eventId);
+    requirePending(eventId, deleted);
+  }
+
+  private static void copyToArchivePITEquivalent(final JdbcTemplate jdbc, final UUID eventId) {
     final var archived =
         jdbc.update(
             """
@@ -118,8 +124,6 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
             OffsetDateTime.now(ZoneOffset.UTC),
             eventId);
     requirePending(eventId, archived);
-    final var deleted = jdbc.update("DELETE FROM outbox_pending WHERE event_id = ?", eventId);
-    requirePending(eventId, deleted);
   }
 
   private static void requirePending(final UUID eventId, final int affectedRows) {
