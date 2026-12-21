@@ -1,5 +1,7 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
+import java.time.Clock;
+import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.adapter.EventSubscriberResolver;
 import org.springframework.transaction.support.TransactionOperations;
@@ -12,6 +14,8 @@ final class OutboxDispatcher {
   private final EventPayloadMapper payloadMapper;
   private final EventSubscriberResolver subscriberResolver;
   private final TransactionOperations transactions;
+  private final Clock clock;
+  private final Duration retryDelay;
 
   void dispatch(final PendingEvent pending) {
     transactions.executeWithoutResult(status -> deliverAndArchive(pending));

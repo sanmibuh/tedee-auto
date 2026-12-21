@@ -2,9 +2,13 @@ package org.sanmibuh.ddd.adapter.outbox;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +27,11 @@ class OutboxDispatcherTest {
       new EventMetadata(UUID.randomUUID(), Instant.parse("2026-12-11T10:15:30Z"), "tester");
   private static final StubEventOccurred EVENT = new StubEventOccurred(METADATA, 42, "Front door");
 
+  private static final Instant NOW = Instant.parse("2026-12-21T10:00:00Z");
+  private static final Duration RETRY_DELAY = Duration.ofSeconds(30);
+
+  private static final IllegalStateException FAILURE = new IllegalStateException("handler failed");
+
   private final OutboxEventStore store = mock(OutboxEventStore.class);
   private final EventPayloadMapper payloadMapper =
       new EventPayloadMapper(JsonMapper.builder().build());
@@ -34,7 +43,9 @@ class OutboxDispatcherTest {
           new EventTypeResolver(List.of(StubEventOccurred.class)),
           payloadMapper,
           new EventSubscriberResolver(beanFactory),
-          TransactionOperations.withoutTransaction());
+          TransactionOperations.withoutTransaction(),
+          Clock.fixed(NOW, ZoneOffset.UTC),
+          RETRY_DELAY);
 
   @Test
   void should_deliverEventToHandler_whenHandlerIsRegistered() {
@@ -55,6 +66,36 @@ class OutboxDispatcherTest {
     verify(store).archive(pending.id());
   }
 
+  @Test
+  void should_keepEventPending_whenHandlerFails() {
+    beanFactory.addBean("handler", new FailingHandler(FAILURE));
+    final var pending = pending();
+
+    sut.dispatch(pending);
+
+    verify(store, never()).archive(pending.id());
+  }
+
+  @Test
+  void should_recordAttempt_whenHandlerFails() {
+    beanFactory.addBean("handler", new FailingHandler(FAILURE));
+    final var pending = pending();
+
+    sut.dispatch(pending);
+
+    verify(store).recordAttempt(pending.id(), NOW);
+  }
+
+  @Test
+  void should_recordFailureWithBackoff_whenHandlerFails() {
+    beanFactory.addBean("handler", new FailingHandler(FAILURE));
+    final var pending = pending();
+
+    sut.dispatch(pending);
+
+    verify(store).recordFailure(pending.id(), NOW.plus(RETRY_DELAY), FAILURE);
+  }
+
   private PendingEvent pending() {
     return new PendingEvent(
         UUID.randomUUID(),
@@ -69,6 +110,14 @@ class OutboxDispatcherTest {
 
   record StubEventOccurred(EventMetadata metadata, Integer aggregateId, String name)
       implements StubEvent {}
+
+  record FailingHandler(RuntimeException failure) implements DomainEventHandler<StubEventOccurred> {
+
+    @Override
+    public void handle(final StubEventOccurred event) {
+      throw failure;
+    }
+  }
 
   static final class RecordingHandler implements DomainEventHandler<StubEventOccurred> {
 
