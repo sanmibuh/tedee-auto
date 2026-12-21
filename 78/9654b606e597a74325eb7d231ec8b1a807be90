@@ -1,0 +1,23 @@
+pom.xml
+  s_f3269b02a5dd35::t_1a89682389392a 31,71-77
+src/main/resources/schema/outbox.sql
+  s_f3269b02a5dd35::t_e2bc6e641093ab 57-66
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxLockProviderTest.java
+  s_f3269b02a5dd35::t_3fecd95c0812f1 1-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "789654b606e597a74325eb7d231ec8b1a807be90",
+  "prompts": {},
+  "sessions": {
+    "s_f3269b02a5dd35": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d66a84419ffepQ8CYzcj5UjAQu",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
