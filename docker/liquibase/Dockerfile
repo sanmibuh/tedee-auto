@@ -11,6 +11,7 @@ LABEL org.opencontainers.image.source=https://github.com/sanmibuh/tedee-auto \
 COPY --chown=liquibase:liquibase --chmod=644 target/liquibase/h2.jar /liquibase/lib/h2.jar
 
 COPY --chown=liquibase:liquibase db/changelog /liquibase/changelog
+COPY --chown=liquibase:liquibase src/main/resources/schema/outbox.sql /liquibase/changelog/schema/outbox.sql
 
 # Pre-create the shared data directory and make the installation readable by the application's UID (65532:65532).
 USER root

@@ -4,3 +4,5 @@ databaseChangeLog:
       relativeToChangelogFile: true
       endsWithFilter: .sql
       errorIfMissingOrEmpty: false
+  - include:
+      file: schema/outbox.sql
