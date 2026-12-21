@@ -1,4 +1,4 @@
-package org.sanmibuh.ddd.adapter;
+package org.sanmibuh.ddd.adapter.outbox;
 
 import org.sanmibuh.ddd.domain.DomainEvent;
 

@@ -1,4 +1,4 @@
-package org.sanmibuh.ddd.adapter;
+package org.sanmibuh.ddd.adapter.outbox;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
 import java.time.Clock;

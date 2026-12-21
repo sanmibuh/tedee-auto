@@ -1,4 +1,4 @@
-package org.sanmibuh.ddd.adapter;
+package org.sanmibuh.ddd.adapter.outbox;
 
 import lombok.RequiredArgsConstructor;
 import org.sanmibuh.ddd.domain.AggregateRoot;

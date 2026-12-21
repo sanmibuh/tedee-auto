@@ -1,4 +1,4 @@
-package org.sanmibuh.ddd.adapter;
+package org.sanmibuh.ddd.adapter.outbox;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.awaitility.Awaitility.await;

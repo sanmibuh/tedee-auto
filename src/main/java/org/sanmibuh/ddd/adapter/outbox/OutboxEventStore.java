@@ -1,4 +1,4 @@
-package org.sanmibuh.ddd.adapter;
+package org.sanmibuh.ddd.adapter.outbox;
 
 import java.time.Instant;
 import java.util.List;
