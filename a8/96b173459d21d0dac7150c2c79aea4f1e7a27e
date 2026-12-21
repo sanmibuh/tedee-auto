@@ -1,0 +1,16 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 62-63
+src/main/java/org/sanmibuh/ddd/adapter/outbox/OutboxEventBus.java
+  h_4840abb1b8d9a8 6-7,17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a896b173459d21d0dac7150c2c79aea4f1e7a27e",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
