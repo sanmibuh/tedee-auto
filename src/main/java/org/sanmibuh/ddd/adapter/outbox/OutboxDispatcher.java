@@ -18,7 +18,19 @@ final class OutboxDispatcher {
   private final Duration retryDelay;
 
   void dispatch(final PendingEvent pending) {
-    transactions.executeWithoutResult(status -> deliverAndArchive(pending));
+    try {
+      transactions.executeWithoutResult(status -> deliverAndArchive(pending));
+    } catch (final RuntimeException failure) {
+      recordFailure(pending, failure);
+    }
+  }
+
+  private void recordFailure(final PendingEvent pending, final RuntimeException failure) {
+    final var now = clock.instant();
+    transactions.executeWithoutResult(status -> {
+      store.recordAttempt(pending.id(), now);
+      store.recordFailure(pending.id(), now.plus(retryDelay), failure);
+    });
   }
 
   private void deliverAndArchive(final PendingEvent pending) {
