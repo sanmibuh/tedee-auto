@@ -40,6 +40,68 @@ class JdbcOutboxEventStoreDispatchableTest {
     then(actual).containsExactly(first.id());
   }
 
+  @Test
+  @AssertHibernateSQLCount
+  void should_returnNoEventOfAggregate_whenHeadEventIsInBackoff() {
+    final var aggregateId = UUID.randomUUID().toString();
+    final var first = envelope("first");
+    sut.append("StubAggregate", aggregateId, List.of(first, envelope("second")));
+    sut.recordFailure(first.id(), NOW.plusSeconds(60), new IllegalStateException("failed"));
+
+    final var actual = dispatchableIds(aggregateId);
+
+    then(actual).isEmpty();
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_returnHeadEvent_whenBackoffHasElapsed() {
+    final var aggregateId = UUID.randomUUID().toString();
+    final var first = envelope("first");
+    sut.append("StubAggregate", aggregateId, List.of(first, envelope("second")));
+    sut.recordFailure(first.id(), NOW, new IllegalStateException("failed"));
+
+    final var actual = dispatchableIds(aggregateId);
+
+    then(actual).containsExactly(first.id());
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_returnEventsOfOtherAggregates_whenOneAggregateIsInBackoff() {
+    final var blockedAggregateId = UUID.randomUUID().toString();
+    final var freeAggregateId = UUID.randomUUID().toString();
+    final var blocked = envelope("blocked");
+    final var free = envelope("free");
+    sut.append("StubAggregate", blockedAggregateId, List.of(blocked));
+    sut.append("StubAggregate", freeAggregateId, List.of(free));
+    sut.recordFailure(blocked.id(), NOW.plusSeconds(60), new IllegalStateException("failed"));
+
+    final var actual = dispatchableIds(blockedAggregateId, freeAggregateId);
+
+    then(actual).containsExactly(free.id());
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_limitReturnedEvents_whenMoreAggregatesAreDispatchableThanLimit() {
+    for (var index = 0; index < 3; index++) {
+      sut.append("StubAggregate", UUID.randomUUID().toString(), List.of(envelope("event")));
+    }
+
+    final var actual = sut.findDispatchable(NOW, 2);
+
+    then(actual).hasSize(2);
+  }
+
+  private List<UUID> dispatchableIds(final String... aggregateIds) {
+    final var wanted = List.of(aggregateIds);
+    return sut.findDispatchable(NOW, LIMIT).stream()
+        .filter(event -> wanted.contains(event.aggregateId()))
+        .map(PendingEvent::id)
+        .toList();
+  }
+
   private static EventEnvelope envelope(final String name) {
     return new EventEnvelope(
         UUID.randomUUID(), "StubEvent.Occurred", "{\"name\": \"" + name + "\"}");
