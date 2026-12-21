@@ -1,6 +1,9 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
 import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -12,10 +15,12 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.ddd.adapter.EventSubscriberResolver;
 import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.domain.EventMetadata;
+import org.sanmibuh.ddd.domain.NoSubscribersRequired;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.transaction.support.TransactionOperations;
@@ -40,7 +45,9 @@ class OutboxDispatcherTest {
   private final OutboxDispatcher sut =
       new OutboxDispatcher(
           store,
-          new EventTypeResolver(List.of(StubEventOccurred.class)),
+          new EventTypeResolver(
+              List.<Class<? extends DomainEvent<?>>>of(
+                  StubEventOccurred.class, OptedOutOccurred.class)),
           payloadMapper,
           new EventSubscriberResolver(beanFactory),
           TransactionOperations.withoutTransaction(),
@@ -96,20 +103,85 @@ class OutboxDispatcherTest {
     verify(store).recordFailure(pending.id(), NOW.plus(RETRY_DELAY), FAILURE);
   }
 
+  @Test
+  void should_keepEventPending_whenNoHandlerIsRegistered() {
+    final var pending = pending();
+
+    sut.dispatch(pending);
+
+    verify(store, never()).archive(pending.id());
+  }
+
+  @Test
+  void should_recordFailure_whenNoHandlerIsRegistered() {
+    final var pending = pending();
+
+    sut.dispatch(pending);
+
+    verify(store)
+        .recordFailure(
+            eq(pending.id()), eq(NOW.plus(RETRY_DELAY)), isA(MissingEventHandlerException.class));
+  }
+
+  @Test
+  void should_logError_whenNoHandlerIsRegistered() {
+    final var pending = pending();
+
+    try (final var logCaptor = LogCaptor.forClass(OutboxDispatcher.class)) {
+      sut.dispatch(pending);
+
+      then(logCaptor.getErrorLogs())
+          .singleElement(STRING)
+          .contains(pending.id().toString())
+          .contains(pending.eventType());
+    }
+  }
+
+  @Test
+  void should_archiveEvent_whenNoHandlerIsRegisteredButNoneIsRequired() {
+    final var pending = pending(new OptedOutOccurred(METADATA, 42));
+
+    sut.dispatch(pending);
+
+    verify(store).archive(pending.id());
+  }
+
+  @Test
+  void should_logError_whenEventTypeIsUnknown() {
+    final var pending =
+        new PendingEvent(UUID.randomUUID(), "StubAggregate", "42", 1, "Stub.Unknown", "{}");
+
+    try (final var logCaptor = LogCaptor.forClass(OutboxDispatcher.class)) {
+      sut.dispatch(pending);
+
+      then(logCaptor.getErrorLogs())
+          .singleElement(STRING)
+          .contains(pending.id().toString())
+          .contains("Stub.Unknown");
+    }
+  }
+
   private PendingEvent pending() {
+    return pending(EVENT);
+  }
+
+  private PendingEvent pending(final DomainEvent<?> event) {
     return new PendingEvent(
         UUID.randomUUID(),
         "StubAggregate",
         "42",
         1,
-        EventTypeResolver.identifierOf(EVENT),
-        payloadMapper.write(EVENT));
+        EventTypeResolver.identifierOf(event),
+        payloadMapper.write(event));
   }
 
   interface StubEvent extends DomainEvent<Integer> {}
 
   record StubEventOccurred(EventMetadata metadata, Integer aggregateId, String name)
       implements StubEvent {}
+
+  @NoSubscribersRequired
+  record OptedOutOccurred(EventMetadata metadata, Integer aggregateId) implements StubEvent {}
 
   record FailingHandler(RuntimeException failure) implements DomainEventHandler<StubEventOccurred> {
 
