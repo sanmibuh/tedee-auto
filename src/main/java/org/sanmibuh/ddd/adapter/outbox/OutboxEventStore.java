@@ -8,6 +8,8 @@ interface OutboxEventStore {
 
   void append(String aggregateType, String aggregateId, List<EventEnvelope> events);
 
+  List<PendingEvent> findDispatchable(Instant now, int limit);
+
   void recordAttempt(UUID eventId, Instant attemptedAt);
 
   void recordFailure(UUID eventId, Instant nextAttemptAt, Throwable failure);

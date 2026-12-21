@@ -56,6 +56,11 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   }
 
   @Override
+  public List<PendingEvent> findDispatchable(final Instant now, final int limit) {
+    throw new UnsupportedOperationException();
+  }
+
+  @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public void recordAttempt(final UUID eventId, final Instant attemptedAt) {
     final var updated =
