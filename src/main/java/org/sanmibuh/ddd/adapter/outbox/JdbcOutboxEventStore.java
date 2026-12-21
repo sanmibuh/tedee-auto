@@ -99,6 +99,12 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   @Transactional(propagation = Propagation.MANDATORY)
   public void archive(final UUID eventId) {
     final var jdbc = jdbcForTransaction();
+    final var pending =
+        jdbc.queryForList(
+            "SELECT event_id FROM outbox_pending WHERE event_id = ? FOR UPDATE",
+            UUID.class,
+            eventId);
+    requirePending(eventId, pending.size());
     final var archived =
         jdbc.update(
             """
