@@ -31,6 +31,11 @@ final class OutboxDispatcher {
           failure);
       recordFailure(pending, failure);
     } catch (final RuntimeException failure) {
+      log.warn(
+          "Outbox event {} of type {} failed and stays pending",
+          pending.id(),
+          pending.eventType(),
+          failure);
       recordFailure(pending, failure);
     }
   }
