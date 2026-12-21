@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxEventBusAtomicityTest.java
+  h_4840abb1b8d9a8 3-4,10,17,35,57,122-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0d26cff730225738ed683ed57bc4aeab4576daeb",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
