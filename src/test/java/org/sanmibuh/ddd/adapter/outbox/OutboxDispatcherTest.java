@@ -104,6 +104,25 @@ class OutboxDispatcherTest {
   }
 
   @Test
+  void should_logWarningWithStackTrace_whenHandlerFails() {
+    beanFactory.addBean("handler", new FailingHandler(FAILURE));
+    final var pending = pending();
+
+    try (final var logCaptor = LogCaptor.forClass(OutboxDispatcher.class)) {
+      sut.dispatch(pending);
+
+      then(logCaptor.getLogEvents())
+          .singleElement()
+          .satisfies(logEvent -> {
+            then(logEvent.getFormattedMessage())
+                .contains(pending.id().toString())
+                .contains(pending.eventType());
+            then(logEvent.getThrowable()).containsSame(FAILURE);
+          });
+    }
+  }
+
+  @Test
   void should_keepEventPending_whenNoHandlerIsRegistered() {
     final var pending = pending();
 
