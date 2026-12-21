@@ -19,8 +19,10 @@ CREATE TABLE outbox_pending
   CONSTRAINT outbox_pending_attempt_count_nonnegative CHECK (attempt_count >= 0)
 );
 
+-- changeset davidbelmezvicente:GH391-outbox-schema-2 splitStatements:true
 CREATE UNIQUE INDEX outbox_pending_aggregate_position ON outbox_pending (aggregate_type, aggregate_id, aggregate_position);
 
+-- changeset davidbelmezvicente:GH391-outbox-schema-3 splitStatements:true
 CREATE TABLE outbox_sequence
 (
   aggregate_type VARCHAR(255) NOT NULL,
@@ -30,6 +32,7 @@ CREATE TABLE outbox_sequence
   CONSTRAINT outbox_sequence_positive CHECK (last_position > 0)
 );
 
+-- changeset davidbelmezvicente:GH391-outbox-schema-4 splitStatements:true
 CREATE TABLE outbox_archive
 (
   event_id           UUID                     NOT NULL,
@@ -48,5 +51,6 @@ CREATE TABLE outbox_archive
   CONSTRAINT outbox_archive_attempt_count_nonnegative CHECK (attempt_count >= 0)
 );
 
+-- changeset davidbelmezvicente:GH391-outbox-schema-5 splitStatements:true
 CREATE UNIQUE INDEX outbox_archive_aggregate_position ON outbox_archive (aggregate_type, aggregate_id, aggregate_position);
 
