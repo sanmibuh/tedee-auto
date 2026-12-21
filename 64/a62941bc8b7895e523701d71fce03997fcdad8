@@ -1,0 +1,66 @@
+ARCHITECTURE.md
+  h_4840abb1b8d9a8 30-31
+src/main/java/org/sanmibuh/ddd/adapter/outbox/DomainEventRuntimeHints.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/ddd/adapter/outbox/EventEnvelope.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/ddd/adapter/outbox/EventEnvelopeFactory.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/ddd/adapter/outbox/EventPayloadMapper.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/ddd/adapter/outbox/EventTypeResolver.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStore.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/ddd/adapter/outbox/OutboxEventBus.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/ddd/adapter/outbox/OutboxEventStore.java
+  h_4840abb1b8d9a8 1
+src/main/java/org/sanmibuh/ddd/adapter/outbox/UnknownEventTypeException.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/DomainEventRuntimeHintsTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/EventEnvelopeFactoryTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/EventPayloadMapperTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/EventTypeResolverTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStoreArchiveRaceTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStoreArchiveTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStoreAtomicityTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStoreAttemptTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStoreConcurrencyTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStoreFailureTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStoreIncompatibleTransactionTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStoreJdbcTransactionTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStoreMissingEventTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStoreTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxSharedDatabaseTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxEventBusAtomicityTest.java
+  h_4840abb1b8d9a8 1
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxEventBusTest.java
+  h_4840abb1b8d9a8 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "64a62941bc8b7895e523701d71fce03997fcdad8",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
