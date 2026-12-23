@@ -2,6 +2,7 @@ package org.sanmibuh.ddd.adapter.outbox;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 interface OutboxEventStore {
@@ -9,6 +10,8 @@ interface OutboxEventStore {
   void append(String aggregateType, String aggregateId, List<EventEnvelope> events);
 
   List<PendingEvent> findDispatchable(Instant now, int limit);
+
+  Optional<PendingEvent> findHead(String aggregateType, String aggregateId, Instant now);
 
   void recordAttempt(UUID eventId, Instant attemptedAt);
 

@@ -83,6 +83,12 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   }
 
   @Override
+  public Optional<PendingEvent> findHead(
+      final String aggregateType, final String aggregateId, final Instant now) {
+    throw new UnsupportedOperationException();
+  }
+
+  @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public void recordAttempt(final UUID eventId, final Instant attemptedAt) {
     final var updated =

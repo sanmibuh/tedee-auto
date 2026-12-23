@@ -94,6 +94,39 @@ class JdbcOutboxEventStoreDispatchableTest {
     then(actual).hasSize(2);
   }
 
+  @Test
+  @AssertHibernateSQLCount
+  void should_returnFirstEvent_whenFindingHeadOfAggregate() {
+    final var aggregateId = UUID.randomUUID().toString();
+    final var first = envelope("first");
+    sut.append("StubAggregate", aggregateId, List.of(first, envelope("second")));
+
+    final var actual = sut.findHead("StubAggregate", aggregateId, NOW);
+
+    then(actual).map(PendingEvent::id).contains(first.id());
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_returnNothing_whenHeadOfAggregateIsInBackoff() {
+    final var aggregateId = UUID.randomUUID().toString();
+    final var first = envelope("first");
+    sut.append("StubAggregate", aggregateId, List.of(first));
+    sut.recordFailure(first.id(), NOW.plusSeconds(60), new IllegalStateException("failed"));
+
+    final var actual = sut.findHead("StubAggregate", aggregateId, NOW);
+
+    then(actual).isEmpty();
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_returnNothing_whenAggregateHasNoPendingEvents() {
+    final var actual = sut.findHead("StubAggregate", UUID.randomUUID().toString(), NOW);
+
+    then(actual).isEmpty();
+  }
+
   private List<UUID> dispatchableIds(final String... aggregateIds) {
     final var wanted = List.of(aggregateIds);
     return sut.findDispatchable(NOW, LIMIT).stream()
