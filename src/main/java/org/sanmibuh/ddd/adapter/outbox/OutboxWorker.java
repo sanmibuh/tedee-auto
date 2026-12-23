@@ -14,6 +14,7 @@ final class OutboxWorker {
   private final OutboxDispatcher dispatcher;
   private final Clock clock;
   private final int batchSize;
+  private final int concurrency;
   private final Duration lockLease;
 
   void processBatch() {

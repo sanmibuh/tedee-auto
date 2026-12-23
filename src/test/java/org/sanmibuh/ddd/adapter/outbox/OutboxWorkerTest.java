@@ -15,6 +15,10 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import lombok.SneakyThrows;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.core.SimpleLock;
@@ -33,6 +37,8 @@ class OutboxWorkerTest {
   private static final Instant NOW = Instant.parse("2026-12-21T10:00:00Z");
   private static final Duration LOCK_LEASE = Duration.ofMinutes(1);
   private static final int BATCH_SIZE = 7;
+  private static final long BARRIER_TIMEOUT_SECONDS = 1;
+  private static final long TRACKING_PAUSE_MILLIS = 50;
   private static final EventMetadata METADATA =
       new EventMetadata(UUID.randomUUID(), Instant.parse("2026-12-11T10:15:30Z"), "tester");
 
@@ -43,21 +49,25 @@ class OutboxWorkerTest {
       new EventPayloadMapper(JsonMapper.builder().build());
   private final StaticListableBeanFactory beanFactory = new StaticListableBeanFactory();
   private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-  private final OutboxWorker sut =
-      new OutboxWorker(
-          store,
-          lockProvider,
-          new OutboxDispatcher(
-              store,
-              new EventTypeResolver(List.of(StubEventOccurred.class)),
-              payloadMapper,
-              new EventSubscriberResolver(beanFactory),
-              TransactionOperations.withoutTransaction(),
-              clock,
-              Duration.ofSeconds(30)),
-          clock,
-          BATCH_SIZE,
-          LOCK_LEASE);
+  private final OutboxWorker sut = newSut(1);
+
+  private OutboxWorker newSut(final int concurrency) {
+    return new OutboxWorker(
+        store,
+        lockProvider,
+        new OutboxDispatcher(
+            store,
+            new EventTypeResolver(List.of(StubEventOccurred.class)),
+            payloadMapper,
+            new EventSubscriberResolver(beanFactory),
+            TransactionOperations.withoutTransaction(),
+            clock,
+            Duration.ofSeconds(30)),
+        clock,
+        BATCH_SIZE,
+        concurrency,
+        LOCK_LEASE);
+  }
 
   @Test
   void should_dispatchHeadEventOfEachAggregate_whenLocksAreAvailable() {
@@ -133,6 +143,34 @@ class OutboxWorkerTest {
     verify(lock).unlock();
   }
 
+  @Test
+  void should_dispatchAggregatesInParallel_whenConcurrencyAllows() {
+    final var barrier = new CyclicBarrier(2);
+    beanFactory.addBean("handler", new BarrierHandler(barrier));
+    final var first = pending("1");
+    final var second = pending("2");
+    givenDispatchable(first, second);
+    when(lockProvider.lock(any())).thenReturn(Optional.of(lock));
+
+    newSut(2).processBatch();
+
+    verify(store).archive(first.id());
+    verify(store).archive(second.id());
+  }
+
+  @Test
+  void should_limitParallelDispatch_whenMoreAggregatesThanConcurrency() {
+    final var handler = new ConcurrencyTrackingHandler();
+    beanFactory.addBean("handler", handler);
+    givenDispatchable(
+        pending("1"), pending("2"), pending("3"), pending("4"), pending("5"), pending("6"));
+    when(lockProvider.lock(any())).thenReturn(Optional.of(lock));
+
+    newSut(2).processBatch();
+
+    then(handler.maxActive.get()).isLessThanOrEqualTo(2);
+  }
+
   private void givenDispatchable(final PendingEvent... events) {
     when(store.findDispatchable(NOW, BATCH_SIZE)).thenReturn(List.of(events));
     for (final var event : events) {
@@ -156,6 +194,29 @@ class OutboxWorkerTest {
 
   record StubEventOccurred(EventMetadata metadata, Integer aggregateId, String name)
       implements StubEvent {}
+
+  record BarrierHandler(CyclicBarrier barrier) implements DomainEventHandler<StubEventOccurred> {
+
+    @Override
+    @SneakyThrows
+    public void handle(final StubEventOccurred event) {
+      barrier.await(BARRIER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    }
+  }
+
+  static final class ConcurrencyTrackingHandler implements DomainEventHandler<StubEventOccurred> {
+
+    private final AtomicInteger active = new AtomicInteger();
+    private final AtomicInteger maxActive = new AtomicInteger();
+
+    @Override
+    @SneakyThrows
+    public void handle(final StubEventOccurred event) {
+      maxActive.accumulateAndGet(active.incrementAndGet(), Math::max);
+      Thread.sleep(TRACKING_PAUSE_MILLIS);
+      active.decrementAndGet();
+    }
+  }
 
   static final class NoOpHandler implements DomainEventHandler<StubEventOccurred> {
 
