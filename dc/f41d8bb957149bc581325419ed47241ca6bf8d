@@ -1,0 +1,21 @@
+src/main/java/org/sanmibuh/ddd/adapter/outbox/OutboxPostCommitSignal.java
+  s_f3269b02a5dd35::t_fef7464b0d495b 1-15
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxPostCommitSignalTest.java
+  s_f3269b02a5dd35::t_85e10fbf8912eb 1-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "dcf41d8bb957149bc581325419ed47241ca6bf8d",
+  "prompts": {},
+  "sessions": {
+    "s_f3269b02a5dd35": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d66a84419ffepQ8CYzcj5UjAQu",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
