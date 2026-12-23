@@ -2,6 +2,7 @@ package org.sanmibuh.ddd.adapter.outbox;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.concurrent.Executors;
 import lombok.RequiredArgsConstructor;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
@@ -18,7 +19,12 @@ final class OutboxWorker {
   private final Duration lockLease;
 
   void processBatch() {
-    store.findDispatchable(clock.instant(), batchSize).forEach(this::dispatchLocked);
+    try (final var executor =
+        Executors.newFixedThreadPool(concurrency, Thread.ofVirtual().factory())) {
+      store
+          .findDispatchable(clock.instant(), batchSize)
+          .forEach(candidate -> executor.execute(() -> dispatchLocked(candidate)));
+    }
   }
 
   private void dispatchLocked(final PendingEvent candidate) {
