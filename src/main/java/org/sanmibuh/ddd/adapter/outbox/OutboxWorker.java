@@ -3,6 +3,7 @@ package org.sanmibuh.ddd.adapter.outbox;
 import java.time.Clock;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
+import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
 
 @RequiredArgsConstructor
@@ -16,6 +17,23 @@ final class OutboxWorker {
   private final Duration lockLease;
 
   void processBatch() {
-    throw new UnsupportedOperationException();
+    store.findDispatchable(clock.instant(), batchSize).forEach(this::dispatchLocked);
+  }
+
+  private void dispatchLocked(final PendingEvent candidate) {
+    final var lockName =
+        "outbox-%s-%s".formatted(candidate.aggregateType(), candidate.aggregateId());
+    final var now = clock.instant();
+    lockProvider
+        .lock(new LockConfiguration(now, lockName, lockLease, Duration.ZERO))
+        .ifPresent(lock -> {
+          try {
+            store
+                .findHead(candidate.aggregateType(), candidate.aggregateId(), clock.instant())
+                .ifPresent(dispatcher::dispatch);
+          } finally {
+            lock.unlock();
+          }
+        });
   }
 }
