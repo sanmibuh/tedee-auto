@@ -38,7 +38,6 @@ class OutboxWorkerTest {
   private static final Duration LOCK_LEASE = Duration.ofMinutes(1);
   private static final int BATCH_SIZE = 7;
   private static final long BARRIER_TIMEOUT_SECONDS = 1;
-  private static final long TRACKING_PAUSE_MILLIS = 50;
   private static final EventMetadata METADATA =
       new EventMetadata(UUID.randomUUID(), Instant.parse("2026-12-11T10:15:30Z"), "tester");
 
@@ -206,6 +205,7 @@ class OutboxWorkerTest {
 
   static final class ConcurrencyTrackingHandler implements DomainEventHandler<StubEventOccurred> {
 
+    private final CyclicBarrier pair = new CyclicBarrier(2);
     private final AtomicInteger active = new AtomicInteger();
     private final AtomicInteger maxActive = new AtomicInteger();
 
@@ -213,7 +213,7 @@ class OutboxWorkerTest {
     @SneakyThrows
     public void handle(final StubEventOccurred event) {
       maxActive.accumulateAndGet(active.incrementAndGet(), Math::max);
-      Thread.sleep(TRACKING_PAUSE_MILLIS);
+      pair.await(BARRIER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
       active.decrementAndGet();
     }
   }
