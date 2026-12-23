@@ -11,6 +11,7 @@ import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.datasource.JdbcTransactionObjectSupport;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,16 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
       UPDATE outbox_sequence SET last_position = last_position + 1
       WHERE aggregate_type = ? AND aggregate_id = ?
       """;
+
+  private static final RowMapper<PendingEvent> PENDING_EVENT_MAPPER =
+      (row, rowNumber) ->
+          new PendingEvent(
+              row.getObject("event_id", UUID.class),
+              row.getString("aggregate_type"),
+              row.getString("aggregate_id"),
+              row.getLong("aggregate_position"),
+              row.getString("event_type"),
+              row.getString("payload"));
 
   private final DataSource dataSource;
 
@@ -70,14 +81,7 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
             ORDER BY created_at, event_id
             LIMIT ?
             """,
-            (row, rowNumber) ->
-                new PendingEvent(
-                    row.getObject("event_id", UUID.class),
-                    row.getString("aggregate_type"),
-                    row.getString("aggregate_id"),
-                    row.getLong("aggregate_position"),
-                    row.getString("event_type"),
-                    row.getString("payload")),
+            PENDING_EVENT_MAPPER,
             now.atOffset(ZoneOffset.UTC),
             limit);
   }
@@ -85,7 +89,24 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   @Override
   public Optional<PendingEvent> findHead(
       final String aggregateType, final String aggregateId, final Instant now) {
-    throw new UnsupportedOperationException();
+    return new JdbcTemplate(dataSource)
+            .query(
+                """
+                SELECT event_id, aggregate_type, aggregate_id, aggregate_position, event_type, payload
+                FROM outbox_pending head
+                WHERE aggregate_type = ? AND aggregate_id = ?
+                  AND aggregate_position =
+                    (SELECT MIN(aggregate_position) FROM outbox_pending earlier
+                     WHERE earlier.aggregate_type = head.aggregate_type
+                       AND earlier.aggregate_id = head.aggregate_id)
+                  AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+                """,
+                PENDING_EVENT_MAPPER,
+                aggregateType,
+                aggregateId,
+                now.atOffset(ZoneOffset.UTC))
+            .stream()
+            .findFirst();
   }
 
   @Override
