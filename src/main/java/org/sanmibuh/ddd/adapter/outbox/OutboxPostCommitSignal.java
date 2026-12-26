@@ -2,6 +2,8 @@ package org.sanmibuh.ddd.adapter.outbox;
 
 import java.util.concurrent.Executor;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @RequiredArgsConstructor
 final class OutboxPostCommitSignal {
@@ -10,6 +12,12 @@ final class OutboxPostCommitSignal {
   private final OutboxWorker worker;
 
   void signal() {
-    // No-op
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCommit() {
+            executor.execute(worker::processBatch);
+          }
+        });
   }
 }
