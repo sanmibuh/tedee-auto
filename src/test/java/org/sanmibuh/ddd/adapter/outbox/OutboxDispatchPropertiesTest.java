@@ -34,6 +34,7 @@ class OutboxDispatchPropertiesTest {
       softly.then(sut.batchSize()).isEqualTo(10);
       softly.then(sut.concurrency()).isEqualTo(4);
       softly.then(sut.retryDelay()).isEqualTo(Duration.ofSeconds(30));
+      softly.then(sut.lockLease()).isEqualTo(Duration.ofMinutes(5));
     });
   }
 
@@ -47,7 +48,9 @@ class OutboxDispatchPropertiesTest {
         "concurrency=0",
         "concurrency=-1",
         "retry-delay=0s",
-        "retry-delay=-1s"
+        "retry-delay=-1s",
+        "lock-lease=0s",
+        "lock-lease=-1s"
       })
   void should_failStartup_whenPropertyIsNotPositive(final String property) {
     runner
