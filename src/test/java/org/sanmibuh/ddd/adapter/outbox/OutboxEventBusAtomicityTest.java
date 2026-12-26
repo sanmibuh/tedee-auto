@@ -1,6 +1,7 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
 import static org.assertj.core.api.BDDAssertions.catchThrowable;
+import static org.mockito.Mockito.mock;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
 import java.time.Clock;
@@ -186,7 +187,11 @@ class OutboxEventBusAtomicityTest {
       final var module =
           new SimpleModule().addSerializer(LockCronExpressionAdded.class, new FailingSerializer());
       final var mapper = JsonMapper.builder().addModule(module).build();
-      return new OutboxEventBus(store, new EventPayloadMapper(mapper), new EventEnvelopeFactory());
+      return new OutboxEventBus(
+          store,
+          new EventPayloadMapper(mapper),
+          new EventEnvelopeFactory(),
+          mock(OutboxPostCommitSignal.class));
     }
   }
 

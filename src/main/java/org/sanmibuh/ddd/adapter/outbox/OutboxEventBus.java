@@ -12,6 +12,7 @@ final class OutboxEventBus implements EventBus {
   private final OutboxEventStore store;
   private final EventPayloadMapper payloadMapper;
   private final EventEnvelopeFactory envelopeFactory;
+  private final OutboxPostCommitSignal postCommitSignal;
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
