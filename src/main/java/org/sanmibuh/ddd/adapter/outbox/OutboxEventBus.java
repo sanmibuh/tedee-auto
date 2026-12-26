@@ -22,5 +22,6 @@ final class OutboxEventBus implements EventBus {
             .map(event -> envelopeFactory.create(event, payloadMapper.write(event)))
             .toList();
     store.append(aggregate.getClass().getSimpleName(), aggregate.id().value().toString(), events);
+    postCommitSignal.signal();
   }
 }
