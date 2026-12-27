@@ -1,0 +1,201 @@
+package org.sanmibuh.ddd.adapter.outbox;
+
+import static org.awaitility.Awaitility.await;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.sanmibuh.ddd.adapter.outbox.OutboxTestHarness.TIMEOUT;
+
+import com.mickaelb.api.AssertHibernateSQLCount;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import lombok.SneakyThrows;
+import org.assertj.core.api.BDDSoftAssertions;
+import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
+import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.sanmibuh.ddd.port.DomainEventHandler;
+import org.sanmibuh.framework.persistence.RepositoryTest;
+import org.sanmibuh.tedee.TedeeAutomationApplication;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@ExtendWith(SoftAssertionsExtension.class)
+@RepositoryTest
+@ContextConfiguration(classes = TedeeAutomationApplication.class)
+@TestPropertySource(
+    properties = "spring.datasource.hikari.connection-init-sql=SET LOCK_TIMEOUT 10000")
+@Import(JdbcOutboxEventStore.class)
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class OutboxDispatchFailureIntegrationTest {
+
+  private static final Duration RETRY_DELAY = Duration.ofMillis(200);
+  private static final Duration LONG_LEASE = Duration.ofMinutes(1);
+
+  @InjectSoftAssertions BDDSoftAssertions softly;
+  @Autowired OutboxEventStore store;
+  @Autowired JdbcTemplate jdbcTemplate;
+  @Autowired PlatformTransactionManager transactionManager;
+
+  private OutboxTestHarness harness;
+
+  @BeforeEach
+  void setUp() {
+    harness = new OutboxTestHarness(store, jdbcTemplate, transactionManager);
+  }
+
+  @AfterEach
+  void cleanUp() {
+    harness.cleanUp();
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_retryWholeEventAfterBackoffAndBlockLaterEvents_whenOneHandlerFails() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0, 1);
+    final var worker =
+        harness.newWorker(store, RETRY_DELAY, LONG_LEASE, harness.handler(), new FailsOnce());
+
+    worker.processBatch();
+    final var afterFirstPass = harness.sequencesOf(id);
+    final var pendingAfterFirstPass = harness.pendingCount(List.of(id));
+    harness.drainConcurrently(List.of(id), List.of(worker));
+
+    softly.then(afterFirstPass).containsExactly(0);
+    softly.then(pendingAfterFirstPass).isEqualTo(2);
+    softly.then(harness.sequencesOf(id)).containsExactly(0, 0, 1);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_redeliverEvent_whenArchivingFailsAfterHandlersSucceeded() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var failNext = new AtomicBoolean(true);
+    final var flakyStore = mock(OutboxEventStore.class, delegatesTo(store));
+    doAnswer(
+            invocation -> {
+              if (failNext.getAndSet(false)) {
+                throw new DataAccessResourceFailureException("archive failed");
+              }
+              store.archive(invocation.getArgument(0));
+              return null;
+            })
+        .when(flakyStore)
+        .archive(any());
+    final var worker = harness.newWorker(flakyStore, RETRY_DELAY, LONG_LEASE, harness.handler());
+
+    harness.drainConcurrently(List.of(id), List.of(worker));
+
+    softly.then(harness.sequencesOf(id)).containsExactly(0, 0);
+    softly.then(harness.archivedCount(List.of(id))).isEqualTo(1);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_retryImmediately_whenRecordingTheFailureAlsoFails() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var flakyStore = mock(OutboxEventStore.class, delegatesTo(store));
+    doAnswer(
+            invocation -> {
+              throw new DataAccessResourceFailureException("connection lost");
+            })
+        .when(flakyStore)
+        .recordFailure(any(), any(), any());
+    final var worker =
+        harness.newWorker(flakyStore, RETRY_DELAY, LONG_LEASE, harness.handler(), new FailsOnce());
+
+    worker.processBatch();
+    final var pendingAfterLostFailure = harness.pendingCount(List.of(id));
+    final var healthyWorker = harness.newWorker(harness.handler());
+
+    healthyWorker.processBatch();
+
+    softly.then(pendingAfterLostFailure).isEqualTo(1);
+    softly.then(harness.archivedCount(List.of(id))).isEqualTo(1);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_resumeDelivery_whenOrphanedLockLeaseExpires() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    jdbcTemplate.update(
+        """
+        INSERT INTO outbox_lock (name, lock_until, locked_at, locked_by)
+        VALUES (?, DATEADD('SECOND', 2, CURRENT_TIMESTAMP(3)), CURRENT_TIMESTAMP(3), 'crashed')
+        """,
+        "outbox-StubAggregate-" + id);
+    final var worker = harness.newWorker(harness.handler());
+
+    worker.processBatch();
+    final var deliveredWhileLocked = harness.sequencesOf(id);
+    harness.drainConcurrently(List.of(id), List.of(worker));
+
+    softly.then(deliveredWhileLocked).isEmpty();
+    softly.then(harness.sequencesOf(id)).containsExactly(0);
+  }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_repeatEventButKeepOrder_whenLeaseExpiresWhileHandlerIsRunning() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0, 1);
+    final var entered = new CompletableFuture<Void>();
+    final var release = new CompletableFuture<Void>();
+    final var handler =
+        harness.handler(event -> {
+          if (!entered.isDone()) {
+            entered.complete(null);
+            release.join();
+          }
+        });
+    final var expiringWorker =
+        harness.newWorker(store, RETRY_DELAY, Duration.ofMillis(500), handler);
+    final var takeoverWorker = harness.newWorker(store, RETRY_DELAY, LONG_LEASE, handler);
+
+    final var running = CompletableFuture.runAsync(expiringWorker::processBatch);
+    entered.get();
+    await()
+        .atMost(TIMEOUT)
+        .until(() -> {
+          takeoverWorker.processBatch();
+          return harness.archivedCount(List.of(id)) == 2;
+        });
+    release.complete(null);
+    running.get();
+
+    softly.then(harness.sequencesOf(id)).containsExactly(0, 0, 1);
+    softly.then(harness.pendingCount(List.of(id))).isZero();
+  }
+
+  private static final class FailsOnce
+      implements DomainEventHandler<OutboxTestHarness.StubEventOccurred> {
+
+    private final AtomicInteger calls = new AtomicInteger();
+
+    @Override
+    public void handle(final OutboxTestHarness.StubEventOccurred event) {
+      if (calls.getAndIncrement() == 0) {
+        throw new IllegalStateException("handler failed");
+      }
+    }
+  }
+}
