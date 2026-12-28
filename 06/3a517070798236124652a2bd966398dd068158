@@ -1,0 +1,37 @@
+ARCHITECTURE.md
+  s_f3269b02a5dd35::t_2e393c298c15f4 70,72
+src/main/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStore.java
+  s_f3269b02a5dd35::t_62ca9e493e2f42 41,75,96
+src/main/java/org/sanmibuh/ddd/adapter/outbox/OutboxBackoff.java
+  s_f3269b02a5dd35::t_72d296169be85d 14-16,19-23
+src/main/java/org/sanmibuh/ddd/adapter/outbox/OutboxDispatchConfiguration.java
+  s_f3269b02a5dd35::t_c5e838007cbc5b 58
+src/main/java/org/sanmibuh/ddd/adapter/outbox/OutboxDispatchProperties.java
+  s_f3269b02a5dd35::t_31dcaa70d49376 17
+src/main/java/org/sanmibuh/ddd/adapter/outbox/OutboxDispatcher.java
+  s_f3269b02a5dd35::t_16f258eff6799f 20,46-47
+src/main/java/org/sanmibuh/ddd/adapter/outbox/PendingEvent.java
+  s_f3269b02a5dd35::t_87cb0673ca2405 10
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxDispatchFailureIntegrationTest.java
+  s_f3269b02a5dd35::t_6a9daec9a434fa 14,193-221
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxDispatchPropertiesTest.java
+  s_f3269b02a5dd35::t_6d679995932c22 37,53-54
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxTestHarness.java
+  s_f3269b02a5dd35::t_fb59146946e917 102-116,143-150,173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "063a517070798236124652a2bd966398dd068158",
+  "prompts": {},
+  "sessions": {
+    "s_f3269b02a5dd35": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d66a84419ffepQ8CYzcj5UjAQu",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
