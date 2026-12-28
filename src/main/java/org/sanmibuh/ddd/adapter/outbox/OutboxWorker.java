@@ -4,9 +4,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.concurrent.Executors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
 
+@Slf4j
 @RequiredArgsConstructor
 final class OutboxWorker {
 
@@ -23,7 +25,19 @@ final class OutboxWorker {
         Executors.newFixedThreadPool(concurrency, Thread.ofVirtual().factory())) {
       store
           .findDispatchable(clock.instant(), batchSize)
-          .forEach(candidate -> executor.execute(() -> dispatchLocked(candidate)));
+          .forEach(candidate -> executor.execute(() -> dispatchSafely(candidate)));
+    }
+  }
+
+  private void dispatchSafely(final PendingEvent candidate) {
+    try {
+      dispatchLocked(candidate);
+    } catch (final RuntimeException failure) {
+      log.error(
+          "Outbox dispatch of aggregate {} {} failed unexpectedly",
+          candidate.aggregateType(),
+          candidate.aggregateId(),
+          failure);
     }
   }
 
