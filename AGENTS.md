@@ -86,6 +86,7 @@ These standards apply to all code in this project and are the basis for any code
 - Track implementation plans and progress directly in a comment on the corresponding GitHub issue (marked with `<!-- implementation-plan -->`), never in local temporary files such as `WIP.md`.
 - At the start of a session, resolve the active issue number (from the user prompt or the `<type>/GH-<issue>-<name>` branch name), read the issue and its `<!-- implementation-plan -->` comment if one exists, and continue from the next unchecked step.
 - When asked to implement an issue, post a comment on the GitHub issue starting with `<!-- implementation-plan -->` containing the planned steps as Markdown checkboxes (`- [ ]`) and any design decisions before writing any code.
+- Check off a plan step only when every acceptance criterion it claims is covered by a passing test; list criteria that remain untested explicitly instead of ticking the step.
 - As work progresses, edit that same issue comment in place to check off completed steps (`- [x]`) and record new design decisions so the issue retains the full implementation history.
 
 ### Commits
