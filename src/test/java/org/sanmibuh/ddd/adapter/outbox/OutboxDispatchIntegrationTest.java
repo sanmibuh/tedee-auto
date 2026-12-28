@@ -1,6 +1,7 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.sanmibuh.ddd.adapter.outbox.OutboxTestHarness.TIMEOUT;
 
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 import lombok.SneakyThrows;
@@ -254,5 +256,44 @@ class OutboxDispatchIntegrationTest {
       release.complete(null);
     }
     harness.drainConcurrently(List.of(hungId), List.of(worker));
+  }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_notResubmitAggregates_whenTheyAreAlreadyQueued() {
+    final var ids =
+        IntStream.rangeClosed(0, OutboxTestHarness.CONCURRENCY)
+            .mapToObj(index -> harness.newAggregateId())
+            .toList();
+    ids.forEach(id -> harness.publish(id, 0));
+    final var running = new AtomicInteger();
+    final var release = new CompletableFuture<Void>();
+    final var worker =
+        harness.newWorker(
+            harness.handler(event -> {
+              running.incrementAndGet();
+              release.join();
+            }));
+    try {
+      worker.trigger();
+      await().atMost(TIMEOUT).until(() -> running.get() == OutboxTestHarness.CONCURRENCY);
+
+      CompletableFuture.runAsync(worker::processBatch).get(TIMEOUT.toSeconds(), SECONDS);
+    } finally {
+      release.complete(null);
+    }
+    harness.drainConcurrently(ids, List.of(worker));
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_rejectNewDispatches_whenWorkerIsClosed() {
+    harness.publish(harness.newAggregateId(), 0);
+    final var worker = harness.newWorker(harness.handler());
+
+    worker.close();
+
+    thenThrownBy(worker::processBatch).isInstanceOf(RejectedExecutionException.class);
   }
 }
