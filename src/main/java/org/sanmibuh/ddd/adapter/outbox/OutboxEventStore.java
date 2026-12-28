@@ -13,6 +13,8 @@ interface OutboxEventStore {
 
   Optional<PendingEvent> findHead(String aggregateType, String aggregateId, Instant now);
 
+  boolean lockHead(UUID eventId, Instant now);
+
   void recordAttempt(UUID eventId, Instant attemptedAt);
 
   void recordFailure(UUID eventId, Instant nextAttemptAt, Throwable failure);
