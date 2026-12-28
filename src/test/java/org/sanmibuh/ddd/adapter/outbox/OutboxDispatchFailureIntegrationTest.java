@@ -191,6 +191,21 @@ class OutboxDispatchFailureIntegrationTest {
 
   @Test
   @AssertHibernateSQLCount
+  void should_attemptFailingEventOnlyOncePerPass_whenBackoffAlreadyElapsed() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var worker =
+        harness.newWorker(
+            store, Duration.ofNanos(1), LONG_LEASE, harness.handler(), new AlwaysFails());
+
+    worker.processBatch();
+
+    softly.then(harness.sequencesOf(id)).containsExactly(0);
+    softly.then(harness.attemptCountOf(id)).isEqualTo(1);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
   void should_keepEventPendingAndAlert_whenNoHandlerIsRegistered() {
     final var id = harness.newAggregateId();
     harness.publish(id, 0, 1);
@@ -276,6 +291,15 @@ class OutboxDispatchFailureIntegrationTest {
     }
     softly.then(harness.archivedCount(List.of(healthyId))).isEqualTo(1);
     softly.then(harness.pendingCount(List.of(brokenId))).isEqualTo(1);
+  }
+
+  private static final class AlwaysFails
+      implements DomainEventHandler<OutboxTestHarness.StubEventOccurred> {
+
+    @Override
+    public void handle(final OutboxTestHarness.StubEventOccurred event) {
+      throw new IllegalStateException("handler failed");
+    }
   }
 
   private static final class FailsOnce

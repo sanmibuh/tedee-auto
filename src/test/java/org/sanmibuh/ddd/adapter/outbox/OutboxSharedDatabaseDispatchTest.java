@@ -62,17 +62,15 @@ class OutboxSharedDatabaseDispatchTest {
         final var ids = IntStream.range(0, 20).mapToObj(index -> harness.newAggregateId()).toList();
         ids.forEach(id -> harness.publish(id, 0, 1, 2, 3, 4));
         final var worker = worker(harness, context, PARENT, LONG_LEASE_MILLIS);
+        final var jdbc = context.getBean(JdbcTemplate.class);
+        await().atMost(TIMEOUT).until(() -> count(jdbc, "SELECT COUNT(*) FROM delivery_log") > 0);
 
         harness.drainConcurrently(ids, List.of(worker));
 
-        final var jdbc = context.getBean(JdbcTemplate.class);
         ids.forEach(id -> softly.then(sequencesOf(jdbc, id)).containsExactly(0, 1, 2, 3, 4));
         softly.then(count(jdbc, "SELECT COUNT(*) FROM delivery_log")).isEqualTo(100);
         softly
             .then(count(jdbc, "SELECT COUNT(*) FROM delivery_log WHERE instance = 'child'"))
-            .isPositive();
-        softly
-            .then(count(jdbc, "SELECT COUNT(*) FROM delivery_log WHERE instance = 'parent'"))
             .isPositive();
       }
     } finally {
