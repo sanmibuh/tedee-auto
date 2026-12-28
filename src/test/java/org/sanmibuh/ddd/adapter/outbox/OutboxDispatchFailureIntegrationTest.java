@@ -1,5 +1,6 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.awaitility.Awaitility.await;
@@ -11,6 +12,7 @@ import static org.sanmibuh.ddd.adapter.outbox.OutboxTestHarness.TIMEOUT;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -159,7 +161,7 @@ class OutboxDispatchFailureIntegrationTest {
   @Test
   @SneakyThrows
   @AssertHibernateSQLCount
-  void should_repeatEventButKeepOrder_whenLeaseExpiresWhileHandlerIsRunning() {
+  void should_notRepeatEvent_whenLeaseExpiresWhileHandlerIsRunning() {
     final var id = harness.newAggregateId();
     harness.publish(id, 0, 1);
     final var entered = new CompletableFuture<Void>();
@@ -174,20 +176,51 @@ class OutboxDispatchFailureIntegrationTest {
     final var expiringWorker =
         harness.newWorker(store, RETRY_DELAY, Duration.ofMillis(500), handler);
     final var takeoverWorker = harness.newWorker(store, RETRY_DELAY, LONG_LEASE, handler);
-
     final var running = CompletableFuture.runAsync(expiringWorker::processBatch);
-    entered.get();
-    await()
-        .atMost(TIMEOUT)
-        .until(() -> {
-          takeoverWorker.processBatch();
-          return harness.archivedCount(List.of(id)) == 2;
-        });
-    release.complete(null);
-    running.get();
+    try {
+      entered.get(TIMEOUT.toSeconds(), SECONDS);
+      await().atMost(TIMEOUT).until(() -> leaseExpired(id));
 
-    softly.then(harness.sequencesOf(id)).containsExactly(0, 0, 1);
-    softly.then(harness.pendingCount(List.of(id))).isZero();
+      takeoverWorker.processBatch();
+      final var deliveredWhileRunning = harness.sequencesOf(id);
+      final var pendingWhileRunning = harness.pendingCount(List.of(id));
+      release.complete(null);
+      running.get(TIMEOUT.toSeconds(), SECONDS);
+
+      softly.then(deliveredWhileRunning).containsExactly(0);
+      softly.then(pendingWhileRunning).isEqualTo(2);
+      softly.then(harness.sequencesOf(id)).containsExactly(0, 1);
+      softly.then(harness.pendingCount(List.of(id))).isZero();
+    } finally {
+      release.complete(null);
+    }
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_notInvokeHandlers_whenDispatchingAnAlreadyDeliveredEvent() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0, 1);
+    final var stale = store.findHead("StubAggregate", id, Instant.now()).orElseThrow();
+    harness.drainConcurrently(List.of(id), List.of(harness.newWorker(harness.handler())));
+    final var staleDispatcher =
+        harness.newDispatcher(
+            store, new OutboxBackoff(RETRY_DELAY, RETRY_DELAY), harness.handler());
+
+    staleDispatcher.dispatch(stale);
+
+    softly.then(harness.sequencesOf(id)).containsExactly(0, 1);
+    softly.then(harness.archivedCount(List.of(id))).isEqualTo(2);
+  }
+
+  private boolean leaseExpired(final String aggregateId) {
+    return jdbcTemplate
+            .queryForList(
+                "SELECT COUNT(*) FROM outbox_lock WHERE name = ? AND lock_until < CURRENT_TIMESTAMP(3)",
+                Integer.class,
+                "outbox-StubAggregate-" + aggregateId)
+            .getFirst()
+        == 1;
   }
 
   @Test

@@ -148,10 +148,6 @@ final class OutboxTestHarness {
       final OutboxBackoff backoff,
       final Duration lockLease,
       final DomainEventHandler<?>... handlers) {
-    final var beanFactory = new StaticListableBeanFactory();
-    for (var index = 0; index < handlers.length; index++) {
-      beanFactory.addBean("handler" + index, handlers[index]);
-    }
     final var clock = Clock.systemUTC();
     return new OutboxWorker(
         workerStore,
@@ -161,20 +157,31 @@ final class OutboxTestHarness {
                 .withTableName("outbox_lock")
                 .usingDbTime()
                 .build()),
-        new OutboxDispatcher(
-            workerStore,
-            new EventTypeResolver(
-                List.<Class<? extends DomainEvent<?>>>of(
-                    StubEventOccurred.class, OptedOutOccurred.class)),
-            payloadMapper,
-            new EventSubscriberResolver(beanFactory),
-            new TransactionTemplate(transactionManager),
-            clock,
-            backoff),
+        newDispatcher(workerStore, backoff, handlers),
         clock,
         BATCH_SIZE,
         CONCURRENCY,
         lockLease);
+  }
+
+  OutboxDispatcher newDispatcher(
+      final OutboxEventStore dispatcherStore,
+      final OutboxBackoff backoff,
+      final DomainEventHandler<?>... handlers) {
+    final var beanFactory = new StaticListableBeanFactory();
+    for (var index = 0; index < handlers.length; index++) {
+      beanFactory.addBean("handler" + index, handlers[index]);
+    }
+    return new OutboxDispatcher(
+        dispatcherStore,
+        new EventTypeResolver(
+            List.<Class<? extends DomainEvent<?>>>of(
+                StubEventOccurred.class, OptedOutOccurred.class)),
+        payloadMapper,
+        new EventSubscriberResolver(beanFactory),
+        new TransactionTemplate(transactionManager),
+        Clock.systemUTC(),
+        backoff);
   }
 
   void drainConcurrently(final List<String> ids, final List<OutboxWorker> workers) {
