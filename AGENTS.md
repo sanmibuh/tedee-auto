@@ -27,6 +27,7 @@ These standards apply to all code in this project and are the basis for any code
 - When a test has more than one assertion, use `BDDSoftAssertions` via `@ExtendWith(SoftAssertionsExtension.class)` and `@InjectSoftAssertions`, replacing `then(...)` with `softly.then(...)`.
 - When tests assert a cohesive group of attributes repeatedly (such as custom metrics or complex domain/adapter outcomes), prefer a custom fluent AssertJ assertion (`extends AbstractAssert`, e.g. `thenIntegrationMetrics(...)`) over private helper methods with multiple positional parameters. Keep custom `AbstractAssert` classes direct and `final` without passing `BDDSoftAssertions` into them.
 - Never use `Thread.sleep` in tests (static analysis flags it). Coordinate threads with latches, barriers or futures, and wait for conditions with Awaitility.
+- Concurrency tests must bound every wait on a future, latch or condition with a timeout, release blocked collaborators in a `finally`, and join background work on the test thread so failures in other threads fail the test instead of being swallowed.
 - When a test method would declare checked exceptions, use Lombok's `@SneakyThrows` instead of adding `throws` to the signature.
 - The subject under test in every test class must be named `sut`.
 - Name the captured result of the operation under test `actual` (and the expected value `expected`), consistently across tests.
