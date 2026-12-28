@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 import lombok.SneakyThrows;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -123,6 +124,37 @@ class JdbcOutboxEventStoreHeadLockTest {
 
       then(holderLocked).isTrue();
       then(actual).isFalse();
+    } finally {
+      release.complete(null);
+      holder.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+    }
+  }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_returnIndependentAggregate_whenEarlierHeadsAreLocked() {
+    final var lockedIds =
+        IntStream.range(0, 3).mapToObj(index -> harness.newAggregateId()).toList();
+    lockedIds.forEach(id -> harness.publish(id, 0));
+    final var healthyId = harness.newAggregateId();
+    harness.publish(healthyId, 0);
+    final var locked = new CompletableFuture<Void>();
+    final var release = new CompletableFuture<Void>();
+    final var holder =
+        CompletableFuture.runAsync(() ->
+            new TransactionTemplate(transactionManager)
+                .executeWithoutResult(status -> {
+                  lockedIds.forEach(id -> sut.lockHead(headOf(id).id(), NOW));
+                  locked.complete(null);
+                  release.join();
+                }));
+    try {
+      locked.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+
+      final var actual = sut.findDispatchable(NOW, lockedIds.size());
+
+      then(actual).extracting(PendingEvent::aggregateId).contains(healthyId);
     } finally {
       release.complete(null);
       holder.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
