@@ -59,6 +59,7 @@ final class OutboxDispatcher {
       throw new MissingEventHandlerException(pending.eventType());
     }
     handlers.forEach(handler -> handler.handle(event));
+    store.recordAttempt(pending.id(), clock.instant());
     store.archive(pending.id());
   }
 }
