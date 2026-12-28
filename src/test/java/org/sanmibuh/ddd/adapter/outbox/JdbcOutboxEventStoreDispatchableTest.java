@@ -6,6 +6,7 @@ import com.mickaelb.api.AssertHibernateSQLCount;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.sanmibuh.framework.persistence.RepositoryTest;
 import org.sanmibuh.tedee.TedeeAutomationApplication;
@@ -23,120 +24,133 @@ class JdbcOutboxEventStoreDispatchableTest {
 
   @Autowired OutboxEventStore sut;
 
-  @Test
-  @AssertHibernateSQLCount
-  void should_returnOnlyFirstEvent_whenAggregateHasSeveralPendingEvents() {
-    final var aggregateId = UUID.randomUUID().toString();
-    final var first = envelope("first");
-    final var second = envelope("second");
-    sut.append("StubAggregate", aggregateId, List.of(first, second));
+  @Nested
+  class FindDispatchable {
 
-    final var actual =
-        sut.findDispatchable(NOW, LIMIT).stream()
-            .filter(event -> event.aggregateId().equals(aggregateId))
-            .map(PendingEvent::id)
-            .toList();
+    @Test
+    @AssertHibernateSQLCount
+    void should_returnOnlyFirstEvent_whenAggregateHasSeveralPendingEvents() {
+      final var aggregateId = UUID.randomUUID().toString();
+      final var first = envelope("first");
+      final var second = envelope("second");
+      sut.append("StubAggregate", aggregateId, List.of(first, second));
 
-    then(actual).containsExactly(first.id());
-  }
+      final var actual =
+          sut.findDispatchable(NOW, LIMIT).stream()
+              .filter(event -> event.aggregateId().equals(aggregateId))
+              .map(PendingEvent::id)
+              .toList();
 
-  @Test
-  @AssertHibernateSQLCount
-  void should_returnNoEventOfAggregate_whenHeadEventIsInBackoff() {
-    final var aggregateId = UUID.randomUUID().toString();
-    final var first = envelope("first");
-    sut.append("StubAggregate", aggregateId, List.of(first, envelope("second")));
-    sut.recordFailure(first.id(), NOW.plusSeconds(60), new IllegalStateException("failed"));
-
-    final var actual = dispatchableIds(aggregateId);
-
-    then(actual).isEmpty();
-  }
-
-  @Test
-  @AssertHibernateSQLCount
-  void should_returnHeadEvent_whenBackoffHasElapsed() {
-    final var aggregateId = UUID.randomUUID().toString();
-    final var first = envelope("first");
-    sut.append("StubAggregate", aggregateId, List.of(first, envelope("second")));
-    sut.recordFailure(first.id(), NOW, new IllegalStateException("failed"));
-
-    final var actual = dispatchableIds(aggregateId);
-
-    then(actual).containsExactly(first.id());
-  }
-
-  @Test
-  @AssertHibernateSQLCount
-  void should_returnEventsOfOtherAggregates_whenOneAggregateIsInBackoff() {
-    final var blockedAggregateId = UUID.randomUUID().toString();
-    final var freeAggregateId = UUID.randomUUID().toString();
-    final var blocked = envelope("blocked");
-    final var free = envelope("free");
-    sut.append("StubAggregate", blockedAggregateId, List.of(blocked));
-    sut.append("StubAggregate", freeAggregateId, List.of(free));
-    sut.recordFailure(blocked.id(), NOW.plusSeconds(60), new IllegalStateException("failed"));
-
-    final var actual = dispatchableIds(blockedAggregateId, freeAggregateId);
-
-    then(actual).containsExactly(free.id());
-  }
-
-  @Test
-  @AssertHibernateSQLCount
-  void should_limitReturnedEvents_whenMoreAggregatesAreDispatchableThanLimit() {
-    for (var index = 0; index < 3; index++) {
-      sut.append("StubAggregate", UUID.randomUUID().toString(), List.of(envelope("event")));
+      then(actual).containsExactly(first.id());
     }
 
-    final var actual = sut.findDispatchable(NOW, 2);
+    @Test
+    @AssertHibernateSQLCount
+    void should_returnNoEventOfAggregate_whenHeadEventIsInBackoff() {
+      final var aggregateId = UUID.randomUUID().toString();
+      final var first = envelope("first");
+      sut.append("StubAggregate", aggregateId, List.of(first, envelope("second")));
+      sut.recordFailure(first.id(), NOW.plusSeconds(60), new IllegalStateException("failed"));
 
-    then(actual).hasSize(2);
+      final var actual = dispatchableIds(aggregateId);
+
+      then(actual).isEmpty();
+    }
+
+    @Test
+    @AssertHibernateSQLCount
+    void should_returnHeadEvent_whenBackoffHasElapsed() {
+      final var aggregateId = UUID.randomUUID().toString();
+      final var first = envelope("first");
+      sut.append("StubAggregate", aggregateId, List.of(first, envelope("second")));
+      sut.recordFailure(first.id(), NOW, new IllegalStateException("failed"));
+
+      final var actual = dispatchableIds(aggregateId);
+
+      then(actual).containsExactly(first.id());
+    }
+
+    @Test
+    @AssertHibernateSQLCount
+    void should_returnEventsOfOtherAggregates_whenOneAggregateIsInBackoff() {
+      final var blockedAggregateId = UUID.randomUUID().toString();
+      final var freeAggregateId = UUID.randomUUID().toString();
+      final var blocked = envelope("blocked");
+      final var free = envelope("free");
+      sut.append("StubAggregate", blockedAggregateId, List.of(blocked));
+      sut.append("StubAggregate", freeAggregateId, List.of(free));
+      sut.recordFailure(blocked.id(), NOW.plusSeconds(60), new IllegalStateException("failed"));
+
+      final var actual = dispatchableIds(blockedAggregateId, freeAggregateId);
+
+      then(actual).containsExactly(free.id());
+    }
+
+    @Test
+    @AssertHibernateSQLCount
+    void should_limitReturnedEvents_whenMoreAggregatesAreDispatchableThanLimit() {
+      for (var index = 0; index < 3; index++) {
+        sut.append("StubAggregate", UUID.randomUUID().toString(), List.of(envelope("event")));
+      }
+
+      final var actual = sut.findDispatchable(NOW, 2);
+
+      then(actual).hasSize(2);
+    }
+
+    private List<UUID> dispatchableIds(final String... aggregateIds) {
+      final var wanted = List.of(aggregateIds);
+      return sut.findDispatchable(NOW, LIMIT).stream()
+          .filter(event -> wanted.contains(event.aggregateId()))
+          .map(PendingEvent::id)
+          .toList();
+    }
   }
 
-  @Test
-  @AssertHibernateSQLCount
-  void should_returnFirstEvent_whenFindingHeadOfAggregate() {
-    final var aggregateId = UUID.randomUUID().toString();
-    final var first = envelope("first");
-    sut.append("StubAggregate", aggregateId, List.of(first, envelope("second")));
+  @Nested
+  class FindHead {
 
-    final var actual = sut.findHead("StubAggregate", aggregateId, NOW);
+    @Test
+    @AssertHibernateSQLCount
+    void should_returnFirstEvent_whenFindingHeadOfAggregate() {
+      final var aggregateId = UUID.randomUUID().toString();
+      final var first = envelope("first");
+      sut.append("StubAggregate", aggregateId, List.of(first, envelope("second")));
 
-    then(actual).map(PendingEvent::id).contains(first.id());
-  }
+      final var actual = sut.findHead("StubAggregate", aggregateId, NOW);
 
-  @Test
-  @AssertHibernateSQLCount
-  void should_returnNothing_whenHeadOfAggregateIsInBackoff() {
-    final var aggregateId = UUID.randomUUID().toString();
-    final var first = envelope("first");
-    sut.append("StubAggregate", aggregateId, List.of(first));
-    sut.recordFailure(first.id(), NOW.plusSeconds(60), new IllegalStateException("failed"));
+      then(actual).map(PendingEvent::id).contains(first.id());
+    }
 
-    final var actual = sut.findHead("StubAggregate", aggregateId, NOW);
+    @Test
+    @AssertHibernateSQLCount
+    void should_returnNothing_whenHeadOfAggregateIsInBackoff() {
+      final var aggregateId = UUID.randomUUID().toString();
+      final var first = envelope("first");
+      sut.append("StubAggregate", aggregateId, List.of(first));
+      sut.recordFailure(first.id(), NOW.plusSeconds(60), new IllegalStateException("failed"));
 
-    then(actual).isEmpty();
-  }
+      final var actual = sut.findHead("StubAggregate", aggregateId, NOW);
 
-  @Test
-  @AssertHibernateSQLCount
-  void should_returnNothing_whenAggregateHasNoPendingEvents() {
-    final var actual = sut.findHead("StubAggregate", UUID.randomUUID().toString(), NOW);
+      then(actual).isEmpty();
+    }
 
-    then(actual).isEmpty();
-  }
+    @Test
+    @AssertHibernateSQLCount
+    void should_returnNothing_whenAggregateHasNoPendingEvents() {
+      final var actual = sut.findHead("StubAggregate", UUID.randomUUID().toString(), NOW);
 
-  private List<UUID> dispatchableIds(final String... aggregateIds) {
-    final var wanted = List.of(aggregateIds);
-    return sut.findDispatchable(NOW, LIMIT).stream()
-        .filter(event -> wanted.contains(event.aggregateId()))
-        .map(PendingEvent::id)
-        .toList();
+      then(actual).isEmpty();
+    }
   }
 
   private static EventEnvelope envelope(final String name) {
     return new EventEnvelope(
-        UUID.randomUUID(), "StubEvent.Occurred", "{\"name\": \"" + name + "\"}");
+        UUID.randomUUID(),
+        "StubEvent.Occurred",
+        """
+        {"name": "%s"}
+        """
+            .formatted(name));
   }
 }
