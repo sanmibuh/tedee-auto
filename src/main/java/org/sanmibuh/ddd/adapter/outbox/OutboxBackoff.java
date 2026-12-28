@@ -10,6 +10,10 @@ final class OutboxBackoff {
   private final Duration maxDelay;
 
   Duration delayAfter(final int previousAttempts) {
-    return Duration.ZERO;
+    var delay = initialDelay;
+    for (var attempt = 0; attempt < previousAttempts && delay.compareTo(maxDelay) < 0; attempt++) {
+      delay = delay.multipliedBy(2);
+    }
+    return delay.compareTo(maxDelay) > 0 ? maxDelay : delay;
   }
 }
