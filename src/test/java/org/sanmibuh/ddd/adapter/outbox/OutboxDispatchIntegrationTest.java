@@ -5,10 +5,12 @@ import static org.awaitility.Awaitility.await;
 import static org.sanmibuh.ddd.adapter.outbox.OutboxTestHarness.TIMEOUT;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 import lombok.SneakyThrows;
 import org.assertj.core.api.BDDSoftAssertions;
@@ -186,5 +188,71 @@ class OutboxDispatchIntegrationTest {
 
     softly.then(deliveredWhileRunning).containsExactly(0);
     softly.then(harness.sequencesOf(slowId)).containsExactly(0, 1);
+  }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_notExceedConcurrency_whenTriggeredRepeatedlyWhileHandlersRun() {
+    final var ids = IntStream.range(0, 10).mapToObj(index -> harness.newAggregateId()).toList();
+    ids.forEach(id -> harness.publish(id, 0));
+    final var running = new AtomicInteger();
+    final var maxRunning = new AtomicInteger();
+    final var release = new CompletableFuture<Void>();
+    final var worker =
+        harness.newWorker(
+            harness.handler(event -> {
+              maxRunning.accumulateAndGet(running.incrementAndGet(), Math::max);
+              release.join();
+              running.decrementAndGet();
+            }));
+    try {
+      worker.trigger();
+      await().atMost(TIMEOUT).until(() -> running.get() > 0);
+      worker.trigger();
+      worker.trigger();
+
+      await()
+          .during(Duration.ofMillis(300))
+          .atMost(TIMEOUT)
+          .until(() -> running.get() == OutboxTestHarness.CONCURRENCY);
+    } finally {
+      release.complete(null);
+    }
+    harness.drainConcurrently(ids, List.of(worker));
+
+    softly.then(maxRunning).hasValue(OutboxTestHarness.CONCURRENCY);
+  }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_keepDispatchingOtherAggregates_whenTriggeredWhileAHandlerHangs() {
+    final var hungId = harness.newAggregateId();
+    final var otherId = harness.newAggregateId();
+    harness.publish(hungId, 0);
+    final var entered = new CompletableFuture<Void>();
+    final var release = new CompletableFuture<Void>();
+    final var worker =
+        harness.newWorker(
+            harness.handler(event -> {
+              if (event.aggregateId().toString().equals(hungId)) {
+                entered.complete(null);
+                release.join();
+              }
+            }));
+    try {
+      worker.trigger();
+      entered.get(TIMEOUT.toSeconds(), SECONDS);
+      harness.publish(otherId, 0);
+
+      worker.trigger();
+
+      await().atMost(TIMEOUT).until(() -> harness.archivedCount(List.of(otherId)) == 1);
+      softly.then(harness.archivedCount(List.of(hungId))).isZero();
+    } finally {
+      release.complete(null);
+    }
+    harness.drainConcurrently(List.of(hungId), List.of(worker));
   }
 }

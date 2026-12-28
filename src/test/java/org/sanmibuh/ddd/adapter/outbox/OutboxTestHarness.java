@@ -32,7 +32,7 @@ final class OutboxTestHarness {
 
   private static final String AGGREGATE_TYPE = "StubAggregate";
   private static final int BATCH_SIZE = 10;
-  private static final int CONCURRENCY = 4;
+  static final int CONCURRENCY = 4;
 
   private final OutboxEventStore store;
   private final JdbcTemplate jdbcTemplate;
