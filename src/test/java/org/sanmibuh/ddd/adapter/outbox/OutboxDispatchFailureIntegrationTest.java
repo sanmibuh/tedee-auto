@@ -50,7 +50,6 @@ import org.springframework.transaction.annotation.Transactional;
 class OutboxDispatchFailureIntegrationTest {
 
   private static final Duration RETRY_DELAY = Duration.ofMillis(200);
-  private static final Duration LONG_LEASE = Duration.ofMinutes(1);
 
   @InjectSoftAssertions BDDSoftAssertions softly;
   @Autowired OutboxEventStore store;
@@ -74,8 +73,7 @@ class OutboxDispatchFailureIntegrationTest {
   void should_retryWholeEventAfterBackoffAndBlockLaterEvents_whenOneHandlerFails() {
     final var id = harness.newAggregateId();
     harness.publish(id, 0, 1);
-    final var worker =
-        harness.newWorker(store, RETRY_DELAY, LONG_LEASE, harness.handler(), new FailsOnce());
+    final var worker = harness.newWorker(store, RETRY_DELAY, harness.handler(), new FailsOnce());
 
     worker.processBatch();
     final var afterFirstPass = harness.sequencesOf(id);
@@ -104,7 +102,7 @@ class OutboxDispatchFailureIntegrationTest {
             })
         .when(flakyStore)
         .archive(any());
-    final var worker = harness.newWorker(flakyStore, RETRY_DELAY, LONG_LEASE, harness.handler());
+    final var worker = harness.newWorker(flakyStore, RETRY_DELAY, harness.handler());
 
     harness.drainConcurrently(List.of(id), List.of(worker));
 
@@ -125,7 +123,7 @@ class OutboxDispatchFailureIntegrationTest {
         .when(flakyStore)
         .recordFailure(any(), any(), any());
     final var worker =
-        harness.newWorker(flakyStore, RETRY_DELAY, LONG_LEASE, harness.handler(), new FailsOnce());
+        harness.newWorker(flakyStore, RETRY_DELAY, harness.handler(), new FailsOnce());
 
     worker.processBatch();
     final var pendingAfterLostFailure = harness.pendingCount(List.of(id));
@@ -138,30 +136,9 @@ class OutboxDispatchFailureIntegrationTest {
   }
 
   @Test
-  @AssertHibernateSQLCount
-  void should_resumeDelivery_whenOrphanedLockLeaseExpires() {
-    final var id = harness.newAggregateId();
-    harness.publish(id, 0);
-    jdbcTemplate.update(
-        """
-        INSERT INTO outbox_lock (name, lock_until, locked_at, locked_by)
-        VALUES (?, DATEADD('SECOND', 2, CURRENT_TIMESTAMP(3)), CURRENT_TIMESTAMP(3), 'crashed')
-        """,
-        "outbox-StubAggregate-" + id);
-    final var worker = harness.newWorker(harness.handler());
-
-    worker.processBatch();
-    final var deliveredWhileLocked = harness.sequencesOf(id);
-    harness.drainConcurrently(List.of(id), List.of(worker));
-
-    softly.then(deliveredWhileLocked).isEmpty();
-    softly.then(harness.sequencesOf(id)).containsExactly(0);
-  }
-
-  @Test
   @SneakyThrows
   @AssertHibernateSQLCount
-  void should_notRepeatEvent_whenLeaseExpiresWhileHandlerIsRunning() {
+  void should_notRepeatEvent_whenAnotherWorkerRunsWhileHandlerIsRunning() {
     final var id = harness.newAggregateId();
     harness.publish(id, 0, 1);
     final var entered = new CompletableFuture<Void>();
@@ -173,14 +150,11 @@ class OutboxDispatchFailureIntegrationTest {
             release.join();
           }
         });
-    final var expiringWorker =
-        harness.newWorker(store, RETRY_DELAY, Duration.ofMillis(500), handler);
-    final var takeoverWorker = harness.newWorker(store, RETRY_DELAY, LONG_LEASE, handler);
-    final var running = CompletableFuture.runAsync(expiringWorker::processBatch);
+    final var firstWorker = harness.newWorker(store, RETRY_DELAY, handler);
+    final var takeoverWorker = harness.newWorker(store, RETRY_DELAY, handler);
+    final var running = CompletableFuture.runAsync(firstWorker::processBatch);
     try {
       entered.get(TIMEOUT.toSeconds(), SECONDS);
-      await().atMost(TIMEOUT).until(() -> leaseExpired(id));
-
       takeoverWorker.processBatch();
       final var deliveredWhileRunning = harness.sequencesOf(id);
       final var pendingWhileRunning = harness.pendingCount(List.of(id));
@@ -213,16 +187,6 @@ class OutboxDispatchFailureIntegrationTest {
     softly.then(harness.archivedCount(List.of(id))).isEqualTo(2);
   }
 
-  private boolean leaseExpired(final String aggregateId) {
-    return jdbcTemplate
-            .queryForList(
-                "SELECT COUNT(*) FROM outbox_lock WHERE name = ? AND lock_until < CURRENT_TIMESTAMP(3)",
-                Integer.class,
-                "outbox-StubAggregate-" + aggregateId)
-            .getFirst()
-        == 1;
-  }
-
   @Test
   @AssertHibernateSQLCount
   void should_growRetryDelayUpToMaximum_whenEventKeepsFailing() {
@@ -232,7 +196,6 @@ class OutboxDispatchFailureIntegrationTest {
         harness.newWorker(
             store,
             new OutboxBackoff(Duration.ofMillis(100), Duration.ofMillis(250)),
-            LONG_LEASE,
             new AlwaysFails());
     final var delays = new ArrayList<Duration>();
 
@@ -258,8 +221,7 @@ class OutboxDispatchFailureIntegrationTest {
     final var id = harness.newAggregateId();
     harness.publish(id, 0);
     final var worker =
-        harness.newWorker(
-            store, Duration.ofNanos(1), LONG_LEASE, harness.handler(), new AlwaysFails());
+        harness.newWorker(store, Duration.ofNanos(1), harness.handler(), new AlwaysFails());
 
     worker.processBatch();
 
@@ -272,7 +234,7 @@ class OutboxDispatchFailureIntegrationTest {
   void should_keepEventPendingAndAlert_whenNoHandlerIsRegistered() {
     final var id = harness.newAggregateId();
     harness.publish(id, 0, 1);
-    final var worker = harness.newWorker(store, RETRY_DELAY, LONG_LEASE);
+    final var worker = harness.newWorker(store, RETRY_DELAY);
 
     try (final var logCaptor = LogCaptor.forClass(OutboxDispatcher.class)) {
       worker.processBatch();
@@ -289,7 +251,7 @@ class OutboxDispatchFailureIntegrationTest {
   void should_keepEventPendingAndAlert_whenEventTypeIsUnknown() {
     final var id = harness.newAggregateId();
     harness.publishUnknownType(id);
-    final var worker = harness.newWorker(store, RETRY_DELAY, LONG_LEASE, harness.handler());
+    final var worker = harness.newWorker(store, RETRY_DELAY, harness.handler());
 
     try (final var logCaptor = LogCaptor.forClass(OutboxDispatcher.class)) {
       worker.processBatch();
@@ -305,8 +267,7 @@ class OutboxDispatchFailureIntegrationTest {
   void should_logWarningWithStackTraceAndRecordFailure_whenHandlerFails() {
     final var id = harness.newAggregateId();
     harness.publish(id, 0);
-    final var worker =
-        harness.newWorker(store, RETRY_DELAY, LONG_LEASE, harness.handler(), new FailsOnce());
+    final var worker = harness.newWorker(store, RETRY_DELAY, harness.handler(), new FailsOnce());
 
     try (final var logCaptor = LogCaptor.forClass(OutboxDispatcher.class)) {
       worker.processBatch();
@@ -341,7 +302,7 @@ class OutboxDispatchFailureIntegrationTest {
             })
         .when(flakyStore)
         .findHead(any(), any(), any());
-    final var worker = harness.newWorker(flakyStore, RETRY_DELAY, LONG_LEASE, harness.handler());
+    final var worker = harness.newWorker(flakyStore, RETRY_DELAY, harness.handler());
 
     try (final var logCaptor = LogCaptor.forClass(OutboxWorker.class)) {
       worker.processBatch();

@@ -40,8 +40,6 @@ class OutboxSharedDatabaseDispatchTest {
   private static final String CHILD = "child";
   private static final Duration RETRY_DELAY = Duration.ofMillis(200);
   private static final Duration CHILD_POLL_PAUSE = Duration.ofMillis(10);
-  private static final long SHORT_LEASE_MILLIS = 2_000;
-  private static final long LONG_LEASE_MILLIS = 60_000;
 
   @InjectSoftAssertions BDDSoftAssertions softly;
 
@@ -55,13 +53,13 @@ class OutboxSharedDatabaseDispatchTest {
               .formatted(server.getPort(), UUID.randomUUID());
       try (final var anchor = new DriverManagerDataSource(url, "sa", "").getConnection();
           final var context = createContext(url);
-          final var child = ChildInstance.start(url, false, LONG_LEASE_MILLIS)) {
+          final var child = ChildInstance.start(url, false)) {
         createSchema(anchor);
         child.awaitReady();
         final var harness = harness(context);
         final var ids = IntStream.range(0, 20).mapToObj(index -> harness.newAggregateId()).toList();
         ids.forEach(id -> harness.publish(id, 0, 1, 2, 3, 4));
-        final var worker = worker(harness, context, PARENT, LONG_LEASE_MILLIS);
+        final var worker = worker(harness, context, PARENT);
         final var jdbc = context.getBean(JdbcTemplate.class);
         await().atMost(TIMEOUT).until(() -> count(jdbc, "SELECT COUNT(*) FROM delivery_log") > 0);
 
@@ -88,7 +86,7 @@ class OutboxSharedDatabaseDispatchTest {
               .formatted(server.getPort(), UUID.randomUUID());
       try (final var anchor = new DriverManagerDataSource(url, "sa", "").getConnection();
           final var context = createContext(url);
-          final var child = ChildInstance.start(url, true, SHORT_LEASE_MILLIS)) {
+          final var child = ChildInstance.start(url, true)) {
         createSchema(anchor);
         child.awaitReady();
         final var harness = harness(context);
@@ -96,7 +94,7 @@ class OutboxSharedDatabaseDispatchTest {
         harness.publish(id, 0, 1);
         child.awaitInHandler();
         child.kill();
-        final var worker = worker(harness, context, PARENT, SHORT_LEASE_MILLIS);
+        final var worker = worker(harness, context, PARENT);
 
         harness.drainConcurrently(List.of(id), List.of(worker));
 
@@ -136,12 +134,10 @@ class OutboxSharedDatabaseDispatchTest {
   private static OutboxWorker worker(
       final OutboxTestHarness harness,
       final AnnotationConfigApplicationContext context,
-      final String instance,
-      final long leaseMillis) {
+      final String instance) {
     return harness.newWorker(
         context.getBean(OutboxEventStore.class),
         RETRY_DELAY,
-        Duration.ofMillis(leaseMillis),
         new LoggingHandler(context.getBean(JdbcTemplate.class), instance, false));
   }
 
@@ -196,8 +192,7 @@ class OutboxSharedDatabaseDispatchTest {
     private final List<String> output = new ArrayList<>();
 
     @SneakyThrows
-    private ChildInstance(
-        final String url, final boolean blockOnFirstEvent, final long leaseMillis) {
+    private ChildInstance(final String url, final boolean blockOnFirstEvent) {
       final var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
       final var classPath =
           System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
@@ -208,16 +203,14 @@ class OutboxSharedDatabaseDispatchTest {
                   classPath,
                   Instance.class.getName(),
                   url,
-                  Boolean.toString(blockOnFirstEvent),
-                  Long.toString(leaseMillis))
+                  Boolean.toString(blockOnFirstEvent))
               .redirectErrorStream(true)
               .start();
       Thread.startVirtualThread(() -> process.inputReader().lines().forEach(this::onLine));
     }
 
-    static ChildInstance start(
-        final String url, final boolean blockOnFirstEvent, final long leaseMillis) {
-      return new ChildInstance(url, blockOnFirstEvent, leaseMillis);
+    static ChildInstance start(final String url, final boolean blockOnFirstEvent) {
+      return new ChildInstance(url, blockOnFirstEvent);
     }
 
     private void onLine(final String line) {
@@ -262,7 +255,6 @@ class OutboxSharedDatabaseDispatchTest {
 
     public static void main(final String[] args) {
       final var blockOnFirstEvent = Boolean.parseBoolean(args[1]);
-      final var leaseMillis = Long.parseLong(args[2]);
       try (final var context = createContext(args[0])) {
         final var harness = harness(context);
         final var jdbc = context.getBean(JdbcTemplate.class);
@@ -270,7 +262,6 @@ class OutboxSharedDatabaseDispatchTest {
             harness.newWorker(
                 context.getBean(OutboxEventStore.class),
                 RETRY_DELAY,
-                Duration.ofMillis(leaseMillis),
                 new LoggingHandler(jdbc, CHILD, blockOnFirstEvent));
         System.out.println(READY);
         System.out.flush();

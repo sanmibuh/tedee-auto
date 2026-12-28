@@ -13,7 +13,6 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
-import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
 import org.sanmibuh.ddd.adapter.EventSubscriberResolver;
 import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.domain.EventMetadata;
@@ -148,36 +147,23 @@ final class OutboxTestHarness {
   }
 
   OutboxWorker newWorker(final DomainEventHandler<?>... handlers) {
-    return newWorker(store, Duration.ofMinutes(1), Duration.ofMinutes(1), handlers);
+    return newWorker(store, Duration.ofMinutes(1), handlers);
   }
 
   OutboxWorker newWorker(
       final OutboxEventStore workerStore,
       final Duration retryDelay,
-      final Duration lockLease,
       final DomainEventHandler<?>... handlers) {
-    return newWorker(workerStore, new OutboxBackoff(retryDelay, retryDelay), lockLease, handlers);
+    return newWorker(workerStore, new OutboxBackoff(retryDelay, retryDelay), handlers);
   }
 
   OutboxWorker newWorker(
       final OutboxEventStore workerStore,
       final OutboxBackoff backoff,
-      final Duration lockLease,
       final DomainEventHandler<?>... handlers) {
     final var clock = Clock.systemUTC();
     return new OutboxWorker(
-        workerStore,
-        new JdbcTemplateLockProvider(
-            JdbcTemplateLockProvider.Configuration.builder()
-                .withJdbcTemplate(jdbcTemplate)
-                .withTableName("outbox_lock")
-                .usingDbTime()
-                .build()),
-        newDispatcher(workerStore, backoff, handlers),
-        clock,
-        BATCH_SIZE,
-        CONCURRENCY,
-        lockLease);
+        workerStore, newDispatcher(workerStore, backoff, handlers), clock, BATCH_SIZE, CONCURRENCY);
   }
 
   OutboxDispatcher newDispatcher(
@@ -237,7 +223,6 @@ final class OutboxTestHarness {
       jdbcTemplate.update("DELETE FROM outbox_pending WHERE aggregate_id = ?", id);
       jdbcTemplate.update("DELETE FROM outbox_archive WHERE aggregate_id = ?", id);
       jdbcTemplate.update("DELETE FROM outbox_sequence WHERE aggregate_id = ?", id);
-      jdbcTemplate.update("DELETE FROM outbox_lock WHERE name LIKE ?", "outbox-%-" + id);
     });
   }
 

@@ -54,13 +54,3 @@ CREATE TABLE outbox_archive
 -- changeset davidbelmezvicente:GH391-outbox-schema-5 splitStatements:true
 CREATE UNIQUE INDEX outbox_archive_aggregate_position ON outbox_archive (aggregate_type, aggregate_id, aggregate_position);
 
-
--- changeset davidbelmezvicente:GH388-outbox-lock-1 splitStatements:true
-CREATE TABLE outbox_lock
-(
-  name       VARCHAR(255)             NOT NULL,
-  lock_until TIMESTAMP(3) WITH TIME ZONE NOT NULL,
-  locked_at  TIMESTAMP(3) WITH TIME ZONE NOT NULL,
-  locked_by  VARCHAR(255)             NOT NULL,
-  CONSTRAINT outbox_lockPK PRIMARY KEY (name)
-);
