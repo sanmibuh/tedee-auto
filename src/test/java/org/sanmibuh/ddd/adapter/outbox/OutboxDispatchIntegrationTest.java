@@ -1,5 +1,6 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.awaitility.Awaitility.await;
 import static org.sanmibuh.ddd.adapter.outbox.OutboxTestHarness.TIMEOUT;
 
@@ -171,12 +172,16 @@ class OutboxDispatchIntegrationTest {
     final var secondWorker = harness.newWorker(handler);
 
     final var running = CompletableFuture.runAsync(firstWorker::processBatch);
-    entered.get();
-    await().atMost(TIMEOUT).until(() -> harness.archivedCount(List.of(fastId)) == 1);
-    secondWorker.processBatch();
-    final var deliveredWhileRunning = harness.sequencesOf(slowId);
-    release.complete(null);
-    running.get();
+    final List<Integer> deliveredWhileRunning;
+    try {
+      entered.get(TIMEOUT.toSeconds(), SECONDS);
+      await().atMost(TIMEOUT).until(() -> harness.archivedCount(List.of(fastId)) == 1);
+      secondWorker.processBatch();
+      deliveredWhileRunning = harness.sequencesOf(slowId);
+    } finally {
+      release.complete(null);
+    }
+    running.get(TIMEOUT.toSeconds(), SECONDS);
     harness.drainConcurrently(List.of(slowId), List.of(firstWorker));
 
     softly.then(deliveredWhileRunning).containsExactly(0);
