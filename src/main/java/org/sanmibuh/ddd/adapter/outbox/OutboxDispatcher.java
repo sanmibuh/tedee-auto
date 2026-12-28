@@ -49,6 +49,9 @@ final class OutboxDispatcher {
   }
 
   private void deliverAndArchive(final PendingEvent pending) {
+    if (!store.lockHead(pending.id(), clock.instant())) {
+      return;
+    }
     final var eventType = typeResolver.resolve(pending.eventType());
     final var event = payloadMapper.read(eventType, pending.payload());
     final var handlers = subscriberResolver.handlersFor(event);
