@@ -113,7 +113,23 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public boolean lockHead(final UUID eventId, final Instant now) {
-    throw new UnsupportedOperationException();
+    return !jdbcForTransaction()
+        .queryForList(
+            """
+            SELECT event_id FROM outbox_pending head
+            WHERE event_id = ?
+              AND NOT EXISTS
+                (SELECT 1 FROM outbox_pending earlier
+                 WHERE earlier.aggregate_type = head.aggregate_type
+                   AND earlier.aggregate_id = head.aggregate_id
+                   AND earlier.aggregate_position < head.aggregate_position)
+              AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+            FOR UPDATE SKIP LOCKED
+            """,
+            UUID.class,
+            eventId,
+            now.atOffset(ZoneOffset.UTC))
+        .isEmpty();
   }
 
   @Override
