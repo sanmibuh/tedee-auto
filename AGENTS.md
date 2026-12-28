@@ -26,6 +26,7 @@ These standards apply to all code in this project and are the basis for any code
 - Use `BDDAssertions` from AssertJ: `then(...)` and `thenThrownBy(...)`. Never `assertThat` or `assertThatThrownBy`.
 - When a test has more than one assertion, use `BDDSoftAssertions` via `@ExtendWith(SoftAssertionsExtension.class)` and `@InjectSoftAssertions`, replacing `then(...)` with `softly.then(...)`.
 - When tests assert a cohesive group of attributes repeatedly (such as custom metrics or complex domain/adapter outcomes), prefer a custom fluent AssertJ assertion (`extends AbstractAssert`, e.g. `thenIntegrationMetrics(...)`) over private helper methods with multiple positional parameters. Keep custom `AbstractAssert` classes direct and `final` without passing `BDDSoftAssertions` into them.
+- Never use `Thread.sleep` in tests (static analysis flags it). Coordinate threads with latches, barriers or futures, and wait for conditions with Awaitility.
 - When a test method would declare checked exceptions, use Lombok's `@SneakyThrows` instead of adding `throws` to the signature.
 - The subject under test in every test class must be named `sut`.
 - Name the captured result of the operation under test `actual` (and the expected value `expected`), consistently across tests.
@@ -44,6 +45,7 @@ These standards apply to all code in this project and are the basis for any code
 - **OOP**: encapsulate state, prefer instance methods over static utilities when state is involved.
 - Small methods, descriptive names, no magic numbers or strings.
 - No dead code.
+- Prefer the simplest JDK construct over hand-rolled concurrency: for example a fixed-size executor with a virtual-thread factory instead of a manual `Semaphore` with `try/finally`, and `forEach` over a collection instead of an index loop with bookkeeping.
 - Use `final` on all fields and parameters where the value is not reassigned. Use `var` for local variables, unless doing so would require an explicit unchecked cast — in that case, declare the explicit type instead.
 - Final by default: every concrete class is `final` unless it is explicitly designed for extension. Leaf exceptions, handlers, buses, adapters, registrars and aggregates are all `final`. The only classes left non-final are those Spring proxies with CGLIB — `@Configuration`, `@AutoConfiguration` and `@SpringBootApplication` classes with `@Bean` methods — since a subclassing proxy cannot extend a final class. Concrete aggregates being final is enforced at build time by ArchUnit.
 - Package-private by default: keep internal package collaborators (such as concrete adapter implementations, AOP interceptors, and `BeanPostProcessor` classes) package-private; only declare a type or member `public` when it is part of the package's cross-package contract.
@@ -98,6 +100,8 @@ Apply TDD for all implementation work: domain logic, use cases, services, and ad
 
 When evolving an existing API, do not introduce temporary overloads or compatibility methods solely to make a RED test compile. If the desired behavior cannot be tested against the existing API without such artificial scaffolding, update the tests, signature, and consumers together in one self-contained change; verify the new behavior with focused tests. Pure refactors preserve behavior and use existing tests without requiring a new failing test. Retain compatibility only when it is an actual requirement.
 
+Tests that only verify behavior already implemented (for example integration or failure-mode characterization tests) may pass immediately; say so explicitly instead of presenting them as a RED step, and treat any failure as a finding about the implementation.
+
 Skip TDD for pure configuration that contains no logic and no decision that can break silently: Spring `@Configuration` classes, `application.yml`, static GraalVM hint files (`reflect-config.json`), Dockerfile, and build descriptors.
 
 Do apply TDD when configuration encodes an explicit decision that can break silently — for example, a `RuntimeHintsRegistrar` that lists specific types to register: if a type is missing the native binary fails at runtime, not at compile time. A test using `RuntimeHintsPredicates` makes that contract explicit and catches omissions early.
@@ -111,7 +115,7 @@ Java LSP (`jdtls`) is enabled via `opencode.json`. OpenCode will automatically s
 ### Mutation testing
 - Run mutation testing at the end of implementation via `make pitest`, not at intermediate TDD checkpoints. It restores the incremental history from the orphan `coverage-data` branch and mirrors CI exactly.
 - Do not run `./mvnw pitest:mutationCoverage` (or the raw `org.pitest:pitest-maven:mutationCoverage` goal) directly unless you deliberately want a non-incremental run without history.
-- The mutation score is held at 100%. To handle an unavoidable **equivalent mutant** (one no test can kill because it does not change observable behavior), extract the offending expression into a small private method whose name ends in `PITEquivalent`. The `pitest-maven` config excludes `*PITEquivalent` methods project-wide (`pom.xml`), so this suffix is a deliberate, load-bearing marker. Never rename or inline a `*PITEquivalent` method to "clean it up" — that reintroduces the equivalent mutant and breaks the 100% gate. See `ARCHITECTURE.md` for details.
+- The mutation score is held at 100%. To handle an unavoidable **equivalent mutant** (one no test can kill because it does not change observable behavior), extract the offending expression into a small private method whose name ends in `PITEquivalent`. The `pitest-maven` config excludes `*PITEquivalent` methods project-wide (`pom.xml`), so this suffix is a deliberate, load-bearing marker. Never rename or inline a `*PITEquivalent` method to "clean it up" — that reintroduces the equivalent mutant and breaks the 100% gate. See `ARCHITECTURE.md` for details. The exclusion covers only mutations inside the marked method: removing a call to it is still mutated, so a redundant check whose call site survives must be deleted rather than extracted.
 
 ### File operations
 - When renaming a file, always use `git mv <old> <new>` instead of creating a new file and deleting the old one. This preserves Git history.
