@@ -22,6 +22,7 @@ import lombok.SneakyThrows;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.core.SimpleLock;
+import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.sanmibuh.ddd.adapter.EventSubscriberResolver;
@@ -168,6 +169,30 @@ class OutboxWorkerTest {
     newSut(2).processBatch();
 
     then(handler.maxActive.get()).isLessThanOrEqualTo(2);
+  }
+
+  @Test
+  void should_logErrorAndContinueWithOtherAggregates_whenDispatchFailsUnexpectedly() {
+    beanFactory.addBean("handler", new NoOpHandler());
+    final var broken = pending("1");
+    final var healthy = pending("2");
+    givenDispatchable(broken, healthy);
+    final var failure = new IllegalStateException("database unavailable");
+    when(store.findHead("StubAggregate", "1", NOW)).thenThrow(failure);
+    when(lockProvider.lock(any())).thenReturn(Optional.of(lock));
+
+    try (final var logCaptor = LogCaptor.forClass(OutboxWorker.class)) {
+      sut.processBatch();
+
+      then(logCaptor.getLogEvents())
+          .singleElement()
+          .satisfies(logEvent -> {
+            then(logEvent.getLevel()).isEqualTo("ERROR");
+            then(logEvent.getFormattedMessage()).contains("StubAggregate").contains("1");
+            then(logEvent.getThrowable()).containsSame(failure);
+          });
+    }
+    verify(store).archive(healthy.id());
   }
 
   private void givenDispatchable(final PendingEvent... events) {
