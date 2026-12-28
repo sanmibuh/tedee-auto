@@ -70,6 +70,19 @@ class OutboxDispatchIntegrationTest {
 
   @Test
   @AssertHibernateSQLCount
+  void should_recordAttempt_whenDeliverySucceedsOnFirstTry() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0, 1);
+    final var worker = harness.newWorker(harness.handler());
+
+    worker.processBatch();
+
+    softly.then(harness.archivedAttemptCountsOf(id)).containsExactly(1, 1);
+    softly.then(harness.archivedWithLastAttemptCount(id)).isEqualTo(2);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
   void should_deliverAllEventsOfAggregateInOnePass_whenSeveralArePending() {
     final var id = harness.newAggregateId();
     harness.publish(id, 0, 1, 2, 3, 4);

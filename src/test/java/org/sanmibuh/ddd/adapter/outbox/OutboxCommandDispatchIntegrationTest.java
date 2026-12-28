@@ -89,7 +89,7 @@ class OutboxCommandDispatchIntegrationTest {
       then(jdbc.queryForList(
               "SELECT attempt_count FROM outbox_archive WHERE event_type LIKE '%StubEventOccurred'",
               Integer.class))
-          .containsExactly(1);
+          .containsExactly(2);
     });
   }
 

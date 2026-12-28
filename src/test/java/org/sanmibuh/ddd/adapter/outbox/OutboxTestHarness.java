@@ -99,6 +99,22 @@ final class OutboxTestHarness {
         .getFirst();
   }
 
+  List<Integer> archivedAttemptCountsOf(final String aggregateId) {
+    return jdbcTemplate.queryForList(
+        "SELECT attempt_count FROM outbox_archive WHERE aggregate_id = ? ORDER BY aggregate_position",
+        Integer.class,
+        aggregateId);
+  }
+
+  int archivedWithLastAttemptCount(final String aggregateId) {
+    return jdbcTemplate
+        .queryForList(
+            "SELECT COUNT(*) FROM outbox_archive WHERE aggregate_id = ? AND last_attempt_at IS NOT NULL",
+            Integer.class,
+            aggregateId)
+        .getFirst();
+  }
+
   Duration retryDelayOf(final String aggregateId) {
     return jdbcTemplate
         .queryForList(
