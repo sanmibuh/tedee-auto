@@ -11,6 +11,8 @@ import static org.mockito.Mockito.mock;
 import static org.sanmibuh.ddd.adapter.outbox.OutboxTestHarness.TIMEOUT;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
+import com.zaxxer.hikari.HikariDataSource;
+import java.sql.DriverManager;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import javax.sql.DataSource;
 import lombok.SneakyThrows;
 import nl.altindag.log.LogCaptor;
 import org.assertj.core.api.BDDSoftAssertions;
@@ -54,6 +57,7 @@ class OutboxDispatchFailureIntegrationTest {
   @InjectSoftAssertions BDDSoftAssertions softly;
   @Autowired OutboxEventStore store;
   @Autowired JdbcTemplate jdbcTemplate;
+  @Autowired DataSource dataSource;
   @Autowired PlatformTransactionManager transactionManager;
 
   private OutboxTestHarness harness;
@@ -167,6 +171,45 @@ class OutboxDispatchFailureIntegrationTest {
       softly.then(harness.pendingCount(List.of(id))).isZero();
     } finally {
       release.complete(null);
+    }
+  }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_rollbackAndRecoverWithCompetingWorker_whenConnectionIsLostInsideHandler() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0, 1);
+    final var sessionId = new CompletableFuture<Integer>();
+    final var release = new CompletableFuture<Void>();
+    final var firstAttempt = new AtomicBoolean(true);
+    final var handler =
+        harness.handler(event -> {
+          if (firstAttempt.getAndSet(false)) {
+            sessionId.complete(jdbcTemplate.queryForObject("SELECT SESSION_ID()", Integer.class));
+            release.join();
+          }
+        });
+    final var firstWorker = harness.newWorker(store, RETRY_DELAY, handler);
+    final var competingWorker = harness.newWorker(store, RETRY_DELAY, handler);
+    final var pool = dataSource.unwrap(HikariDataSource.class);
+    try (final var _ =
+        DriverManager.getConnection(pool.getJdbcUrl(), pool.getUsername(), pool.getPassword())) {
+      final var running = CompletableFuture.runAsync(firstWorker::processBatch);
+      try {
+        jdbcTemplate.update("CALL ABORT_SESSION(?)", sessionId.get(TIMEOUT.toSeconds(), SECONDS));
+        pool.getHikariPoolMXBean().softEvictConnections();
+      } finally {
+        release.complete(null);
+        running.get(TIMEOUT.toSeconds(), SECONDS);
+      }
+      final var archivedAfterLoss = harness.archivedCount(List.of(id));
+
+      harness.drainConcurrently(List.of(id), List.of(competingWorker));
+
+      softly.then(archivedAfterLoss).isZero();
+      softly.then(harness.archivedCount(List.of(id))).isEqualTo(2);
+      softly.then(harness.archivedAttemptCountsOf(id)).containsExactly(2, 1);
     }
   }
 
