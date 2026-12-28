@@ -22,6 +22,22 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @RequiredArgsConstructor
 final class JdbcOutboxEventStore implements OutboxEventStore {
 
+  private static final String SELECT_PENDING =
+      """
+      SELECT event_id, aggregate_type, aggregate_id, aggregate_position, attempt_count, event_type, payload
+      FROM outbox_pending head
+      """;
+
+  private static final String ELIGIBLE_HEAD =
+      """
+      NOT EXISTS
+        (SELECT 1 FROM outbox_pending earlier
+         WHERE earlier.aggregate_type = head.aggregate_type
+           AND earlier.aggregate_id = head.aggregate_id
+           AND earlier.aggregate_position < head.aggregate_position)
+      AND (head.next_attempt_at IS NULL OR head.next_attempt_at <= ?)
+      """;
+
   private static final int MAX_ERROR_LENGTH = 1024;
   private static final Pattern ERROR_CONTROL_CHARACTERS =
       Pattern.compile("[\\p{Cc}\\p{Zl}\\p{Zp}]");
@@ -71,18 +87,16 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   public List<PendingEvent> findDispatchable(final Instant now, final int limit) {
     return new JdbcTemplate(dataSource)
         .query(
-            """
-            SELECT event_id, aggregate_type, aggregate_id, aggregate_position, attempt_count, event_type, payload
-            FROM outbox_pending head
-            WHERE aggregate_position =
-                (SELECT MIN(aggregate_position) FROM outbox_pending earlier
-                 WHERE earlier.aggregate_type = head.aggregate_type
-                   AND earlier.aggregate_id = head.aggregate_id)
-              AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
-            ORDER BY created_at, event_id
-            LIMIT ?
-            FOR UPDATE SKIP LOCKED
-            """,
+            SELECT_PENDING
+                + """
+                WHERE
+                """
+                + ELIGIBLE_HEAD
+                + """
+                ORDER BY created_at, event_id
+                LIMIT ?
+                FOR UPDATE SKIP LOCKED
+                """,
             PENDING_EVENT_MAPPER,
             now.atOffset(ZoneOffset.UTC),
             limit);
@@ -93,16 +107,11 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
       final String aggregateType, final String aggregateId, final Instant now) {
     return new JdbcTemplate(dataSource)
             .query(
-                """
-                SELECT event_id, aggregate_type, aggregate_id, aggregate_position, attempt_count, event_type, payload
-                FROM outbox_pending head
-                WHERE aggregate_type = ? AND aggregate_id = ?
-                  AND aggregate_position =
-                    (SELECT MIN(aggregate_position) FROM outbox_pending earlier
-                     WHERE earlier.aggregate_type = head.aggregate_type
-                       AND earlier.aggregate_id = head.aggregate_id)
-                  AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
-                """,
+                SELECT_PENDING
+                    + """
+                    WHERE aggregate_type = ? AND aggregate_id = ? AND
+                    """
+                    + ELIGIBLE_HEAD,
                 PENDING_EVENT_MAPPER,
                 aggregateType,
                 aggregateId,
@@ -118,15 +127,12 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
         .queryForList(
             """
             SELECT event_id FROM outbox_pending head
-            WHERE event_id = ?
-              AND NOT EXISTS
-                (SELECT 1 FROM outbox_pending earlier
-                 WHERE earlier.aggregate_type = head.aggregate_type
-                   AND earlier.aggregate_id = head.aggregate_id
-                   AND earlier.aggregate_position < head.aggregate_position)
-              AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
-            FOR UPDATE SKIP LOCKED
-            """,
+            WHERE event_id = ? AND
+            """
+                + ELIGIBLE_HEAD
+                + """
+                FOR UPDATE SKIP LOCKED
+                """,
             UUID.class,
             eventId,
             now.atOffset(ZoneOffset.UTC))
