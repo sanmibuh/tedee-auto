@@ -83,6 +83,21 @@ class OutboxDispatchIntegrationTest {
 
   @Test
   @AssertHibernateSQLCount
+  void should_limitEventsPerAggregateInOnePass_whenBacklogExceedsBatchSize() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, IntStream.range(0, 11).toArray());
+    final var worker = harness.newWorker(harness.handler());
+
+    worker.processBatch();
+
+    softly
+        .then(harness.sequencesOf(id))
+        .containsExactlyElementsOf(IntStream.range(0, 10).boxed().toList());
+    softly.then(harness.pendingCount(List.of(id))).isEqualTo(1);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
   void should_archiveEvent_whenNoHandlerIsRegisteredButNoneIsRequired() {
     final var id = harness.newAggregateId();
     harness.publishOptedOut(id);

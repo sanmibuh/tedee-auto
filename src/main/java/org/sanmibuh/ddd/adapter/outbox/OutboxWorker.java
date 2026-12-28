@@ -2,6 +2,7 @@ package org.sanmibuh.ddd.adapter.outbox;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,12 +49,23 @@ final class OutboxWorker {
         .lock(new LockConfiguration(clock.instant(), lockName, lockLease, Duration.ZERO))
         .ifPresent(lock -> {
           try {
-            store
-                .findHead(candidate.aggregateType(), candidate.aggregateId(), clock.instant())
-                .ifPresent(dispatcher::dispatch);
+            drain(candidate);
           } finally {
             lock.unlock();
           }
         });
+  }
+
+  private void drain(final PendingEvent candidate) {
+    var head = findHead(candidate);
+    for (var processed = 0; processed < batchSize && head.isPresent(); processed++) {
+      final var current = head.get();
+      dispatcher.dispatch(current);
+      head = findHead(candidate).filter(next -> !next.id().equals(current.id()));
+    }
+  }
+
+  private Optional<PendingEvent> findHead(final PendingEvent candidate) {
+    return store.findHead(candidate.aggregateType(), candidate.aggregateId(), clock.instant());
   }
 }

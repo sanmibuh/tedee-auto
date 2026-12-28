@@ -31,7 +31,7 @@ final class OutboxTestHarness {
   static final Duration TIMEOUT = Duration.ofSeconds(20);
 
   private static final String AGGREGATE_TYPE = "StubAggregate";
-  private static final int BATCH_SIZE = 50;
+  private static final int BATCH_SIZE = 10;
   private static final int CONCURRENCY = 4;
 
   private final OutboxEventStore store;
