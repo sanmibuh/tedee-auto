@@ -81,6 +81,7 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
               AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
             ORDER BY created_at, event_id
             LIMIT ?
+            FOR UPDATE SKIP LOCKED
             """,
             PENDING_EVENT_MAPPER,
             now.atOffset(ZoneOffset.UTC),
