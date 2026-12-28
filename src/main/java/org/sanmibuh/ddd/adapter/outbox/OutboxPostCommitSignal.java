@@ -16,7 +16,7 @@ final class OutboxPostCommitSignal {
         new TransactionSynchronization() {
           @Override
           public void afterCommit() {
-            executor.execute(worker::processBatch);
+            executor.execute(worker::trigger);
           }
         });
   }

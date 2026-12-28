@@ -18,7 +18,7 @@ final class OutboxPoller implements SmartLifecycle {
 
   @Override
   public synchronized void start() {
-    polling = scheduler.scheduleWithFixedDelay(worker::processBatch, pollInterval);
+    polling = scheduler.scheduleWithFixedDelay(worker::trigger, pollInterval);
   }
 
   @Override

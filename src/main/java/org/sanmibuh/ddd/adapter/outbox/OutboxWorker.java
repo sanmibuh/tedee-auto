@@ -1,28 +1,60 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-@RequiredArgsConstructor
-final class OutboxWorker {
+final class OutboxWorker implements AutoCloseable {
 
   private final OutboxEventStore store;
   private final OutboxDispatcher dispatcher;
   private final Clock clock;
   private final int batchSize;
-  private final int concurrency;
+  private final ExecutorService executor;
+  private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
+
+  OutboxWorker(
+      final OutboxEventStore store,
+      final OutboxDispatcher dispatcher,
+      final Clock clock,
+      final int batchSize,
+      final int concurrency) {
+    this.store = store;
+    this.dispatcher = dispatcher;
+    this.clock = clock;
+    this.batchSize = batchSize;
+    this.executor = Executors.newFixedThreadPool(concurrency, Thread.ofVirtual().factory());
+  }
+
+  void trigger() {
+    submitBatch();
+  }
 
   void processBatch() {
-    try (final var executor =
-        Executors.newFixedThreadPool(concurrency, Thread.ofVirtual().factory())) {
-      store
-          .findDispatchable(clock.instant(), batchSize)
-          .forEach(candidate -> executor.execute(() -> dispatchSafely(candidate)));
-    }
+    submitBatch().forEach(CompletableFuture::join);
+  }
+
+  @Override
+  public void close() {
+    executor.shutdown();
+  }
+
+  private List<CompletableFuture<Void>> submitBatch() {
+    return store.findDispatchable(clock.instant(), batchSize).stream()
+        .filter(candidate -> inFlight.add(keyOf(candidate)))
+        .map(candidate -> CompletableFuture.runAsync(() -> dispatchSafely(candidate), executor))
+        .toList();
+  }
+
+  private static String keyOf(final PendingEvent candidate) {
+    return candidate.aggregateType() + "/" + candidate.aggregateId();
   }
 
   private void dispatchSafely(final PendingEvent candidate) {
@@ -34,6 +66,8 @@ final class OutboxWorker {
           candidate.aggregateType(),
           candidate.aggregateId(),
           failure);
+    } finally {
+      inFlight.remove(keyOf(candidate));
     }
   }
 
