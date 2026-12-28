@@ -1,0 +1,19 @@
+src/main/java/org/sanmibuh/ddd/adapter/outbox/JdbcOutboxEventStore.java
+  s_f3269b02a5dd35::t_6ec046af334c1d 25-40,90-99,110-114,130-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7dbe98b771f3d2e562fff62943bd1e69778d35d6",
+  "prompts": {},
+  "sessions": {
+    "s_f3269b02a5dd35": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d66a84419ffepQ8CYzcj5UjAQu",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
