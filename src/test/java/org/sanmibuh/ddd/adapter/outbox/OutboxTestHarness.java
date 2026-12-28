@@ -17,6 +17,7 @@ import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
 import org.sanmibuh.ddd.adapter.EventSubscriberResolver;
 import org.sanmibuh.ddd.domain.DomainEvent;
 import org.sanmibuh.ddd.domain.EventMetadata;
+import org.sanmibuh.ddd.domain.NoSubscribersRequired;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -48,7 +49,6 @@ final class OutboxTestHarness {
   }
 
   void publish(final String aggregateId, final int... sequences) {
-    aggregateIds.add(aggregateId);
     final var envelopes =
         IntStream.of(sequences)
             .mapToObj(sequence -> {
@@ -63,8 +63,49 @@ final class OutboxTestHarness {
                   payloadMapper.write(event));
             })
             .toList();
+    append(aggregateId, envelopes.toArray(EventEnvelope[]::new));
+  }
+
+  private void append(final String aggregateId, final EventEnvelope... envelopes) {
+    aggregateIds.add(aggregateId);
     new TransactionTemplate(transactionManager)
-        .executeWithoutResult(status -> store.append(AGGREGATE_TYPE, aggregateId, envelopes));
+        .executeWithoutResult(
+            status -> store.append(AGGREGATE_TYPE, aggregateId, List.of(envelopes)));
+  }
+
+  void publishOptedOut(final String aggregateId) {
+    final var event =
+        new OptedOutOccurred(
+            new EventMetadata(UUID.randomUUID(), Instant.now(), "tester"),
+            UUID.fromString(aggregateId));
+    append(
+        aggregateId,
+        new EventEnvelope(
+            event.metadata().eventId(),
+            EventTypeResolver.identifierOf(event),
+            payloadMapper.write(event)));
+  }
+
+  void publishUnknownType(final String aggregateId) {
+    append(aggregateId, new EventEnvelope(UUID.randomUUID(), "Stub.Unknown", "{}"));
+  }
+
+  int attemptCountOf(final String aggregateId) {
+    return jdbcTemplate
+        .queryForList(
+            "SELECT attempt_count FROM outbox_pending WHERE aggregate_id = ? ORDER BY aggregate_position",
+            Integer.class,
+            aggregateId)
+        .getFirst();
+  }
+
+  String lastErrorOf(final String aggregateId) {
+    return jdbcTemplate
+        .queryForList(
+            "SELECT last_error FROM outbox_pending WHERE aggregate_id = ? ORDER BY aggregate_position",
+            String.class,
+            aggregateId)
+        .getFirst();
   }
 
   RecordingHandler handler() {
@@ -100,7 +141,8 @@ final class OutboxTestHarness {
         new OutboxDispatcher(
             workerStore,
             new EventTypeResolver(
-                List.<Class<? extends DomainEvent<?>>>of(StubEventOccurred.class)),
+                List.<Class<? extends DomainEvent<?>>>of(
+                    StubEventOccurred.class, OptedOutOccurred.class)),
             payloadMapper,
             new EventSubscriberResolver(beanFactory),
             new TransactionTemplate(transactionManager),
@@ -167,6 +209,9 @@ final class OutboxTestHarness {
 
   record StubEventOccurred(EventMetadata metadata, UUID aggregateId, int sequence)
       implements StubEvent {}
+
+  @NoSubscribersRequired
+  record OptedOutOccurred(EventMetadata metadata, UUID aggregateId) implements StubEvent {}
 
   record Delivery(String aggregateId, int sequence, UUID eventId) {}
 

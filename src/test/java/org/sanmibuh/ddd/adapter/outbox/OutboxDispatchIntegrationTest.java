@@ -70,6 +70,19 @@ class OutboxDispatchIntegrationTest {
 
   @Test
   @AssertHibernateSQLCount
+  void should_archiveEvent_whenNoHandlerIsRegisteredButNoneIsRequired() {
+    final var id = harness.newAggregateId();
+    harness.publishOptedOut(id);
+    final var worker = harness.newWorker();
+
+    worker.processBatch();
+
+    softly.then(harness.archivedCount(List.of(id))).isEqualTo(1);
+    softly.then(harness.pendingCount(List.of(id))).isZero();
+  }
+
+  @Test
+  @AssertHibernateSQLCount
   void should_deliverInPositionOrder_whenProducersPublishConcurrently() {
     final var id = harness.newAggregateId();
     final var worker = harness.newWorker(harness.handler());

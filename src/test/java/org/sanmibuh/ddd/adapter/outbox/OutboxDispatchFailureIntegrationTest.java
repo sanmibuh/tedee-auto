@@ -1,5 +1,7 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
+import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.any;
@@ -14,6 +16,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.SneakyThrows;
+import nl.altindag.log.LogCaptor;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
@@ -184,6 +187,95 @@ class OutboxDispatchFailureIntegrationTest {
 
     softly.then(harness.sequencesOf(id)).containsExactly(0, 0, 1);
     softly.then(harness.pendingCount(List.of(id))).isZero();
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_keepEventPendingAndAlert_whenNoHandlerIsRegistered() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0, 1);
+    final var worker = harness.newWorker(store, RETRY_DELAY, LONG_LEASE);
+
+    try (final var logCaptor = LogCaptor.forClass(OutboxDispatcher.class)) {
+      worker.processBatch();
+
+      softly.then(logCaptor.getErrorLogs()).singleElement(STRING).contains("StubEvent");
+    }
+    softly.then(harness.pendingCount(List.of(id))).isEqualTo(2);
+    softly.then(harness.attemptCountOf(id)).isEqualTo(1);
+    softly.then(harness.lastErrorOf(id)).contains("MissingEventHandlerException");
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_keepEventPendingAndAlert_whenEventTypeIsUnknown() {
+    final var id = harness.newAggregateId();
+    harness.publishUnknownType(id);
+    final var worker = harness.newWorker(store, RETRY_DELAY, LONG_LEASE, harness.handler());
+
+    try (final var logCaptor = LogCaptor.forClass(OutboxDispatcher.class)) {
+      worker.processBatch();
+
+      softly.then(logCaptor.getErrorLogs()).singleElement(STRING).contains("Stub.Unknown");
+    }
+    softly.then(harness.pendingCount(List.of(id))).isEqualTo(1);
+    softly.then(harness.lastErrorOf(id)).contains("UnknownEventTypeException");
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_logWarningWithStackTraceAndRecordFailure_whenHandlerFails() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var worker =
+        harness.newWorker(store, RETRY_DELAY, LONG_LEASE, harness.handler(), new FailsOnce());
+
+    try (final var logCaptor = LogCaptor.forClass(OutboxDispatcher.class)) {
+      worker.processBatch();
+
+      softly
+          .then(logCaptor.getLogEvents())
+          .singleElement()
+          .satisfies(logEvent -> {
+            then(logEvent.getLevel()).isEqualTo("WARN");
+            then(logEvent.getThrowable()).get().isInstanceOf(IllegalStateException.class);
+          });
+    }
+    softly.then(harness.attemptCountOf(id)).isEqualTo(1);
+    softly.then(harness.lastErrorOf(id)).contains("handler failed");
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_logErrorAndProgressOtherAggregates_whenLookingUpAnAggregateFails() {
+    final var brokenId = harness.newAggregateId();
+    final var healthyId = harness.newAggregateId();
+    harness.publish(brokenId, 0);
+    harness.publish(healthyId, 0);
+    final var flakyStore = mock(OutboxEventStore.class, delegatesTo(store));
+    doAnswer(
+            invocation -> {
+              if (brokenId.equals(invocation.getArgument(1))) {
+                throw new DataAccessResourceFailureException("connection lost");
+              }
+              return store.findHead(
+                  invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2));
+            })
+        .when(flakyStore)
+        .findHead(any(), any(), any());
+    final var worker = harness.newWorker(flakyStore, RETRY_DELAY, LONG_LEASE, harness.handler());
+
+    try (final var logCaptor = LogCaptor.forClass(OutboxWorker.class)) {
+      worker.processBatch();
+
+      softly
+          .then(logCaptor.getErrorLogs())
+          .singleElement(STRING)
+          .contains("StubAggregate")
+          .contains(brokenId);
+    }
+    softly.then(harness.archivedCount(List.of(healthyId))).isEqualTo(1);
+    softly.then(harness.pendingCount(List.of(brokenId))).isEqualTo(1);
   }
 
   private static final class FailsOnce

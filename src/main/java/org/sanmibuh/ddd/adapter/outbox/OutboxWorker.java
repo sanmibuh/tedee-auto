@@ -44,9 +44,8 @@ final class OutboxWorker {
   private void dispatchLocked(final PendingEvent candidate) {
     final var lockName =
         "outbox-%s-%s".formatted(candidate.aggregateType(), candidate.aggregateId());
-    final var now = clock.instant();
     lockProvider
-        .lock(new LockConfiguration(now, lockName, lockLease, Duration.ZERO))
+        .lock(new LockConfiguration(clock.instant(), lockName, lockLease, Duration.ZERO))
         .ifPresent(lock -> {
           try {
             store
