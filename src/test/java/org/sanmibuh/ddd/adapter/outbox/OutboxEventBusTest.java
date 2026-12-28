@@ -60,7 +60,7 @@ class OutboxEventBusTest {
   static final class StubAggregate
       extends AggregateRoot<StubId, Integer, StubSnapshot, TestDomainEvent> {
 
-    StubAggregate(final StubEventOccurred event) {
+    StubAggregate(final TestDomainEvent event) {
       super(new StubId(42), DomainContextMother.context());
       recordEvent(event);
     }
