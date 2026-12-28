@@ -153,12 +153,9 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   @Transactional(propagation = Propagation.MANDATORY)
   public void archive(final UUID eventId) {
     final var jdbc = jdbcForTransaction();
-    final var pending =
-        jdbc.queryForList(
-            "SELECT event_id FROM outbox_pending WHERE event_id = ? FOR UPDATE",
-            UUID.class,
-            eventId);
-    requirePending(eventId, pending.size());
+    // The row lock prevents attempt and failure updates from committing between copy and delete.
+    jdbc.queryForList(
+        "SELECT event_id FROM outbox_pending WHERE event_id = ? FOR UPDATE", UUID.class, eventId);
     copyToArchivePITEquivalent(jdbc, eventId);
     final var deleted = jdbc.update("DELETE FROM outbox_pending WHERE event_id = ?", eventId);
     requirePending(eventId, deleted);
