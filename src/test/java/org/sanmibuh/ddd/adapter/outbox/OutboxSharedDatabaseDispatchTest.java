@@ -52,24 +52,26 @@ class OutboxSharedDatabaseDispatchTest {
           "jdbc:h2:tcp://127.0.0.1:%d/mem:%s;LOCK_TIMEOUT=30000"
               .formatted(server.getPort(), UUID.randomUUID());
       try (final var anchor = new DriverManagerDataSource(url, "sa", "").getConnection();
-          final var context = createContext(url);
-          final var child = ChildInstance.start(url, false)) {
+          final var context = createContext(url)) {
         createSchema(anchor);
-        child.awaitReady();
-        final var harness = harness(context);
-        final var ids = IntStream.range(0, 20).mapToObj(index -> harness.newAggregateId()).toList();
-        ids.forEach(id -> harness.publish(id, 0, 1, 2, 3, 4));
-        final var worker = worker(harness, context, PARENT);
-        final var jdbc = context.getBean(JdbcTemplate.class);
-        await().atMost(TIMEOUT).until(() -> count(jdbc, "SELECT COUNT(*) FROM delivery_log") > 0);
+        try (final var child = ChildInstance.start(url, false)) {
+          child.awaitReady();
+          final var harness = harness(context);
+          final var ids =
+              IntStream.range(0, 20).mapToObj(index -> harness.newAggregateId()).toList();
+          ids.forEach(id -> harness.publish(id, 0, 1, 2, 3, 4));
+          final var worker = worker(harness, context, PARENT);
+          final var jdbc = context.getBean(JdbcTemplate.class);
+          await().atMost(TIMEOUT).until(() -> count(jdbc, "SELECT COUNT(*) FROM delivery_log") > 0);
 
-        harness.drainConcurrently(ids, List.of(worker));
+          harness.drainConcurrently(ids, List.of(worker));
 
-        ids.forEach(id -> softly.then(sequencesOf(jdbc, id)).containsExactly(0, 1, 2, 3, 4));
-        softly.then(count(jdbc, "SELECT COUNT(*) FROM delivery_log")).isEqualTo(100);
-        softly
-            .then(count(jdbc, "SELECT COUNT(*) FROM delivery_log WHERE instance = 'child'"))
-            .isPositive();
+          ids.forEach(id -> softly.then(sequencesOf(jdbc, id)).containsExactly(0, 1, 2, 3, 4));
+          softly.then(count(jdbc, "SELECT COUNT(*) FROM delivery_log")).isEqualTo(100);
+          softly
+              .then(count(jdbc, "SELECT COUNT(*) FROM delivery_log WHERE instance = 'child'"))
+              .isPositive();
+        }
       }
     } finally {
       server.stop();
@@ -85,24 +87,25 @@ class OutboxSharedDatabaseDispatchTest {
           "jdbc:h2:tcp://127.0.0.1:%d/mem:%s;LOCK_TIMEOUT=30000"
               .formatted(server.getPort(), UUID.randomUUID());
       try (final var anchor = new DriverManagerDataSource(url, "sa", "").getConnection();
-          final var context = createContext(url);
-          final var child = ChildInstance.start(url, true)) {
+          final var context = createContext(url)) {
         createSchema(anchor);
-        child.awaitReady();
-        final var harness = harness(context);
-        final var id = harness.newAggregateId();
-        harness.publish(id, 0, 1);
-        child.awaitInHandler();
-        child.kill();
-        final var worker = worker(harness, context, PARENT);
+        try (final var child = ChildInstance.start(url, true)) {
+          child.awaitReady();
+          final var harness = harness(context);
+          final var id = harness.newAggregateId();
+          harness.publish(id, 0, 1);
+          child.awaitInHandler();
+          child.kill();
+          final var worker = worker(harness, context, PARENT);
 
-        harness.drainConcurrently(List.of(id), List.of(worker));
+          harness.drainConcurrently(List.of(id), List.of(worker));
 
-        final var jdbc = context.getBean(JdbcTemplate.class);
-        softly.then(sequencesOf(jdbc, id)).containsExactly(0, 1);
-        softly
-            .then(count(jdbc, "SELECT COUNT(*) FROM delivery_log WHERE instance = 'child'"))
-            .isZero();
+          final var jdbc = context.getBean(JdbcTemplate.class);
+          softly.then(sequencesOf(jdbc, id)).containsExactly(0, 1);
+          softly
+              .then(count(jdbc, "SELECT COUNT(*) FROM delivery_log WHERE instance = 'child'"))
+              .isZero();
+        }
       }
     } finally {
       server.stop();

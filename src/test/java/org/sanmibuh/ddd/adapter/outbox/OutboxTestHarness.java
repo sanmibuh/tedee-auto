@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -188,14 +189,19 @@ final class OutboxTestHarness {
 
   void drainConcurrently(final List<String> ids, final List<OutboxWorker> workers) {
     try (final var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-      workers.forEach(worker ->
-          executor.execute(() ->
-              await()
-                  .atMost(TIMEOUT)
-                  .until(() -> {
-                    worker.processBatch();
-                    return pendingCount(ids) == 0;
-                  })));
+      workers.stream()
+          .map(worker ->
+              CompletableFuture.runAsync(
+                  () ->
+                      await()
+                          .atMost(TIMEOUT)
+                          .until(() -> {
+                            worker.processBatch();
+                            return pendingCount(ids) == 0;
+                          }),
+                  executor))
+          .toList()
+          .forEach(CompletableFuture::join);
     }
   }
 
