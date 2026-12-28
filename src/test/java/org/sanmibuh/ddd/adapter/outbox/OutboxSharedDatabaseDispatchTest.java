@@ -112,6 +112,40 @@ class OutboxSharedDatabaseDispatchTest {
     }
   }
 
+  @Test
+  @SneakyThrows
+  void should_skipAggregateAndProgressOthers_whenOtherInstanceIsInsideHandler() {
+    final var server = Server.createTcpServer("-tcpPort", "0", "-ifNotExists").start();
+    try {
+      final var url =
+          "jdbc:h2:tcp://127.0.0.1:%d/mem:%s;LOCK_TIMEOUT=30000"
+              .formatted(server.getPort(), UUID.randomUUID());
+      try (final var anchor = new DriverManagerDataSource(url, "sa", "").getConnection();
+          final var context = createContext(url)) {
+        createSchema(anchor);
+        try (final var child = ChildInstance.start(url, true)) {
+          child.awaitReady();
+          final var harness = harness(context);
+          final var blockedId = harness.newAggregateId();
+          harness.publish(blockedId, 0, 1);
+          child.awaitInHandler();
+          final var independentId = harness.newAggregateId();
+          harness.publish(independentId, 0);
+          final var worker = worker(harness, context, PARENT);
+
+          harness.drainConcurrently(List.of(independentId), List.of(worker));
+
+          final var jdbc = context.getBean(JdbcTemplate.class);
+          softly.then(sequencesOf(jdbc, independentId)).containsExactly(0);
+          softly.then(sequencesOf(jdbc, blockedId)).isEmpty();
+          softly.then(harness.pendingCount(List.of(blockedId))).isEqualTo(2);
+        }
+      }
+    } finally {
+      server.stop();
+    }
+  }
+
   private static void createSchema(final Connection anchor) {
     new ResourceDatabasePopulator(new ClassPathResource("schema/outbox.sql")).populate(anchor);
     new JdbcTemplate(new SingleConnectionDataSource(anchor, true))
