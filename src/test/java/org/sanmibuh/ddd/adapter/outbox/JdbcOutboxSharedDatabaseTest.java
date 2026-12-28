@@ -12,27 +12,17 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
-import javax.sql.DataSource;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
-import org.h2.tools.Server;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
-import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(SoftAssertionsExtension.class)
@@ -49,12 +39,8 @@ class JdbcOutboxSharedDatabaseTest {
   @SneakyThrows
   void should_preservePositions_whenIndependentProcessesPublishConcurrently(
       final boolean existingSequence, final boolean rollbackFirst) {
-    final var server = Server.createTcpServer("-tcpPort", "0", "-ifNotExists").start();
-    try {
-      final var url =
-          "jdbc:h2:tcp://127.0.0.1:%d/mem:%s;LOCK_TIMEOUT=30000"
-              .formatted(server.getPort(), UUID.randomUUID());
-      final var firstDataSource = new DriverManagerDataSource(url, "sa", "");
+    try (final var database = TcpH2Server.start()) {
+      final var url = database.url();
       final var previousEvent =
           new EventEnvelope(
               UUID.randomUUID(),
@@ -86,9 +72,9 @@ class JdbcOutboxSharedDatabaseTest {
       expected.add(new PositionedEvent(secondEvent.id(), expected.size() + 1));
 
       // Keep the in-memory database alive while both processes connect.
-      try (final var anchor = firstDataSource.getConnection();
-          final var firstContext = createContext(firstDataSource)) {
-        new ResourceDatabasePopulator(new ClassPathResource("schema/outbox.sql")).populate(anchor);
+      try (final var anchor = database.openConnection();
+          final var firstContext = TcpH2Server.createContext(url)) {
+        TcpH2Server.createOutboxSchema(anchor);
         final var sut = firstContext.getBean(OutboxEventStore.class);
         final var firstTransaction =
             new TransactionTemplate(firstContext.getBean(PlatformTransactionManager.class));
@@ -164,8 +150,6 @@ class JdbcOutboxSharedDatabaseTest {
                 "42");
         softly.then(actual).isEqualTo(expected);
       }
-    } finally {
-      server.stop();
     }
   }
 
@@ -256,8 +240,7 @@ class JdbcOutboxSharedDatabaseTest {
   public static final class Publisher {
 
     public static void main(final String[] args) {
-      final var dataSource = new DriverManagerDataSource(args[0], "sa", "");
-      try (final var context = createContext(dataSource)) {
+      try (final var context = TcpH2Server.createContext(args[0])) {
         final var sut = context.getBean(OutboxEventStore.class);
         final var jdbc = context.getBean(JdbcTemplate.class);
         final var transaction =
@@ -276,34 +259,6 @@ class JdbcOutboxSharedDatabaseTest {
           sut.append("StubAggregate", "42", List.of(event));
         });
       }
-    }
-  }
-
-  private static AnnotationConfigApplicationContext createContext(final DataSource dataSource) {
-    final var context = new AnnotationConfigApplicationContext();
-    context.registerBean(DataSource.class, () -> dataSource);
-    context.register(JdbcConfiguration.class);
-    context.refresh();
-    return context;
-  }
-
-  @Configuration(proxyBeanMethods = false)
-  @EnableTransactionManagement
-  static class JdbcConfiguration {
-
-    @Bean
-    JdbcTemplate jdbcTemplate(final DataSource dataSource) {
-      return new JdbcTemplate(dataSource);
-    }
-
-    @Bean
-    OutboxEventStore outboxEventStore(final DataSource dataSource) {
-      return new JdbcOutboxEventStore(dataSource);
-    }
-
-    @Bean
-    PlatformTransactionManager transactionManager(final DataSource dataSource) {
-      return new JdbcTransactionManager(dataSource);
     }
   }
 

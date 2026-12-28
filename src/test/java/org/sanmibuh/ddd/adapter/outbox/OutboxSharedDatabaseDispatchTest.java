@@ -9,26 +9,20 @@ import java.sql.Connection;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.locks.LockSupport;
 import java.util.stream.IntStream;
-import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.assertj.core.api.BDDSoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
-import org.h2.tools.Server;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.sanmibuh.ddd.port.DomainEventHandler;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.transaction.PlatformTransactionManager;
 
 @ExtendWith(SoftAssertionsExtension.class)
@@ -46,13 +40,10 @@ class OutboxSharedDatabaseDispatchTest {
   @Test
   @SneakyThrows
   void should_deliverEachEventOnceInOrder_whenTwoInstancesShareTheDatabase() {
-    final var server = Server.createTcpServer("-tcpPort", "0", "-ifNotExists").start();
-    try {
-      final var url =
-          "jdbc:h2:tcp://127.0.0.1:%d/mem:%s;LOCK_TIMEOUT=30000"
-              .formatted(server.getPort(), UUID.randomUUID());
-      try (final var anchor = new DriverManagerDataSource(url, "sa", "").getConnection();
-          final var context = createContext(url)) {
+    try (final var database = TcpH2Server.start()) {
+      final var url = database.url();
+      try (final var anchor = database.openConnection();
+          final var context = TcpH2Server.createContext(url)) {
         createSchema(anchor);
         try (final var child = ChildInstance.start(url, false)) {
           child.awaitReady();
@@ -73,21 +64,16 @@ class OutboxSharedDatabaseDispatchTest {
               .isPositive();
         }
       }
-    } finally {
-      server.stop();
     }
   }
 
   @Test
   @SneakyThrows
   void should_recoverEvent_whenOtherInstanceIsKilledInsideHandler() {
-    final var server = Server.createTcpServer("-tcpPort", "0", "-ifNotExists").start();
-    try {
-      final var url =
-          "jdbc:h2:tcp://127.0.0.1:%d/mem:%s;LOCK_TIMEOUT=30000"
-              .formatted(server.getPort(), UUID.randomUUID());
-      try (final var anchor = new DriverManagerDataSource(url, "sa", "").getConnection();
-          final var context = createContext(url)) {
+    try (final var database = TcpH2Server.start()) {
+      final var url = database.url();
+      try (final var anchor = database.openConnection();
+          final var context = TcpH2Server.createContext(url)) {
         createSchema(anchor);
         try (final var child = ChildInstance.start(url, true)) {
           child.awaitReady();
@@ -107,21 +93,16 @@ class OutboxSharedDatabaseDispatchTest {
               .isZero();
         }
       }
-    } finally {
-      server.stop();
     }
   }
 
   @Test
   @SneakyThrows
   void should_skipAggregateAndProgressOthers_whenOtherInstanceIsInsideHandler() {
-    final var server = Server.createTcpServer("-tcpPort", "0", "-ifNotExists").start();
-    try {
-      final var url =
-          "jdbc:h2:tcp://127.0.0.1:%d/mem:%s;LOCK_TIMEOUT=30000"
-              .formatted(server.getPort(), UUID.randomUUID());
-      try (final var anchor = new DriverManagerDataSource(url, "sa", "").getConnection();
-          final var context = createContext(url)) {
+    try (final var database = TcpH2Server.start()) {
+      final var url = database.url();
+      try (final var anchor = database.openConnection();
+          final var context = TcpH2Server.createContext(url)) {
         createSchema(anchor);
         try (final var child = ChildInstance.start(url, true)) {
           child.awaitReady();
@@ -141,13 +122,11 @@ class OutboxSharedDatabaseDispatchTest {
           softly.then(harness.pendingCount(List.of(blockedId))).isEqualTo(2);
         }
       }
-    } finally {
-      server.stop();
     }
   }
 
   private static void createSchema(final Connection anchor) {
-    new ResourceDatabasePopulator(new ClassPathResource("schema/outbox.sql")).populate(anchor);
+    TcpH2Server.createOutboxSchema(anchor);
     new JdbcTemplate(new SingleConnectionDataSource(anchor, true))
         .execute(
             """
@@ -176,14 +155,6 @@ class OutboxSharedDatabaseDispatchTest {
         context.getBean(OutboxEventStore.class),
         RETRY_DELAY,
         new LoggingHandler(context.getBean(JdbcTemplate.class), instance, false));
-  }
-
-  private static AnnotationConfigApplicationContext createContext(final String url) {
-    final var context = new AnnotationConfigApplicationContext();
-    context.registerBean(DataSource.class, () -> new DriverManagerDataSource(url, "sa", ""));
-    context.register(JdbcOutboxSharedDatabaseTest.JdbcConfiguration.class);
-    context.refresh();
-    return context;
   }
 
   private static List<Integer> sequencesOf(final JdbcTemplate jdbc, final String aggregateId) {
@@ -292,7 +263,7 @@ class OutboxSharedDatabaseDispatchTest {
 
     public static void main(final String[] args) {
       final var blockOnFirstEvent = Boolean.parseBoolean(args[1]);
-      try (final var context = createContext(args[0])) {
+      try (final var context = TcpH2Server.createContext(args[0])) {
         final var harness = harness(context);
         final var jdbc = context.getBean(JdbcTemplate.class);
         final var worker =
