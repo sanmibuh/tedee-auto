@@ -11,9 +11,15 @@ final class OutboxBackoff {
 
   Duration delayAfter(final int previousAttempts) {
     var delay = initialDelay;
-    for (var attempt = 0; attempt < previousAttempts && delay.compareTo(maxDelay) < 0; attempt++) {
+    for (var attempt = 0;
+        attempt < previousAttempts && !reachedMaxPITEquivalent(delay);
+        attempt++) {
       delay = delay.multipliedBy(2);
     }
-    return delay.compareTo(maxDelay) > 0 ? maxDelay : delay;
+    return reachedMaxPITEquivalent(delay) ? maxDelay : delay;
+  }
+
+  private boolean reachedMaxPITEquivalent(final Duration delay) {
+    return delay.compareTo(maxDelay) >= 0;
   }
 }

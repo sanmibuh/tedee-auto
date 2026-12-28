@@ -11,6 +11,7 @@ import static org.sanmibuh.ddd.adapter.outbox.OutboxTestHarness.TIMEOUT;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -187,6 +188,35 @@ class OutboxDispatchFailureIntegrationTest {
 
     softly.then(harness.sequencesOf(id)).containsExactly(0, 0, 1);
     softly.then(harness.pendingCount(List.of(id))).isZero();
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_growRetryDelayUpToMaximum_whenEventKeepsFailing() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var worker =
+        harness.newWorker(
+            store,
+            new OutboxBackoff(Duration.ofMillis(100), Duration.ofMillis(250)),
+            LONG_LEASE,
+            new AlwaysFails());
+    final var delays = new ArrayList<Duration>();
+
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      final var expectedAttempts = attempt;
+      await()
+          .atMost(TIMEOUT)
+          .until(() -> {
+            worker.processBatch();
+            return harness.attemptCountOf(id) == expectedAttempts;
+          });
+      delays.add(harness.retryDelayOf(id));
+    }
+
+    softly
+        .then(delays)
+        .containsExactly(Duration.ofMillis(100), Duration.ofMillis(200), Duration.ofMillis(250));
   }
 
   @Test

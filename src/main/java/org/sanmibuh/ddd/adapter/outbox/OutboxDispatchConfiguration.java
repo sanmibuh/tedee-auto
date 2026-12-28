@@ -55,7 +55,7 @@ public class OutboxDispatchConfiguration {
         new EventSubscriberResolver(beanFactory),
         new TransactionTemplate(transactionManager),
         clock,
-        properties.retryDelay());
+        new OutboxBackoff(properties.retryDelay(), properties.maxRetryDelay()));
   }
 
   @Bean

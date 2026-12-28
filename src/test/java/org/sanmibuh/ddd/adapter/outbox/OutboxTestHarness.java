@@ -99,6 +99,21 @@ final class OutboxTestHarness {
         .getFirst();
   }
 
+  Duration retryDelayOf(final String aggregateId) {
+    return jdbcTemplate
+        .queryForList(
+            """
+            SELECT DATEDIFF('MILLISECOND', last_attempt_at, next_attempt_at)
+            FROM outbox_pending WHERE aggregate_id = ? ORDER BY aggregate_position
+            """,
+            Long.class,
+            aggregateId)
+        .stream()
+        .map(Duration::ofMillis)
+        .findFirst()
+        .orElseThrow();
+  }
+
   String lastErrorOf(final String aggregateId) {
     return jdbcTemplate
         .queryForList(
@@ -125,6 +140,14 @@ final class OutboxTestHarness {
       final Duration retryDelay,
       final Duration lockLease,
       final DomainEventHandler<?>... handlers) {
+    return newWorker(workerStore, new OutboxBackoff(retryDelay, retryDelay), lockLease, handlers);
+  }
+
+  OutboxWorker newWorker(
+      final OutboxEventStore workerStore,
+      final OutboxBackoff backoff,
+      final Duration lockLease,
+      final DomainEventHandler<?>... handlers) {
     final var beanFactory = new StaticListableBeanFactory();
     for (var index = 0; index < handlers.length; index++) {
       beanFactory.addBean("handler" + index, handlers[index]);
@@ -147,7 +170,7 @@ final class OutboxTestHarness {
             new EventSubscriberResolver(beanFactory),
             new TransactionTemplate(transactionManager),
             clock,
-            retryDelay),
+            backoff),
         clock,
         BATCH_SIZE,
         CONCURRENCY,

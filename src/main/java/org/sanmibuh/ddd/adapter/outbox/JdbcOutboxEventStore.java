@@ -38,6 +38,7 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
               row.getString("aggregate_type"),
               row.getString("aggregate_id"),
               row.getLong("aggregate_position"),
+              row.getInt("attempt_count"),
               row.getString("event_type"),
               row.getString("payload"));
 
@@ -71,7 +72,7 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
     return new JdbcTemplate(dataSource)
         .query(
             """
-            SELECT event_id, aggregate_type, aggregate_id, aggregate_position, event_type, payload
+            SELECT event_id, aggregate_type, aggregate_id, aggregate_position, attempt_count, event_type, payload
             FROM outbox_pending head
             WHERE aggregate_position =
                 (SELECT MIN(aggregate_position) FROM outbox_pending earlier
@@ -92,7 +93,7 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
     return new JdbcTemplate(dataSource)
             .query(
                 """
-                SELECT event_id, aggregate_type, aggregate_id, aggregate_position, event_type, payload
+                SELECT event_id, aggregate_type, aggregate_id, aggregate_position, attempt_count, event_type, payload
                 FROM outbox_pending head
                 WHERE aggregate_type = ? AND aggregate_id = ?
                   AND aggregate_position =

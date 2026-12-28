@@ -7,5 +7,6 @@ record PendingEvent(
     String aggregateType,
     String aggregateId,
     long position,
+    int attemptCount,
     String eventType,
     String payload) {}

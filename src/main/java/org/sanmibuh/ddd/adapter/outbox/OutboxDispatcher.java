@@ -1,7 +1,6 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
 import java.time.Clock;
-import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.sanmibuh.ddd.adapter.EventSubscriberResolver;
@@ -18,7 +17,7 @@ final class OutboxDispatcher {
   private final EventSubscriberResolver subscriberResolver;
   private final TransactionOperations transactions;
   private final Clock clock;
-  private final Duration retryDelay;
+  private final OutboxBackoff backoff;
 
   void dispatch(final PendingEvent pending) {
     try {
@@ -44,7 +43,8 @@ final class OutboxDispatcher {
     final var now = clock.instant();
     transactions.executeWithoutResult(status -> {
       store.recordAttempt(pending.id(), now);
-      store.recordFailure(pending.id(), now.plus(retryDelay), failure);
+      store.recordFailure(
+          pending.id(), now.plus(backoff.delayAfter(pending.attemptCount())), failure);
     });
   }
 
