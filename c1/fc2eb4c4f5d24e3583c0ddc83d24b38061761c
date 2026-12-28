@@ -1,0 +1,21 @@
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxCommandDispatchIntegrationTest.java
+  s_f3269b02a5dd35::t_44763e82a7eb2d 1-252
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxEventBusTest.java
+  s_f3269b02a5dd35::t_74678a93d3b2cf 63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c1fc2eb4c4f5d24e3583c0ddc83d24b38061761c",
+  "prompts": {},
+  "sessions": {
+    "s_f3269b02a5dd35": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d66a84419ffepQ8CYzcj5UjAQu",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
