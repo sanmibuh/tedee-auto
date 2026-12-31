@@ -67,7 +67,6 @@ final class OutboxTestHarness {
   }
 
   private void append(final String aggregateId, final EventEnvelope... envelopes) {
-    aggregateIds.add(aggregateId);
     new TransactionTemplate(transactionManager)
         .executeWithoutResult(
             status -> store.append(AGGREGATE_TYPE, aggregateId, List.of(envelopes)));

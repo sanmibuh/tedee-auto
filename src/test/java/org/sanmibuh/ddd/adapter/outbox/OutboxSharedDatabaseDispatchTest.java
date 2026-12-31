@@ -7,9 +7,10 @@ import static org.sanmibuh.ddd.adapter.outbox.OutboxTestHarness.TIMEOUT;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.time.Duration;
-import java.util.ArrayList;
+
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.LockSupport;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
@@ -197,7 +198,7 @@ class OutboxSharedDatabaseDispatchTest {
     private final Process process;
     private final CompletableFuture<Void> ready = new CompletableFuture<>();
     private final CompletableFuture<Void> inHandler = new CompletableFuture<>();
-    private final List<String> output = new ArrayList<>();
+    private final List<String> output = new CopyOnWriteArrayList<>();
 
     @SneakyThrows
     private ChildInstance(final String url, final boolean blockOnFirstEvent) {
