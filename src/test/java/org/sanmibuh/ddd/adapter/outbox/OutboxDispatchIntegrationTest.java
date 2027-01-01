@@ -3,6 +3,11 @@ package org.sanmibuh.ddd.adapter.outbox;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.sanmibuh.ddd.adapter.outbox.OutboxTestHarness.TIMEOUT;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
@@ -307,5 +312,40 @@ class OutboxDispatchIntegrationTest {
     worker.close();
 
     thenThrownBy(worker::processBatch).isInstanceOf(RejectedExecutionException.class);
+  }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_coalesceSelections_whenTriggeredRepeatedlyWhileOneIsRunning() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var selections = new AtomicInteger();
+    final var selecting = new CompletableFuture<Void>();
+    final var release = new CompletableFuture<Void>();
+    final var slowStore = mock(OutboxEventStore.class, delegatesTo(store));
+    doAnswer(
+            invocation -> {
+              if (selections.incrementAndGet() == 1) {
+                selecting.complete(null);
+                release.join();
+              }
+              return store.findDispatchable(invocation.getArgument(0), invocation.getArgument(1));
+            })
+        .when(slowStore)
+        .findDispatchable(any(), anyInt());
+    final var worker = harness.newWorker(slowStore, Duration.ofSeconds(1), harness.handler());
+    final var firstTrigger = CompletableFuture.runAsync(worker::trigger);
+    try {
+      selecting.get(TIMEOUT.toSeconds(), SECONDS);
+
+      IntStream.range(0, 50).forEach(index -> worker.trigger());
+    } finally {
+      release.complete(null);
+      firstTrigger.get(TIMEOUT.toSeconds(), SECONDS);
+    }
+    await().atMost(TIMEOUT).until(() -> harness.archivedCount(List.of(id)) == 1);
+
+    softly.then(selections).hasValueLessThanOrEqualTo(2);
   }
 }
