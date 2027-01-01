@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import javax.sql.DataSource;
@@ -137,6 +138,12 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
             eventId,
             now.atOffset(ZoneOffset.UTC))
         .isEmpty();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public OptionalInt lockPendingAttemptCount(final UUID eventId) {
+    throw new UnsupportedOperationException();
   }
 
   @Override

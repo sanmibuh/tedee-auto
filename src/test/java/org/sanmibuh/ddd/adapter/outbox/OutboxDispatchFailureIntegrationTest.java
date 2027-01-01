@@ -17,9 +17,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 import javax.sql.DataSource;
 import lombok.SneakyThrows;
 import nl.altindag.log.LogCaptor;
@@ -40,8 +42,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(SoftAssertionsExtension.class)
 @RepositoryTest
@@ -212,6 +216,70 @@ class OutboxDispatchFailureIntegrationTest {
       softly.then(harness.archivedCount(List.of(id))).isEqualTo(2);
       softly.then(harness.archivedAttemptCountsOf(id)).containsExactly(2, 1);
     }
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_notFail_whenEventIsArchivedBeforeItsFailureIsRecorded() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var head = store.findHead("StubAggregate", id, Instant.now()).orElseThrow();
+    final var racingStore = racingStore(() -> archiveInAnotherTransaction(head.id()));
+    final var dispatcher =
+        harness.newDispatcher(
+            racingStore, new OutboxBackoff(RETRY_DELAY, RETRY_DELAY), new FailsOnce());
+
+    dispatcher.dispatch(head);
+
+    softly.then(harness.archivedCount(List.of(id))).isEqualTo(1);
+    softly.then(harness.pendingCount(List.of(id))).isZero();
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_backOffFromCurrentAttempts_whenAnotherWorkerFailedTheEventMeanwhile() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var head = store.findHead("StubAggregate", id, Instant.now()).orElseThrow();
+    final var racingStore =
+        racingStore(() ->
+            IntStream.range(0, 3).forEach(attempt -> recordAttemptInAnotherTransaction(head.id())));
+    final var dispatcher =
+        harness.newDispatcher(
+            racingStore,
+            new OutboxBackoff(Duration.ofSeconds(1), Duration.ofMinutes(1)),
+            new FailsOnce());
+
+    dispatcher.dispatch(head);
+
+    then(harness.retryDelayOf(id)).isEqualTo(Duration.ofSeconds(8));
+  }
+
+  private OutboxEventStore racingStore(final Runnable competitor) {
+    final var racingStore = mock(OutboxEventStore.class, delegatesTo(store));
+    doAnswer(
+            invocation -> {
+              competitor.run();
+              return store.lockPendingAttemptCount(invocation.getArgument(0));
+            })
+        .when(racingStore)
+        .lockPendingAttemptCount(any());
+    return racingStore;
+  }
+
+  private void archiveInAnotherTransaction(final UUID eventId) {
+    inAnotherTransaction().executeWithoutResult(status -> store.archive(eventId));
+  }
+
+  private void recordAttemptInAnotherTransaction(final UUID eventId) {
+    inAnotherTransaction()
+        .executeWithoutResult(status -> store.recordAttempt(eventId, Instant.now()));
+  }
+
+  private TransactionTemplate inAnotherTransaction() {
+    final var template = new TransactionTemplate(transactionManager);
+    template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    return template;
   }
 
   @Test
