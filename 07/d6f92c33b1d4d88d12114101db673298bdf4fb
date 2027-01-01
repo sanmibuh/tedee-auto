@@ -1,0 +1,14 @@
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxDispatchWiringIntegrationTest.java
+  h_4840abb1b8d9a8 44-53,55-59,61-93,189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "07d6f92c33b1d4d88d12114101db673298bdf4fb",
+  "prompts": {},
+  "humans": {
+    "h_4840abb1b8d9a8": {
+      "author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
