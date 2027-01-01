@@ -55,7 +55,7 @@ public class OutboxDispatchConfiguration {
 
   @Bean
   OutboxPostCommitSignal outboxPostCommitSignal(final OutboxWorker worker) {
-    return new OutboxPostCommitSignal(Thread::startVirtualThread, worker);
+    return new OutboxPostCommitSignal(worker);
   }
 
   @Bean

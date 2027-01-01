@@ -9,6 +9,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -19,6 +20,9 @@ final class OutboxWorker implements AutoCloseable {
   private final Clock clock;
   private final int batchSize;
   private final ExecutorService executor;
+  private final ExecutorService selector =
+      Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
+  private final AtomicBoolean selectionPending = new AtomicBoolean();
   private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
 
   OutboxWorker(
@@ -39,7 +43,9 @@ final class OutboxWorker implements AutoCloseable {
   }
 
   void trigger() {
-    submitBatch();
+    if (selectionPending.compareAndSet(false, true)) {
+      selector.execute(this::selectSafely);
+    }
   }
 
   void processBatch() {
@@ -48,7 +54,17 @@ final class OutboxWorker implements AutoCloseable {
 
   @Override
   public void close() {
+    selector.shutdown();
     executor.shutdown();
+  }
+
+  private void selectSafely() {
+    selectionPending.set(false);
+    try {
+      submitBatch();
+    } catch (final RuntimeException failure) {
+      log.error("Outbox candidate selection failed", failure);
+    }
   }
 
   private List<CompletableFuture<Void>> submitBatch() {
