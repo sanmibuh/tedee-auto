@@ -7,7 +7,6 @@ import static org.sanmibuh.ddd.adapter.outbox.OutboxTestHarness.TIMEOUT;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.time.Duration;
-
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
