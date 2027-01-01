@@ -1,6 +1,7 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -9,6 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 
@@ -19,6 +21,7 @@ final class OutboxWorker implements AutoCloseable {
   private final OutboxDispatcher dispatcher;
   private final Clock clock;
   private final int batchSize;
+  private final Duration shutdownTimeout;
   private final ExecutorService executor;
   private final ExecutorService selector =
       Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
@@ -30,11 +33,13 @@ final class OutboxWorker implements AutoCloseable {
       final OutboxDispatcher dispatcher,
       final Clock clock,
       final int batchSize,
-      final int concurrency) {
+      final int concurrency,
+      final Duration shutdownTimeout) {
     this.store = store;
     this.dispatcher = dispatcher;
     this.clock = clock;
     this.batchSize = batchSize;
+    this.shutdownTimeout = shutdownTimeout;
     executor = Executors.newFixedThreadPool(concurrency, Thread.ofVirtual().factory());
   }
 
@@ -56,6 +61,18 @@ final class OutboxWorker implements AutoCloseable {
   public void close() {
     selector.shutdown();
     executor.shutdown();
+    if (!terminatedWithinTimeout()) {
+      executor.shutdownNow();
+    }
+  }
+
+  private boolean terminatedWithinTimeout() {
+    try {
+      return executor.awaitTermination(shutdownTimeout.toNanos(), TimeUnit.NANOSECONDS);
+    } catch (final InterruptedException _) {
+      Thread.currentThread().interrupt();
+      return false;
+    }
   }
 
   private void selectSafely() {

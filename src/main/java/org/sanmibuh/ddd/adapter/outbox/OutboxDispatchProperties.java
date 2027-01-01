@@ -14,4 +14,5 @@ public record OutboxDispatchProperties(
     @Positive @DefaultValue("10") int batchSize,
     @Positive @DefaultValue("4") int concurrency,
     @DurationMin(nanos = 1) @DefaultValue("30s") Duration retryDelay,
-    @DurationMin(nanos = 1) @DefaultValue("15m") Duration maxRetryDelay) {}
+    @DurationMin(nanos = 1) @DefaultValue("15m") Duration maxRetryDelay,
+    @DurationMin(nanos = 1) @DefaultValue("30s") Duration shutdownTimeout) {}

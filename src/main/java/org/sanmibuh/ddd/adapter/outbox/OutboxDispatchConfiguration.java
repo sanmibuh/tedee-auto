@@ -50,7 +50,12 @@ public class OutboxDispatchConfiguration {
       final Clock clock,
       final OutboxDispatchProperties properties) {
     return new OutboxWorker(
-        store, dispatcher, clock, properties.batchSize(), properties.concurrency());
+        store,
+        dispatcher,
+        clock,
+        properties.batchSize(),
+        properties.concurrency(),
+        properties.shutdownTimeout());
   }
 
   @Bean
