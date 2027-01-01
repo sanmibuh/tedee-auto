@@ -94,7 +94,7 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
                 """
                 + ELIGIBLE_HEAD
                 + """
-                ORDER BY created_at, event_id
+                ORDER BY last_attempt_at NULLS FIRST, created_at, event_id
                 LIMIT ?
                 FOR UPDATE SKIP LOCKED
                 """,
