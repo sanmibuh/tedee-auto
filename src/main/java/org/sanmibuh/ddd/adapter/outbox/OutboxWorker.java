@@ -47,6 +47,18 @@ final class OutboxWorker implements AutoCloseable {
     return candidate.aggregateType() + "/" + candidate.aggregateId();
   }
 
+  private static void drain(final ExecutorService service, final long deadline) {
+    service.shutdown();
+    try {
+      if (!service.awaitTermination(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)) {
+        service.shutdownNow();
+      }
+    } catch (final InterruptedException _) {
+      service.shutdownNow();
+      Thread.currentThread().interrupt();
+    }
+  }
+
   void trigger() {
     if (selectionPending.compareAndSet(false, true)) {
       selector.execute(this::selectSafely);
@@ -59,20 +71,9 @@ final class OutboxWorker implements AutoCloseable {
 
   @Override
   public void close() {
-    selector.shutdown();
-    executor.shutdown();
-    if (!terminatedWithinTimeout()) {
-      executor.shutdownNow();
-    }
-  }
-
-  private boolean terminatedWithinTimeout() {
-    try {
-      return executor.awaitTermination(shutdownTimeout.toNanos(), TimeUnit.NANOSECONDS);
-    } catch (final InterruptedException _) {
-      Thread.currentThread().interrupt();
-      return false;
-    }
+    final var deadline = System.nanoTime() + shutdownTimeout.toNanos();
+    drain(selector, deadline);
+    drain(executor, deadline);
   }
 
   private void selectSafely() {
