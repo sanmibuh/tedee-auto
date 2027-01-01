@@ -2,6 +2,7 @@ package org.sanmibuh.ddd.adapter.outbox;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -33,6 +34,10 @@ final class OutboxWorker implements AutoCloseable {
     this.executor = Executors.newFixedThreadPool(concurrency, Thread.ofVirtual().factory());
   }
 
+  private static String keyOf(final PendingEvent candidate) {
+    return candidate.aggregateType() + "/" + candidate.aggregateId();
+  }
+
   void trigger() {
     submitBatch();
   }
@@ -49,12 +54,20 @@ final class OutboxWorker implements AutoCloseable {
   private List<CompletableFuture<Void>> submitBatch() {
     return store.findDispatchable(clock.instant(), batchSize).stream()
         .filter(candidate -> inFlight.add(keyOf(candidate)))
-        .map(candidate -> CompletableFuture.runAsync(() -> dispatchSafely(candidate), executor))
+        .map(candidate ->
+            CompletableFuture.runAsync(() -> dispatchSafely(candidate), executor)
+                .exceptionally(failure ->
+                    logError(candidate, Objects.requireNonNullElse(failure.getCause(), failure))))
         .toList();
   }
 
-  private static String keyOf(final PendingEvent candidate) {
-    return candidate.aggregateType() + "/" + candidate.aggregateId();
+  private Void logError(final PendingEvent candidate, final Throwable error) {
+    log.error(
+        "Outbox dispatch of aggregate {} {} failed with an error",
+        candidate.aggregateType(),
+        candidate.aggregateId(),
+        error);
+    return null;
   }
 
   private void dispatchSafely(final PendingEvent candidate) {

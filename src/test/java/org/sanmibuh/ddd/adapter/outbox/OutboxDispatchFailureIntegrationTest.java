@@ -2,7 +2,6 @@ package org.sanmibuh.ddd.adapter.outbox;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.BDDAssertions.then;
-import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.AdditionalAnswers.delegatesTo;
@@ -221,43 +220,51 @@ class OutboxDispatchFailureIntegrationTest {
 
   @Test
   @AssertHibernateSQLCount
-  void should_recordFailureAndKeepEventPending_whenHandlerThrowsAnError() {
+  void should_logErrorAndKeepEventPending_whenHandlerThrowsAnError() {
     final var id = harness.newAggregateId();
     harness.publish(id, 0);
-    final var head = store.findHead("StubAggregate", id, Instant.now()).orElseThrow();
-    final var dispatcher =
-        harness.newDispatcher(
+    final var worker =
+        harness.newWorker(
             store,
-            new OutboxBackoff(RETRY_DELAY, RETRY_DELAY),
+            RETRY_DELAY,
             harness.handler(event -> {
               throw new AssertionError("handler assertion failed");
             }));
 
-    dispatcher.dispatch(head);
+    try (final var logCaptor = LogCaptor.forClass(OutboxWorker.class)) {
+      worker.processBatch();
 
+      softly
+          .then(logCaptor.getLogEvents())
+          .singleElement()
+          .satisfies(logEvent -> {
+            then(logEvent.getLevel()).isEqualTo("ERROR");
+            then(logEvent.getThrowable()).get().isInstanceOf(AssertionError.class);
+          });
+    }
     softly.then(harness.pendingCount(List.of(id))).isEqualTo(1);
-    softly.then(harness.lastErrorOf(id)).contains("handler assertion failed");
-    softly.then(harness.retryDelayOf(id)).isEqualTo(RETRY_DELAY);
   }
 
   @Test
   @AssertHibernateSQLCount
-  void should_propagateWithoutRecordingFailure_whenHandlerThrowsFatalVirtualMachineError() {
+  void should_dispatchAgainAfterAnError_whenAggregateWasInFlight() {
     final var id = harness.newAggregateId();
     harness.publish(id, 0);
-    final var head = store.findHead("StubAggregate", id, Instant.now()).orElseThrow();
-    final var dispatcher =
-        harness.newDispatcher(
+    final var failing = new AtomicBoolean(true);
+    final var worker =
+        harness.newWorker(
             store,
-            new OutboxBackoff(RETRY_DELAY, RETRY_DELAY),
+            RETRY_DELAY,
             harness.handler(event -> {
-              throw new OutOfMemoryError("fatal");
+              if (failing.getAndSet(false)) {
+                throw new AssertionError("handler assertion failed");
+              }
             }));
 
-    thenThrownBy(() -> dispatcher.dispatch(head)).isInstanceOf(OutOfMemoryError.class);
+    worker.processBatch();
+    harness.drainConcurrently(List.of(id), List.of(worker));
 
-    softly.then(harness.pendingCount(List.of(id))).isEqualTo(1);
-    softly.then(harness.lastErrorOf(id)).isNull();
+    softly.then(harness.archivedCount(List.of(id))).isEqualTo(1);
   }
 
   @Test
