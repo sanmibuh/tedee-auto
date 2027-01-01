@@ -26,7 +26,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
-import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
@@ -35,7 +34,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 class OutboxDispatchWiringIntegrationTest {
 
-  private static final Duration NO_POLLING = Duration.ofHours(1);
   private static final Duration QUICK_POLLING = Duration.ofMillis(100);
   private static final Duration NEGATIVE_WINDOW = Duration.ofMillis(500);
 
@@ -43,17 +41,56 @@ class OutboxDispatchWiringIntegrationTest {
       new ApplicationContextRunner()
           .withUserConfiguration(Infrastructure.class, OutboxDispatchConfiguration.class);
 
+  private static void appendWithoutSignal(final AssertableApplicationContext context) {
+    new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
+        .executeWithoutResult(status ->
+            context
+                .getBean(OutboxEventStore.class)
+                .append(
+                    "StubAggregate",
+                    "42",
+                    List.of(envelope(context.getBean(EventPayloadMapper.class)))));
+  }
+
+  private static void publish(final AssertableApplicationContext context) {
+    new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
+        .executeWithoutResult(
+            status -> context.getBean(EventBus.class).publish(new StubAggregate(newEvent())));
+  }
+
+  private static StubEventOccurred newEvent() {
+    return new StubEventOccurred(DomainContextMother.metadata(), 42);
+  }
+
+  private static EventEnvelope envelope(final EventPayloadMapper payloadMapper) {
+    final var event =
+        new StubEventOccurred(
+            new org.sanmibuh.ddd.domain.EventMetadata(
+                UUID.randomUUID(), DomainContextMother.metadata().occurredAt(), "tester"),
+            42);
+    return new EventEnvelope(
+        event.metadata().eventId(),
+        EventTypeResolver.identifierOf(event),
+        payloadMapper.write(event));
+  }
+
+  private static String pollInterval(final Duration interval) {
+    return "sanmibuh.outbox.dispatch.poll-interval=" + interval.toMillis() + "ms";
+  }
+
   @Test
-  void should_deliverEventAfterCommit_whenPollingIsEffectivelyDisabled() {
-    runner
-        .withPropertyValues(pollInterval(NO_POLLING))
-        .run(context -> {
-          final var handled = context.getBean(Handled.class).events;
+  void should_deliverEventAfterCommit_whenPollingIsStopped() {
+    runner.run(context -> {
+      final var handled = context.getBean(Handled.class).events;
+      context.getBean(OutboxPoller.class).stop();
+      await()
+          .atMost(TIMEOUT)
+          .until(() -> context.getBean(ThreadPoolTaskScheduler.class).getActiveCount() == 0);
 
-          publish(context);
+      publish(context);
 
-          await().atMost(TIMEOUT).untilAsserted(() -> then(handled).hasSize(1));
-        });
+      await().atMost(TIMEOUT).untilAsserted(() -> then(handled).hasSize(1));
+    });
   }
 
   @Test
@@ -108,43 +145,6 @@ class OutboxDispatchWiringIntegrationTest {
         });
   }
 
-  private static void appendWithoutSignal(final AssertableApplicationContext context) {
-    new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
-        .executeWithoutResult(status ->
-            context
-                .getBean(OutboxEventStore.class)
-                .append(
-                    "StubAggregate",
-                    "42",
-                    List.of(envelope(context.getBean(EventPayloadMapper.class)))));
-  }
-
-  private static void publish(final AssertableApplicationContext context) {
-    new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
-        .executeWithoutResult(
-            status -> context.getBean(EventBus.class).publish(new StubAggregate(newEvent())));
-  }
-
-  private static StubEventOccurred newEvent() {
-    return new StubEventOccurred(DomainContextMother.metadata(), 42);
-  }
-
-  private static EventEnvelope envelope(final EventPayloadMapper payloadMapper) {
-    final var event =
-        new StubEventOccurred(
-            new org.sanmibuh.ddd.domain.EventMetadata(
-                UUID.randomUUID(), DomainContextMother.metadata().occurredAt(), "tester"),
-            42);
-    return new EventEnvelope(
-        event.metadata().eventId(),
-        EventTypeResolver.identifierOf(event),
-        payloadMapper.write(event));
-  }
-
-  private static String pollInterval(final Duration interval) {
-    return "sanmibuh.outbox.dispatch.poll-interval=" + interval.toMillis() + "ms";
-  }
-
   static final class Handled {
 
     final List<StubEventOccurred> events = new CopyOnWriteArrayList<>();
@@ -186,7 +186,7 @@ class OutboxDispatchWiringIntegrationTest {
     }
 
     @Bean(destroyMethod = "shutdown")
-    TaskScheduler taskScheduler() {
+    ThreadPoolTaskScheduler taskScheduler() {
       final var scheduler = new ThreadPoolTaskScheduler();
       scheduler.setPoolSize(1);
       scheduler.initialize();
