@@ -143,7 +143,14 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public OptionalInt lockPendingAttemptCount(final UUID eventId) {
-    throw new UnsupportedOperationException();
+    return jdbcForTransaction()
+        .queryForList(
+            "SELECT attempt_count FROM outbox_pending WHERE event_id = ? FOR UPDATE",
+            Integer.class,
+            eventId)
+        .stream()
+        .mapToInt(Integer::intValue)
+        .findFirst();
   }
 
   @Override

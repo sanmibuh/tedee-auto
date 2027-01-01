@@ -40,12 +40,15 @@ final class OutboxDispatcher {
   }
 
   private void recordFailure(final PendingEvent pending, final RuntimeException failure) {
-    final var now = clock.instant();
-    transactions.executeWithoutResult(status -> {
-      store.recordAttempt(pending.id(), now);
-      store.recordFailure(
-          pending.id(), now.plus(backoff.delayAfter(pending.attemptCount())), failure);
-    });
+    transactions.executeWithoutResult(status ->
+        store
+            .lockPendingAttemptCount(pending.id())
+            .ifPresent(attemptCount -> {
+              final var now = clock.instant();
+              store.recordAttempt(pending.id(), now);
+              store.recordFailure(
+                  pending.id(), now.plus(backoff.delayAfter(attemptCount)), failure);
+            }));
   }
 
   private void deliverAndArchive(final PendingEvent pending) {

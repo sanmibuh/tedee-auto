@@ -83,6 +83,27 @@ class JdbcOutboxEventStoreAttemptTest {
   }
 
   @Test
+  @AssertHibernateSQLCount
+  void should_returnCurrentAttemptCount_whenLockingPendingEvent() {
+    final var event = new EventEnvelope(UUID.randomUUID(), "StubEvent.Occurred", "{}");
+    sut.append("StubAggregate", "42", List.of(event));
+    sut.recordAttempt(event.id(), Instant.parse("2026-12-20T12:34:56Z"));
+    sut.recordAttempt(event.id(), Instant.parse("2026-12-20T12:34:57Z"));
+
+    final var actual = sut.lockPendingAttemptCount(event.id());
+
+    then(actual).hasValue(2);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_returnNothing_whenLockingAnEventThatIsNotPending() {
+    final var actual = sut.lockPendingAttemptCount(UUID.randomUUID());
+
+    then(actual).isEmpty();
+  }
+
+  @Test
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   @AssertHibernateSQLCount
   void should_restoreAttemptMetadata_whenTransactionRollsBack() {
