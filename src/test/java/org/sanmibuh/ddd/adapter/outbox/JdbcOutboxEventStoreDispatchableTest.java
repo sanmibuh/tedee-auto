@@ -88,6 +88,22 @@ class JdbcOutboxEventStoreDispatchableTest {
 
     @Test
     @AssertHibernateSQLCount
+    void should_returnLeastRecentlyAttemptedAggregate_whenAnOlderHeadKeepsFailing() {
+      final var failingId = UUID.randomUUID().toString();
+      final var healthyId = UUID.randomUUID().toString();
+      final var failing = envelope("failing");
+      sut.append("StubAggregate", failingId, List.of(failing));
+      sut.append("StubAggregate", healthyId, List.of(envelope("healthy")));
+      sut.recordAttempt(failing.id(), NOW);
+      sut.recordFailure(failing.id(), NOW, new IllegalStateException("failed"));
+
+      final var actual = sut.findDispatchable(NOW, 1);
+
+      then(actual).extracting(PendingEvent::aggregateId).containsExactly(healthyId);
+    }
+
+    @Test
+    @AssertHibernateSQLCount
     void should_limitReturnedEvents_whenMoreAggregatesAreDispatchableThanLimit() {
       for (var index = 0; index < 3; index++) {
         sut.append("StubAggregate", UUID.randomUUID().toString(), List.of(envelope("event")));
