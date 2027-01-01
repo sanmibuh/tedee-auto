@@ -33,6 +33,7 @@ final class OutboxTestHarness {
   private static final String AGGREGATE_TYPE = "StubAggregate";
   private static final int BATCH_SIZE = 10;
   static final int CONCURRENCY = 4;
+  private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(5);
 
   private final OutboxEventStore store;
   private final JdbcTemplate jdbcTemplate;
@@ -161,9 +162,21 @@ final class OutboxTestHarness {
       final OutboxEventStore workerStore,
       final OutboxBackoff backoff,
       final DomainEventHandler<?>... handlers) {
-    final var clock = Clock.systemUTC();
+    return newWorker(workerStore, backoff, SHUTDOWN_TIMEOUT, handlers);
+  }
+
+  OutboxWorker newWorker(
+      final OutboxEventStore workerStore,
+      final OutboxBackoff backoff,
+      final Duration shutdownTimeout,
+      final DomainEventHandler<?>... handlers) {
     return new OutboxWorker(
-        workerStore, newDispatcher(workerStore, backoff, handlers), clock, BATCH_SIZE, CONCURRENCY);
+        workerStore,
+        newDispatcher(workerStore, backoff, handlers),
+        Clock.systemUTC(),
+        BATCH_SIZE,
+        CONCURRENCY,
+        shutdownTimeout);
   }
 
   OutboxDispatcher newDispatcher(

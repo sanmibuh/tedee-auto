@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -347,5 +348,67 @@ class OutboxDispatchIntegrationTest {
     await().atMost(TIMEOUT).until(() -> harness.archivedCount(List.of(id)) == 1);
 
     softly.then(selections).hasValueLessThanOrEqualTo(2);
+  }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_finishRunningDeliveries_whenWorkerIsClosed() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var entered = new CompletableFuture<Void>();
+    final var release = new CompletableFuture<Void>();
+    final var worker =
+        harness.newWorker(
+            harness.handler(event -> {
+              entered.complete(null);
+              release.join();
+            }));
+    CompletableFuture<Void> closing = CompletableFuture.completedFuture(null);
+    try {
+      worker.trigger();
+      entered.get(TIMEOUT.toSeconds(), SECONDS);
+
+      closing = CompletableFuture.runAsync(worker::close);
+
+      final var stillClosing = closing;
+      await().during(Duration.ofMillis(300)).atMost(TIMEOUT).until(() -> !stillClosing.isDone());
+    } finally {
+      release.complete(null);
+      closing.get(TIMEOUT.toSeconds(), SECONDS);
+    }
+
+    softly.then(harness.archivedCount(List.of(id))).isEqualTo(1);
+  }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_cancelRunningDeliveries_whenShutdownTimeoutElapses() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var entered = new CompletableFuture<Void>();
+    final var interrupted = new CompletableFuture<Void>();
+    final var worker =
+        harness.newWorker(
+            store,
+            new OutboxBackoff(Duration.ofSeconds(1), Duration.ofSeconds(1)),
+            Duration.ofMillis(200),
+            harness.handler(event -> {
+              entered.complete(null);
+              try {
+                new CompletableFuture<Void>().get();
+              } catch (final InterruptedException | ExecutionException failure) {
+                interrupted.complete(null);
+                throw new IllegalStateException(failure);
+              }
+            }));
+    worker.trigger();
+    entered.get(TIMEOUT.toSeconds(), SECONDS);
+
+    worker.close();
+
+    interrupted.get(TIMEOUT.toSeconds(), SECONDS);
+    softly.then(harness.pendingCount(List.of(id))).isEqualTo(1);
   }
 }
