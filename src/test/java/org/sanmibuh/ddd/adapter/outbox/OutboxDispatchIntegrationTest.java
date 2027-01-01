@@ -411,4 +411,71 @@ class OutboxDispatchIntegrationTest {
     interrupted.get(TIMEOUT.toSeconds(), SECONDS);
     softly.then(harness.pendingCount(List.of(id))).isEqualTo(1);
   }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_cancelBlockedSelection_whenShutdownTimeoutElapses() {
+    final var selecting = new CompletableFuture<Void>();
+    final var interrupted = new CompletableFuture<Void>();
+    final var blockedStore = mock(OutboxEventStore.class, delegatesTo(store));
+    doAnswer(
+            invocation -> {
+              selecting.complete(null);
+              try {
+                new CompletableFuture<Void>().get();
+              } catch (final InterruptedException | ExecutionException failure) {
+                interrupted.complete(null);
+              }
+              return List.of();
+            })
+        .when(blockedStore)
+        .findDispatchable(any(), anyInt());
+    final var worker =
+        harness.newWorker(
+            blockedStore,
+            new OutboxBackoff(Duration.ofSeconds(1), Duration.ofSeconds(1)),
+            Duration.ofMillis(200));
+    worker.trigger();
+    selecting.get(TIMEOUT.toSeconds(), SECONDS);
+
+    worker.close();
+
+    interrupted.get(TIMEOUT.toSeconds(), SECONDS);
+  }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_deliverEventsOfRunningSelection_whenWorkerIsClosed() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var selecting = new CompletableFuture<Void>();
+    final var release = new CompletableFuture<Void>();
+    final var slowStore = mock(OutboxEventStore.class, delegatesTo(store));
+    doAnswer(
+            invocation -> {
+              selecting.complete(null);
+              release.join();
+              return store.findDispatchable(invocation.getArgument(0), invocation.getArgument(1));
+            })
+        .when(slowStore)
+        .findDispatchable(any(), anyInt());
+    final var worker = harness.newWorker(slowStore, Duration.ofSeconds(1), harness.handler());
+    CompletableFuture<Void> closing = CompletableFuture.completedFuture(null);
+    try {
+      worker.trigger();
+      selecting.get(TIMEOUT.toSeconds(), SECONDS);
+
+      closing = CompletableFuture.runAsync(worker::close);
+
+      final var stillClosing = closing;
+      await().during(Duration.ofMillis(300)).atMost(TIMEOUT).until(() -> !stillClosing.isDone());
+    } finally {
+      release.complete(null);
+      closing.get(TIMEOUT.toSeconds(), SECONDS);
+    }
+
+    softly.then(harness.archivedCount(List.of(id))).isEqualTo(1);
+  }
 }
