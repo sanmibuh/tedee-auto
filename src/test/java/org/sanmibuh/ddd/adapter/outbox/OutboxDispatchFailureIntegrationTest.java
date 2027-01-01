@@ -171,6 +171,7 @@ class OutboxDispatchFailureIntegrationTest {
       softly.then(harness.pendingCount(List.of(id))).isZero();
     } finally {
       release.complete(null);
+      running.get(TIMEOUT.toSeconds(), SECONDS);
     }
   }
 

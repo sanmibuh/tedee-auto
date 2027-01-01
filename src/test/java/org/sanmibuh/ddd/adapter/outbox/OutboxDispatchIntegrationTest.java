@@ -128,20 +128,32 @@ class OutboxDispatchIntegrationTest {
   }
 
   @Test
+  @SneakyThrows
   @AssertHibernateSQLCount
   void should_deliverInPositionOrder_whenProducersPublishConcurrently() {
     final var id = harness.newAggregateId();
     final var worker = harness.newWorker(harness.handler());
     try (final var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-      IntStream.range(0, 3)
-          .forEach(producer ->
-              executor.execute(() -> harness.publish(id, producer * 10, producer * 10 + 1)));
-      await()
-          .atMost(TIMEOUT)
-          .until(() -> {
-            worker.processBatch();
-            return harness.archivedCount(List.of(id)) == 6;
-          });
+      final var producers =
+          IntStream.range(0, 3)
+              .mapToObj(producer ->
+                  CompletableFuture.runAsync(
+                      () -> harness.publish(id, producer * 10, producer * 10 + 1), executor))
+              .toList();
+      try {
+        await()
+            .atMost(TIMEOUT)
+            .until(() -> {
+              producers.stream()
+                  .filter(CompletableFuture::isCompletedExceptionally)
+                  .forEach(CompletableFuture::join);
+              worker.processBatch();
+              return harness.archivedCount(List.of(id)) == 6;
+            });
+      } finally {
+        CompletableFuture.allOf(producers.toArray(CompletableFuture[]::new))
+            .get(TIMEOUT.toSeconds(), SECONDS);
+      }
     }
 
     final var expected =
@@ -184,8 +196,8 @@ class OutboxDispatchIntegrationTest {
       deliveredWhileRunning = harness.sequencesOf(slowId);
     } finally {
       release.complete(null);
+      running.get(TIMEOUT.toSeconds(), SECONDS);
     }
-    running.get(TIMEOUT.toSeconds(), SECONDS);
     harness.drainConcurrently(List.of(slowId), List.of(firstWorker));
 
     softly.then(deliveredWhileRunning).containsExactly(0);
