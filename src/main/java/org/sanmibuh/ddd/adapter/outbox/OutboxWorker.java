@@ -31,7 +31,7 @@ final class OutboxWorker implements AutoCloseable {
     this.dispatcher = dispatcher;
     this.clock = clock;
     this.batchSize = batchSize;
-    this.executor = Executors.newFixedThreadPool(concurrency, Thread.ofVirtual().factory());
+    executor = Executors.newFixedThreadPool(concurrency, Thread.ofVirtual().factory());
   }
 
   private static String keyOf(final PendingEvent candidate) {
