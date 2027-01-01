@@ -1,0 +1,19 @@
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxDispatchWiringIntegrationTest.java
+  s_f3269b02a5dd35::t_c63572a36dc30d 12,21,46-51,53,55-56,95,103,112-172,214-215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3a7b608ecb3825e7632bf32da03368569d3faa02",
+  "prompts": {},
+  "sessions": {
+    "s_f3269b02a5dd35": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d66a84419ffepQ8CYzcj5UjAQu",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
