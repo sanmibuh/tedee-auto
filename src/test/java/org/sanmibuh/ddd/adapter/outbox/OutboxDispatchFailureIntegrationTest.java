@@ -2,6 +2,7 @@ package org.sanmibuh.ddd.adapter.outbox;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.AdditionalAnswers.delegatesTo;
@@ -216,6 +217,47 @@ class OutboxDispatchFailureIntegrationTest {
       softly.then(harness.archivedCount(List.of(id))).isEqualTo(2);
       softly.then(harness.archivedAttemptCountsOf(id)).containsExactly(2, 1);
     }
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_recordFailureAndKeepEventPending_whenHandlerThrowsAnError() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var head = store.findHead("StubAggregate", id, Instant.now()).orElseThrow();
+    final var dispatcher =
+        harness.newDispatcher(
+            store,
+            new OutboxBackoff(RETRY_DELAY, RETRY_DELAY),
+            harness.handler(event -> {
+              throw new AssertionError("handler assertion failed");
+            }));
+
+    dispatcher.dispatch(head);
+
+    softly.then(harness.pendingCount(List.of(id))).isEqualTo(1);
+    softly.then(harness.lastErrorOf(id)).contains("handler assertion failed");
+    softly.then(harness.retryDelayOf(id)).isEqualTo(RETRY_DELAY);
+  }
+
+  @Test
+  @AssertHibernateSQLCount
+  void should_propagateWithoutRecordingFailure_whenHandlerThrowsFatalVirtualMachineError() {
+    final var id = harness.newAggregateId();
+    harness.publish(id, 0);
+    final var head = store.findHead("StubAggregate", id, Instant.now()).orElseThrow();
+    final var dispatcher =
+        harness.newDispatcher(
+            store,
+            new OutboxBackoff(RETRY_DELAY, RETRY_DELAY),
+            harness.handler(event -> {
+              throw new OutOfMemoryError("fatal");
+            }));
+
+    thenThrownBy(() -> dispatcher.dispatch(head)).isInstanceOf(OutOfMemoryError.class);
+
+    softly.then(harness.pendingCount(List.of(id))).isEqualTo(1);
+    softly.then(harness.lastErrorOf(id)).isNull();
   }
 
   @Test
