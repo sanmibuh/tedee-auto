@@ -1,0 +1,23 @@
+ARCHITECTURE.md
+  s_f3269b02a5dd35::t_5a7f459a536c1f 72
+src/main/java/org/sanmibuh/ddd/adapter/outbox/OutboxWorker.java
+  s_f3269b02a5dd35::t_703bded4283eaf 5,10,15-16,47-54,100-107,110-119
+src/test/java/org/sanmibuh/ddd/adapter/outbox/OutboxDispatchIntegrationTest.java
+  s_f3269b02a5dd35::t_a3d3e7bd83878a 511,515,517
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "af0a40f855e2684e114bd1df60d0cd8b9b26bab2",
+  "prompts": {},
+  "sessions": {
+    "s_f3269b02a5dd35": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d66a84419ffepQ8CYzcj5UjAQu",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "David Belmez Vicente <davidbvic@inditex.com>"
+    }
+  }
+}
