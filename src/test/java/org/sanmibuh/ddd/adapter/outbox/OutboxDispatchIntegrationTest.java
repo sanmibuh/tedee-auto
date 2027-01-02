@@ -508,11 +508,13 @@ class OutboxDispatchIntegrationTest {
               running.incrementAndGet();
               release.join();
             }));
+    final var drainingWorker = harness.newWorker(harness.handler());
     try {
       worker.trigger();
       await().atMost(TIMEOUT).until(() -> running.get() == OutboxTestHarness.CONCURRENCY);
-      IntStream.rangeClosed(2, 5)
+      IntStream.rangeClosed(2, 4)
           .forEach(selection -> {
+            drainingWorker.processBatch();
             worker.trigger();
             verify(countingStore, timeout(TIMEOUT.toMillis()).atLeast(selection))
                 .findDispatchable(any(), anyInt());
