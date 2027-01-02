@@ -1,5 +1,8 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -18,8 +21,9 @@ class OutboxEventBusTest {
   private final OutboxEventStore store = mock(OutboxEventStore.class);
   private final EventPayloadMapper payloadMapper =
       new EventPayloadMapper(JsonMapper.builder().build());
+  private final OutboxPostCommitSignal postCommitSignal = mock(OutboxPostCommitSignal.class);
   private final OutboxEventBus sut =
-      new OutboxEventBus(store, payloadMapper, new EventEnvelopeFactory());
+      new OutboxEventBus(store, payloadMapper, new EventEnvelopeFactory(), postCommitSignal);
 
   @Test
   void should_storeEvent_whenAggregateIsPublished() {
@@ -35,6 +39,17 @@ class OutboxEventBusTest {
     verify(store).append("StubAggregate", "42", List.of(expected));
   }
 
+  @Test
+  void should_signalDispatcher_whenEventsAreStored() {
+    final var event = new StubEventOccurred(DomainContextMother.metadata(), 42);
+
+    sut.publish(new StubAggregate(event));
+
+    final var inOrder = inOrder(store, postCommitSignal);
+    inOrder.verify(store).append(anyString(), anyString(), anyList());
+    inOrder.verify(postCommitSignal).signal();
+  }
+
   record StubEventOccurred(EventMetadata metadata, Integer aggregateId)
       implements TestDomainEvent {}
 
@@ -45,7 +60,7 @@ class OutboxEventBusTest {
   static final class StubAggregate
       extends AggregateRoot<StubId, Integer, StubSnapshot, TestDomainEvent> {
 
-    StubAggregate(final StubEventOccurred event) {
+    StubAggregate(final TestDomainEvent event) {
       super(new StubId(42), DomainContextMother.context());
       recordEvent(event);
     }

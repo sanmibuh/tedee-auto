@@ -12,6 +12,7 @@ final class OutboxEventBus implements EventBus {
   private final OutboxEventStore store;
   private final EventPayloadMapper payloadMapper;
   private final EventEnvelopeFactory envelopeFactory;
+  private final OutboxPostCommitSignal postCommitSignal;
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
@@ -21,5 +22,6 @@ final class OutboxEventBus implements EventBus {
             .map(event -> envelopeFactory.create(event, payloadMapper.write(event)))
             .toList();
     store.append(aggregate.getClass().getSimpleName(), aggregate.id().value().toString(), events);
+    postCommitSignal.signal();
   }
 }

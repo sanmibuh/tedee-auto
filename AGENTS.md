@@ -26,6 +26,8 @@ These standards apply to all code in this project and are the basis for any code
 - Use `BDDAssertions` from AssertJ: `then(...)` and `thenThrownBy(...)`. Never `assertThat` or `assertThatThrownBy`.
 - When a test has more than one assertion, use `BDDSoftAssertions` via `@ExtendWith(SoftAssertionsExtension.class)` and `@InjectSoftAssertions`, replacing `then(...)` with `softly.then(...)`.
 - When tests assert a cohesive group of attributes repeatedly (such as custom metrics or complex domain/adapter outcomes), prefer a custom fluent AssertJ assertion (`extends AbstractAssert`, e.g. `thenIntegrationMetrics(...)`) over private helper methods with multiple positional parameters. Keep custom `AbstractAssert` classes direct and `final` without passing `BDDSoftAssertions` into them.
+- Never use `Thread.sleep` in tests (static analysis flags it). Coordinate threads with latches, barriers or futures, and wait for conditions with Awaitility.
+- Concurrency tests must bound every wait on a future, latch or condition with a timeout, release blocked collaborators in a `finally`, and join background work on the test thread so failures in other threads fail the test instead of being swallowed.
 - When a test method would declare checked exceptions, use Lombok's `@SneakyThrows` instead of adding `throws` to the signature.
 - The subject under test in every test class must be named `sut`.
 - Name the captured result of the operation under test `actual` (and the expected value `expected`), consistently across tests.
@@ -34,6 +36,7 @@ These standards apply to all code in this project and are the basis for any code
 - Do not parameterize or duplicate behavior tests across multiple locales (`Locale.ENGLISH`, Spanish, etc.). Test localized behavior with a single locale (`Locale.ENGLISH`); multi-locale resolution is already covered by `LocalizedMessagesTest`.
 - Do not couple behavior tests to the exact wording of editable localization catalogs. Use controlled messages to verify message keys, arguments, and behavior; when testing real catalog templates, assert required dynamic content without fixing their prose, unless the wording itself is an explicit requirement.
 - Value object tests only cover guard clauses (invalid input). Do not test successful construction — that is covered indirectly when the value object is used.
+- For infrastructure and concurrency components (dispatchers, workers, locks, schedulers) the main test is an integration test against the real collaborators (real database, real locks, real Spring wiring), organized by observable behavior rather than by class. Do not write one mock-based unit test class per collaborator. Reserve targeted, non-collaborative tests with test doubles for infrastructure failures that cannot be provoked naturally without distorting the normal tests (lost connections, failing storage calls), usually by wrapping the real collaborator with a failing decorator.
 - Test domain and application logic with **collaborative (sociable) unit tests** at the use-case boundary (the handler). The handler is the `sut`, exercised with a **real aggregate**; mock only the port (the I/O boundary). Never mock business logic — assert aggregate behaviour *through* the use case, inspecting the aggregate handed to `save(...)` (e.g. via `ArgumentCaptor` and immutable `domainEvents()`), not mutable getters.
 - Give an aggregate its own direct test only when its invariants grow complex. Simple behaviour stays expressed as use-case scenarios; do not duplicate it in a separate aggregate test.
 - Every test of a persistence adapter (`@RepositoryTest`) must be annotated with `@AssertHibernateSQLCount` declaring the exact number of statements (`selects`, `inserts`, `updates`, `deletes`). Counts include the statements executed on `flush`, and unspecified types are asserted as 0. The only exception is a test that expects the flush itself to fail (e.g. an optimistic locking conflict), because the listener re-flushes the stale session after the test.
@@ -44,6 +47,7 @@ These standards apply to all code in this project and are the basis for any code
 - **OOP**: encapsulate state, prefer instance methods over static utilities when state is involved.
 - Small methods, descriptive names, no magic numbers or strings.
 - No dead code.
+- Prefer the simplest JDK construct over hand-rolled concurrency: for example a fixed-size executor with a virtual-thread factory instead of a manual `Semaphore` with `try/finally`, and `forEach` over a collection instead of an index loop with bookkeeping.
 - Use `final` on all fields and parameters where the value is not reassigned. Use `var` for local variables, unless doing so would require an explicit unchecked cast — in that case, declare the explicit type instead.
 - Final by default: every concrete class is `final` unless it is explicitly designed for extension. Leaf exceptions, handlers, buses, adapters, registrars and aggregates are all `final`. The only classes left non-final are those Spring proxies with CGLIB — `@Configuration`, `@AutoConfiguration` and `@SpringBootApplication` classes with `@Bean` methods — since a subclassing proxy cannot extend a final class. Concrete aggregates being final is enforced at build time by ArchUnit.
 - Package-private by default: keep internal package collaborators (such as concrete adapter implementations, AOP interceptors, and `BeanPostProcessor` classes) package-private; only declare a type or member `public` when it is part of the package's cross-package contract.
@@ -83,6 +87,7 @@ These standards apply to all code in this project and are the basis for any code
 - Track implementation plans and progress directly in a comment on the corresponding GitHub issue (marked with `<!-- implementation-plan -->`), never in local temporary files such as `WIP.md`.
 - At the start of a session, resolve the active issue number (from the user prompt or the `<type>/GH-<issue>-<name>` branch name), read the issue and its `<!-- implementation-plan -->` comment if one exists, and continue from the next unchecked step.
 - When asked to implement an issue, post a comment on the GitHub issue starting with `<!-- implementation-plan -->` containing the planned steps as Markdown checkboxes (`- [ ]`) and any design decisions before writing any code.
+- Check off a plan step only when every acceptance criterion it claims is covered by a passing test; list criteria that remain untested explicitly instead of ticking the step.
 - As work progresses, edit that same issue comment in place to check off completed steps (`- [x]`) and record new design decisions so the issue retains the full implementation history.
 
 ### Commits
@@ -98,6 +103,8 @@ Apply TDD for all implementation work: domain logic, use cases, services, and ad
 
 When evolving an existing API, do not introduce temporary overloads or compatibility methods solely to make a RED test compile. If the desired behavior cannot be tested against the existing API without such artificial scaffolding, update the tests, signature, and consumers together in one self-contained change; verify the new behavior with focused tests. Pure refactors preserve behavior and use existing tests without requiring a new failing test. Retain compatibility only when it is an actual requirement.
 
+Tests that only verify behavior already implemented (for example integration or failure-mode characterization tests) may pass immediately; say so explicitly instead of presenting them as a RED step, and treat any failure as a finding about the implementation.
+
 Skip TDD for pure configuration that contains no logic and no decision that can break silently: Spring `@Configuration` classes, `application.yml`, static GraalVM hint files (`reflect-config.json`), Dockerfile, and build descriptors.
 
 Do apply TDD when configuration encodes an explicit decision that can break silently — for example, a `RuntimeHintsRegistrar` that lists specific types to register: if a type is missing the native binary fails at runtime, not at compile time. A test using `RuntimeHintsPredicates` makes that contract explicit and catches omissions early.
@@ -111,7 +118,7 @@ Java LSP (`jdtls`) is enabled via `opencode.json`. OpenCode will automatically s
 ### Mutation testing
 - Run mutation testing at the end of implementation via `make pitest`, not at intermediate TDD checkpoints. It restores the incremental history from the orphan `coverage-data` branch and mirrors CI exactly.
 - Do not run `./mvnw pitest:mutationCoverage` (or the raw `org.pitest:pitest-maven:mutationCoverage` goal) directly unless you deliberately want a non-incremental run without history.
-- The mutation score is held at 100%. To handle an unavoidable **equivalent mutant** (one no test can kill because it does not change observable behavior), extract the offending expression into a small private method whose name ends in `PITEquivalent`. The `pitest-maven` config excludes `*PITEquivalent` methods project-wide (`pom.xml`), so this suffix is a deliberate, load-bearing marker. Never rename or inline a `*PITEquivalent` method to "clean it up" — that reintroduces the equivalent mutant and breaks the 100% gate. See `ARCHITECTURE.md` for details.
+- The mutation score is held at 100%. To handle an unavoidable **equivalent mutant** (one no test can kill because it does not change observable behavior), extract the offending expression into a small private method whose name ends in `PITEquivalent`. The `pitest-maven` config excludes `*PITEquivalent` methods project-wide (`pom.xml`), so this suffix is a deliberate, load-bearing marker. Never rename or inline a `*PITEquivalent` method to "clean it up" — that reintroduces the equivalent mutant and breaks the 100% gate. See `ARCHITECTURE.md` for details. The exclusion covers only mutations inside the marked method: removing a call to it is still mutated, so a redundant check whose call site survives must be deleted rather than extracted.
 
 ### File operations
 - When renaming a file, always use `git mv <old> <new>` instead of creating a new file and deleting the old one. This preserves Git history.

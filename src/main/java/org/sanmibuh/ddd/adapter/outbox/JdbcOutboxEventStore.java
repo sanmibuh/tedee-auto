@@ -5,12 +5,14 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.datasource.JdbcTransactionObjectSupport;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,22 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @RequiredArgsConstructor
 final class JdbcOutboxEventStore implements OutboxEventStore {
 
+  private static final String SELECT_PENDING =
+      """
+      SELECT event_id, aggregate_type, aggregate_id, aggregate_position, attempt_count, event_type, payload
+      FROM outbox_pending head
+      """;
+
+  private static final String ELIGIBLE_HEAD =
+      """
+      NOT EXISTS
+        (SELECT 1 FROM outbox_pending earlier
+         WHERE earlier.aggregate_type = head.aggregate_type
+           AND earlier.aggregate_id = head.aggregate_id
+           AND earlier.aggregate_position < head.aggregate_position)
+      AND (head.next_attempt_at IS NULL OR head.next_attempt_at <= ?)
+      """;
+
   private static final int MAX_ERROR_LENGTH = 1024;
   private static final Pattern ERROR_CONTROL_CHARACTERS =
       Pattern.compile("[\\p{Cc}\\p{Zl}\\p{Zp}]");
@@ -29,6 +47,17 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
       UPDATE outbox_sequence SET last_position = last_position + 1
       WHERE aggregate_type = ? AND aggregate_id = ?
       """;
+
+  private static final RowMapper<PendingEvent> PENDING_EVENT_MAPPER =
+      (row, rowNumber) ->
+          new PendingEvent(
+              row.getObject("event_id", UUID.class),
+              row.getString("aggregate_type"),
+              row.getString("aggregate_id"),
+              row.getLong("aggregate_position"),
+              row.getInt("attempt_count"),
+              row.getString("event_type"),
+              row.getString("payload"));
 
   private final DataSource dataSource;
 
@@ -53,6 +82,75 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
           event.payload(),
           OffsetDateTime.now(ZoneOffset.UTC));
     }
+  }
+
+  @Override
+  public List<PendingEvent> findDispatchable(final Instant now, final int limit) {
+    return new JdbcTemplate(dataSource)
+        .query(
+            SELECT_PENDING
+                + """
+                WHERE
+                """
+                + ELIGIBLE_HEAD
+                + """
+                ORDER BY last_attempt_at NULLS FIRST, created_at, event_id
+                LIMIT ?
+                FOR UPDATE SKIP LOCKED
+                """,
+            PENDING_EVENT_MAPPER,
+            now.atOffset(ZoneOffset.UTC),
+            limit);
+  }
+
+  @Override
+  public Optional<PendingEvent> findHead(
+      final String aggregateType, final String aggregateId, final Instant now) {
+    return new JdbcTemplate(dataSource)
+            .query(
+                SELECT_PENDING
+                    + """
+                    WHERE aggregate_type = ? AND aggregate_id = ? AND
+                    """
+                    + ELIGIBLE_HEAD,
+                PENDING_EVENT_MAPPER,
+                aggregateType,
+                aggregateId,
+                now.atOffset(ZoneOffset.UTC))
+            .stream()
+            .findFirst();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean lockHead(final UUID eventId, final Instant now) {
+    return !jdbcForTransaction()
+        .queryForList(
+            """
+            SELECT event_id FROM outbox_pending head
+            WHERE event_id = ? AND
+            """
+                + ELIGIBLE_HEAD
+                + """
+                FOR UPDATE SKIP LOCKED
+                """,
+            UUID.class,
+            eventId,
+            now.atOffset(ZoneOffset.UTC))
+        .isEmpty();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public OptionalInt lockPendingAttemptCount(final UUID eventId) {
+    return jdbcForTransaction()
+        .queryForList(
+            "SELECT attempt_count FROM outbox_pending WHERE event_id = ? FOR UPDATE",
+            Integer.class,
+            eventId)
+        .stream()
+        .mapToInt(Integer::intValue)
+        .findFirst();
   }
 
   @Override
@@ -99,12 +197,9 @@ final class JdbcOutboxEventStore implements OutboxEventStore {
   @Transactional(propagation = Propagation.MANDATORY)
   public void archive(final UUID eventId) {
     final var jdbc = jdbcForTransaction();
-    final var pending =
-        jdbc.queryForList(
-            "SELECT event_id FROM outbox_pending WHERE event_id = ? FOR UPDATE",
-            UUID.class,
-            eventId);
-    requirePending(eventId, pending.size());
+    // The row lock prevents attempt and failure updates from committing between copy and delete.
+    jdbc.queryForList(
+        "SELECT event_id FROM outbox_pending WHERE event_id = ? FOR UPDATE", UUID.class, eventId);
     copyToArchivePITEquivalent(jdbc, eventId);
     final var deleted = jdbc.update("DELETE FROM outbox_pending WHERE event_id = ?", eventId);
     requirePending(eventId, deleted);
