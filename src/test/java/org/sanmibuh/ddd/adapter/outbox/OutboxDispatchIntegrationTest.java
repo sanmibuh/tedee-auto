@@ -452,7 +452,8 @@ class OutboxDispatchIntegrationTest {
 
     worker.close();
 
-    then(interrupted).succeedsWithin(TIMEOUT);
+    interrupted.get(TIMEOUT.toSeconds(), SECONDS);
+    then(interrupted).isCompleted();
   }
 
   @Test
