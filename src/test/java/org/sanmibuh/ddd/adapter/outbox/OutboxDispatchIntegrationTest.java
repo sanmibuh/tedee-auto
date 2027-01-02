@@ -1,6 +1,7 @@
 package org.sanmibuh.ddd.adapter.outbox;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.AdditionalAnswers.delegatesTo;
@@ -8,6 +9,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.sanmibuh.ddd.adapter.outbox.OutboxTestHarness.TIMEOUT;
 
 import com.mickaelb.api.AssertHibernateSQLCount;
@@ -19,6 +23,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.IntStream;
 import lombok.SneakyThrows;
 import org.assertj.core.api.BDDSoftAssertions;
@@ -54,6 +59,12 @@ class OutboxDispatchIntegrationTest {
   @Autowired PlatformTransactionManager transactionManager;
 
   private OutboxTestHarness harness;
+
+  private static long findHeadCalls(final OutboxEventStore mockStore) {
+    return mockingDetails(mockStore).getInvocations().stream()
+        .filter(invocation -> invocation.getMethod().getName().equals("findHead"))
+        .count();
+  }
 
   @BeforeEach
   void setUp() {
@@ -424,7 +435,7 @@ class OutboxDispatchIntegrationTest {
               selecting.complete(null);
               try {
                 new CompletableFuture<Void>().get();
-              } catch (final InterruptedException | ExecutionException failure) {
+              } catch (final InterruptedException | ExecutionException _) {
                 interrupted.complete(null);
               }
               return List.of();
@@ -441,7 +452,7 @@ class OutboxDispatchIntegrationTest {
 
     worker.close();
 
-    interrupted.get(TIMEOUT.toSeconds(), SECONDS);
+    then(interrupted).succeedsWithin(TIMEOUT);
   }
 
   @Test
@@ -477,5 +488,47 @@ class OutboxDispatchIntegrationTest {
     }
 
     softly.then(harness.archivedCount(List.of(id))).isEqualTo(1);
+  }
+
+  @Test
+  @SneakyThrows
+  @AssertHibernateSQLCount
+  void should_leaveOverflowInDatabase_whenRunningAndQueuedWorkAreSaturated() {
+    final var ids = IntStream.range(0, 30).mapToObj(index -> harness.newAggregateId()).toList();
+    ids.forEach(id -> harness.publish(id, 0));
+    final var running = new AtomicInteger();
+    final var release = new CompletableFuture<Void>();
+    final var countingStore = mock(OutboxEventStore.class, delegatesTo(store));
+    final var worker =
+        harness.newWorker(
+            countingStore,
+            Duration.ofSeconds(1),
+            harness.handler(event -> {
+              running.incrementAndGet();
+              release.join();
+            }));
+    try {
+      worker.trigger();
+      await().atMost(TIMEOUT).until(() -> running.get() == OutboxTestHarness.CONCURRENCY);
+      IntStream.rangeClosed(2, 5)
+          .forEach(selection -> {
+            worker.trigger();
+            verify(countingStore, timeout(TIMEOUT.toMillis()).atLeast(selection))
+                .findDispatchable(any(), anyInt());
+          });
+    } finally {
+      release.complete(null);
+    }
+    final var previous = new AtomicLong(-1);
+    await()
+        .pollInterval(Duration.ofMillis(300))
+        .atMost(TIMEOUT)
+        .until(() -> {
+          final var current = findHeadCalls(countingStore);
+          return current == previous.getAndSet(current);
+        });
+
+    then(findHeadCalls(countingStore))
+        .isLessThanOrEqualTo(2L * OutboxTestHarness.CONCURRENCY + OutboxTestHarness.BATCH_SIZE);
   }
 }
